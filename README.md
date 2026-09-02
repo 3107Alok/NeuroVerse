@@ -73,7 +73,285 @@ All games feature:
 
 ## 📐 Architecture
 
-NeuroVerse follows a **Clean Architecture** pattern with clear separation between Presentation, Domain (Services), and Data layers. Dependency Injection is handled via `MultiProvider` in `main.dart`.
+NeuroVerse is built on **Clean Architecture** — UI never talks directly to Firebase or Hive. Every interaction passes through a service layer. All dependencies are injected at startup via `MultiProvider`.
+
+---
+
+### 🗺️ System Overview — Who talks to what
+
+```mermaid
+flowchart TD
+    USER["👤 User\nPatient · Caregiver · Admin"]
+
+    subgraph APP["NeuroVerse Flutter App"]
+        direction TB
+        UI["🖥️ UI Screens\nauth · onboarding · patient\ncaegiver · admin · games"]
+        PROVIDER["🔄 AppProvider\nGlobal state — theme, user info"]
+        
+        subgraph SERVICES["⚙️ Core Services"]
+            direction LR
+            AI["AdaptiveIntelligence\n+ QLearning"]
+            SA["SmartAlerts\nEngine"]
+            VOICE["VoiceService\nTTS + STT"]
+            NOTIF["NotificationService\n+ ReminderService"]
+            LINK["FirebaseLink\nService"]
+            SYNC["SyncService"]
+        end
+
+        subgraph DATA["💾 Data Layer"]
+            direction LR
+            HIVE["Hive\nLocal DB\nworks offline"]
+            FSVC["FirestoreService\nFirebaseAuthService"]
+        end
+    end
+
+    subgraph CLOUD["☁️ External"]
+        direction LR
+        FB["Firebase Auth\n+ Firestore"]
+        DEV["Device APIs\nMic · Speaker · Notifications"]
+    end
+
+    USER --> UI
+    UI <--> PROVIDER
+    UI --> SERVICES
+    AI --> HIVE
+    SYNC --> HIVE
+    SYNC --> FSVC
+    SA --> FSVC
+    LINK --> FSVC
+    VOICE --> DEV
+    NOTIF --> DEV
+    FSVC --> FB
+
+    style APP fill:#061A14,stroke:#00BFA5,color:#E0F2EE
+    style SERVICES fill:#0A2E24,stroke:#00897B,color:#E0F2EE
+    style DATA fill:#071F19,stroke:#00695C,color:#E0F2EE
+    style CLOUD fill:#020D0A,stroke:#004D40,color:#E0F2EE
+```
+
+---
+
+### 🚶 User Journey — From Install to Playing
+
+```mermaid
+flowchart TD
+    A([📲 App Launches]) --> B[Splash Screen\nDark emerald animated]
+    B --> C{Already\nLogged In?}
+    C -- No --> D[Auth Screen\nLogin / Sign Up]
+    C -- Yes --> ROLE
+
+    D --> E[Email Verified?]
+    E -- No --> F[Verify Email\nthen proceed]
+    E -- Yes --> ROLE
+
+    F --> ROLE{Select Role}
+
+    ROLE -- Patient --> G[Setup Profile\nGenerate Connect Code]
+    ROLE -- Caregiver --> H[Setup Profile\nEnter Patient's Code]
+    ROLE -- Admin --> ADMIN
+
+    G --> PATIENT
+    H --> I{Code Valid?}
+    I -- Yes --> J[Patient gets\n🔔 Notification]
+    J -- Accepts --> CAREGIVER
+    I -- No --> H
+    J -- Denies --> H
+
+    subgraph PATIENT["👴 Patient App"]
+        P1[Home\nGreeting + Daily Stats]
+        P2[Game Hub\nPick a Cognitive Game]
+        P3[Play Game\nAdaptive Difficulty]
+        P4[Progress Tab\nAccuracy Charts + Streaks]
+    end
+
+    subgraph CAREGIVER["🧑‍⚕️ Caregiver Dashboard"]
+        C1[Patient Cards\nHealth Score + Trend]
+        C2[Session Timeline\nPer-patient history]
+        C3[Smart Alerts\nAI-generated warnings]
+    end
+
+    subgraph ADMIN["🔐 Admin Console"]
+        A1[Platform Overview]
+        A2[User Stats · Analytics]
+    end
+
+    style PATIENT fill:#0A2E24,stroke:#00BFA5,color:#E0F2EE
+    style CAREGIVER fill:#071F19,stroke:#00897B,color:#E0F2EE
+    style ADMIN fill:#061014,stroke:#0097A7,color:#E0F2EE
+```
+
+---
+
+### 🎮 What happens when a Patient plays a game
+
+> This is the core loop — from pressing "Play" to data reaching the Caregiver.
+
+```mermaid
+sequenceDiagram
+    actor 👴 Patient
+    participant Game as 🎮 Game Screen
+    participant AI as ⚙️ AdaptiveIntelligence
+    participant QL as 🧠 Q-Learning Engine
+    participant Hive as 💾 Hive (Local)
+    participant Sync as 🔄 SyncService
+    participant Cloud as ☁️ Firestore
+    participant Alert as 🚨 SmartAlerts
+    actor 🧑‍⚕️ Caregiver
+
+    👴 Patient->>Game: Taps "Play Game"
+    Game->>AI: What difficulty should I show?
+    AI->>QL: getBestAction(currentState)
+    QL-->>AI: difficulty = Level 3
+    AI-->>Game: Render game at Level 3
+
+    Note over Game: Patient plays the game...
+
+    👴 Patient->>Game: Game ends (wins/loses)
+    Game->>AI: Session result — accuracy 72%, 3 mistakes, 45s
+    AI->>QL: Update Q-Table with reward (+0 / +1 / -1)
+    QL-->>AI: Next difficulty = Level 2 (went down)
+    AI->>Hive: Save GameSession locally
+
+    Note over Hive,Cloud: Internet check happens in background
+
+    Hive-->>Sync: Pending sessions found
+    Sync->>Cloud: Upload sessions to Firestore
+
+    🧑‍⚕️ Caregiver->>Alert: Open Caregiver Dashboard
+    Alert->>Cloud: Fetch last 10 sessions for patient
+    Cloud-->>Alert: Sessions data
+    Alert-->>🧑‍⚕️ Caregiver: ⚠️ "Repeated Struggle detected"
+```
+
+---
+
+### 🤖 How Q-Learning adapts difficulty automatically
+
+```mermaid
+flowchart LR
+    START([Game Session Ends]) --> SCORE
+
+    SCORE["📊 Measure Performance\nAccuracy · Mistakes · Time Taken"]
+
+    SCORE --> REWARD{Accuracy?}
+    REWARD -- "≥ 80%" --> R1["✅ Reward +1\nPatient doing well"]
+    REWARD -- "50–79%" --> R2["➡️ Reward 0\nNeutral — stay same"]
+    REWARD -- "< 50%" --> R3["❌ Reward -1\nPatient struggling"]
+
+    R1 --> QTABLE["🧠 Update Q-Table\nQ-state gets reinforced"]
+    R2 --> QTABLE
+    R3 --> QTABLE
+
+    QTABLE --> NEXT["Select best action\nfor next session"]
+
+    NEXT --> D{Difficulty\nDecision}
+    D -- "Increase" --> UP["⬆️ Harder\nMore cards / longer sequence\n/ more distractors"]
+    D -- "Same" --> SAME["➡️ Keep Level\nPatient in optimal zone"]
+    D -- "Decrease" --> DOWN["⬇️ Easier\nFewer cards / shorter sequence\n/ less distractors"]
+
+    UP --> START
+    SAME --> START
+    DOWN --> START
+
+    style START fill:#1B4332,stroke:#00BFA5,color:#fff
+    style QTABLE fill:#0A2E24,stroke:#00897B,color:#E0F2EE
+    style R1 fill:#1B4332,stroke:#2E7D32,color:#fff
+    style R2 fill:#1A2A1A,stroke:#558B2F,color:#E0F2EE
+    style R3 fill:#3B1414,stroke:#C62828,color:#fff
+    style UP fill:#0D3B2E,stroke:#00BFA5,color:#E0F2EE
+    style SAME fill:#0D3B2E,stroke:#00BFA5,color:#E0F2EE
+    style DOWN fill:#0D3B2E,stroke:#00BFA5,color:#E0F2EE
+```
+
+---
+
+### 📡 Offline-First — How data survives without internet
+
+```mermaid
+flowchart LR
+    G([🎮 Game Ends]) --> H
+
+    H["💾 ALWAYS save to Hive first\nInstant · No internet needed"]
+
+    H --> NET{Internet\nconnected?}
+
+    NET -- "❌ No internet" --> Q["📬 Stays in local queue\nPatient can play next game normally"]
+    NET -- "✅ Online" --> S
+
+    Q -- "Internet comes back\n(auto-detected)" --> S
+
+    S["☁️ SyncService\nBatch uploads all pending\nsessions to Firestore"]
+
+    S --> DONE(["✅ Caregiver can now\nsee updated data\nin their dashboard"])
+
+    style G fill:#1B4332,stroke:#00BFA5,color:#fff
+    style H fill:#0A2E24,stroke:#00897B,color:#E0F2EE
+    style Q fill:#2A1A00,stroke:#F57F17,color:#FFF8E1
+    style S fill:#0D3B2E,stroke:#00BFA5,color:#E0F2EE
+    style DONE fill:#1B4332,stroke:#2E7D32,color:#fff
+```
+
+---
+
+### 🗃️ Code Structure
+
+```
+lib/
+│
+├── main.dart                    ← App entry point. Non-blocking service init + DI setup
+│
+├── app/
+│   ├── app.dart                 ← MaterialApp root, theme binding
+│   └── theme/
+│       ├── app_colors.dart      ← All color tokens (dark + light)
+│       └── app_theme.dart       ← Typography, cards, inputs
+│
+├── core/
+│   ├── models/
+│   │   └── game_session.dart    ← Data model saved to Hive & Firestore
+│   └── services/
+│       ├── q_learning_service.dart            ← Q-table: state → action → reward
+│       ├── adaptive_intelligence_service.dart ← Reads Q-table, decides difficulty
+│       ├── smart_alerts_service.dart          ← Scans last 10 sessions, flags issues
+│       ├── firebase_link_service.dart         ← Connect Code generation & verification
+│       ├── sync_service.dart                  ← Offline queue → Firestore uploader
+│       ├── notification_service.dart          ← Local push notifications
+│       ├── reminder_service.dart              ← Daily reminder scheduling
+│       └── voice_service.dart                 ← TTS (speak) + STT (listen)
+│
+├── data/
+│   ├── local/
+│   │   └── hive_service.dart    ← Hive init, read/write sessions offline
+│   └── remote/
+│       ├── firebase_auth_service.dart ← Login, signup, Google auth
+│       └── firestore_service.dart     ← Read/write sessions & alerts to cloud
+│
+├── providers/
+│   └── app_provider.dart        ← Global state (theme, current user, settings)
+│
+└── features/
+    ├── auth/                    ← Login · Signup · Email Verify
+    ├── role_selection/          ← Pick: Patient / Caregiver / Admin
+    ├── onboarding/              ← Splash · Profile Setup · Connect Code
+    ├── patient/
+    │   ├── home/                ← Dashboard with greeting + daily stats
+    │   ├── games/
+    │   │   ├── game_hub/        ← Game picker screen
+    │   │   ├── memory_match/    ← Card-flip game
+    │   │   ├── pattern_path/    ← Simon Says sequence game
+    │   │   ├── focus_finder/    ← Spot the odd-one-out
+    │   │   └── memory_recall/   ← Memorize & recall word list
+    │   ├── progress/            ← Live charts: accuracy, streaks, per-game stats
+    │   ├── profile/             ← Name, age, connect code display
+    │   ├── settings/            ← Font size, dark mode, notification prefs
+    │   └── voice/               ← Voice mode with TTS instructions
+    ├── caregiver/
+    │   └── overview/            ← Patient cards, session timeline, smart alerts
+    └── admin/
+        └── dashboard/           ← Platform stats (privacy-first, aggregated only)
+```
+
+
 
 ---
 
