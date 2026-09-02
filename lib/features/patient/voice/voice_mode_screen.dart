@@ -143,9 +143,10 @@ class _VoiceModeScreenState extends State<VoiceModeScreen> with SingleTickerProv
   @override
   void dispose() {
     _controller.dispose();
-    // Stop listening when the overlay is closed
+    // Stop listening and speaking when the screen is closed
     final voiceService = context.read<VoiceService>();
     voiceService.stopListening();
+    voiceService.stopSpeaking();
     super.dispose();
   }
 

@@ -31,6 +31,12 @@ NeuroVerse is an offline-first, adaptive cognitive gaming platform built for eld
 - **Focus Finder:** Spot the odd-one-out in a grid of identical items.
 - **Memory Recall:** Memorize a list of words and pick them out from distractors.
 
+## Security & Reliability 🛡️
+- **Authentication Resilience:** The Login/Signup flows are fully responsive (handling keyboard overflows) and gracefully handle offline states via custom dialogs.
+- **Firebase Rate Limiting:** Built-in safeguards catch `too-many-requests` exceptions to prevent brute-force bot attacks.
+- **Email Verification & Password Recovery:** Secure email verification on signup, along with a "Forgot Password?" flow to maintain account integrity.
+- **Secrets Management:** The repository strictly excludes sensitive API keys. A template `google-services.example.json` is provided for seamless team onboarding.
+
 ## Project Structure (Clean Architecture)
 
 ```
@@ -43,7 +49,7 @@ lib/
 │   ├── caregiver/        # Smart alerts and linked patient monitoring
 │   ├── patient/          # Home, Game Hub, Progress, Profile, and all Mini-Games
 │   ├── onboarding/       # Setup profiles and generate Share Codes
-│   └── auth/             # Authentication & Role Entry
+│   └── auth/             # Authentication, Security handling, & Role Entry
 ├── providers/            # Global state management
 └── main.dart             # Dependency Injection setup
 ```
@@ -65,5 +71,6 @@ lib/
 The app utilizes Firebase Auth, Firestore, and `flutter_local_notifications`.
 1. Create a project in Firebase Console.
 2. Generate your SHA-1 and SHA-256 keys (using `gradlew signingReport`) and add them to your Firebase Android app config.
-3. Download the `google-services.json` file and place it into `android/app/`.
-4. Ensure you have granted Notification permissions on Android 13+ devices to receive Daily Reminders and Caregiver Alerts.
+3. Download the `google-services.json` file. 
+4. **Important for Collaboration:** Rename `android/app/google-services.example.json` to `google-services.json` and replace the dummy keys with your actual Firebase project keys. (The actual JSON is ignored via `.gitignore` for security).
+5. Ensure you have granted Notification permissions on Android 13+ devices to receive Daily Reminders and Caregiver Alerts.
