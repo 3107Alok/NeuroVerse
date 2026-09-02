@@ -183,7 +183,12 @@ class _PatternPathScreenState extends State<PatternPathScreen> {
     await hiveService.saveGameSession(session);
     int nextDifficulty = adaptiveService.processSessionAndGetNextDifficulty(session);
     await hiveService.saveQTable(adaptiveService.qLearningService.qTable);
-    syncService.syncLocalDataToCloud(); 
+    await hiveService.saveGameDifficulty('pattern_path', nextDifficulty);
+    syncService.syncLocalDataToCloud().then((success) {
+      if (mounted) {
+        context.read<AppProvider>().setSyncStatus(success);
+      }
+    });
 
     voiceService.speak("Excellent! You remembered the pattern.");
 
@@ -198,6 +203,8 @@ class _PatternPathScreenState extends State<PatternPathScreen> {
             totalChallenges: _sequenceLength, 
             completedChallenges: _sequenceLength,
             accuracy: accuracyScore,
+            currentLevel: _currentDifficulty,
+            nextLevel: nextDifficulty,
             nextLevelWidget: PatternPathScreen(difficulty: nextDifficulty),
           ),
         ),
@@ -214,7 +221,35 @@ class _PatternPathScreenState extends State<PatternPathScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Pattern Path')),
+      appBar: AppBar(
+        title: const Text('Pattern Path'),
+        actions: [
+          Container(
+            margin: const EdgeInsets.only(right: 16, top: 10, bottom: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            decoration: BoxDecoration(
+              color: Colors.orange.shade50,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: Colors.orange.shade200),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.stars, size: 16, color: Colors.orange),
+                const SizedBox(width: 4),
+                Text(
+                  'Level $_currentDifficulty',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.orange,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
       body: Padding(
         padding: const EdgeInsets.all(24.0),
         child: Column(

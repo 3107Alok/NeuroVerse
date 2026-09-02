@@ -23,7 +23,7 @@ class NotificationService {
     );
 
     await _flutterLocalNotificationsPlugin.initialize(
-      initializationSettings,
+      settings: initializationSettings,
       onDidReceiveNotificationResponse: (NotificationResponse response) {
         // Handle notification tap
       },
@@ -55,10 +55,10 @@ class NotificationService {
     );
     
     await _flutterLocalNotificationsPlugin.show(
-      id,
-      title,
-      body,
-      platformChannelSpecifics,
+      id: id,
+      title: title,
+      body: body,
+      notificationDetails: platformChannelSpecifics,
       payload: payload,
     );
   }
@@ -80,11 +80,11 @@ class NotificationService {
     );
 
     await _flutterLocalNotificationsPlugin.periodicallyShow(
-      999, // Fixed ID for daily reminder so it overrides itself
-      'Daily Brain Training',
-      'Good morning! Let\'s do your daily brain exercises to keep your mind sharp.',
-      RepeatInterval.daily,
-      platformChannelSpecifics,
+      id: 999, // Fixed ID for daily reminder so it overrides itself
+      title: 'Daily Brain Training',
+      body: 'Good morning! Let\'s do your daily brain exercises to keep your mind sharp.',
+      repeatInterval: RepeatInterval.daily,
+      notificationDetails: platformChannelSpecifics,
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
     );
   }

@@ -63,6 +63,15 @@ class PatientProgressTab extends StatelessWidget {
           gameMap[s.gameId]!.add(s);
         }
 
+        // Daily specific stats (Group by Date)
+        Map<String, List<GameSession>> dailyMap = {};
+        for (var s in history) {
+          final dateKey = DateFormat('yyyy-MM-dd').format(s.timestamp);
+          dailyMap.putIfAbsent(dateKey, () => []).add(s);
+        }
+
+        final streakCount = _calculateStreak(history);
+
         return RefreshIndicator(
           onRefresh: () async {
             context.read<AppProvider>().loadProgress();
@@ -72,27 +81,208 @@ class PatientProgressTab extends StatelessWidget {
             padding: const EdgeInsets.all(24.0),
             children: [
               Text('Analytics', style: Theme.of(context).textTheme.displayLarge),
-              const SizedBox(height: 24),
+              const SizedBox(height: 18),
+
+              // 1. Streak Card
+              _buildStreakCard(context, streakCount),
+              const SizedBox(height: 20),
               
-              // 1. Overall Summary Cards
+              // 2. Overall Summary Cards
               _buildOverallSummary(context, totalGames, overallAccuracy, overallCogScore),
               const SizedBox(height: 32),
               
-              // 2. Game-wise Analytics
+              // 3. Daily Level & Game Tracking
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Daily Level Tracking', style: Theme.of(context).textTheme.titleLarge),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).primaryColor.withOpacity(0.08),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      'Daily Reset Active',
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Theme.of(context).primaryColor),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Track which levels you conquered each day.',
+                style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+              ),
+              const SizedBox(height: 16),
+              ...dailyMap.entries.take(7).map((entry) => _buildDailyTrackingCard(context, entry.key, entry.value)),
+              
+              const SizedBox(height: 24),
+
+              // 4. Game-wise Analytics
               Text('Game Performance', style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 16),
               ...gameMap.entries.map((entry) => _buildGameAnalyticsCard(context, entry.key, entry.value)),
-              
-              const SizedBox(height: 32),
-              
-              // 3. Recent Activity
-              Text('Recent Activity', style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 16),
-              ...history.take(5).map((session) => _buildRecentActivityCard(context, session)),
+              const SizedBox(height: 24),
             ],
           ),
         );
       },
+    );
+  }
+
+  Widget _buildDailyTrackingCard(BuildContext context, String dateKey, List<GameSession> daySessions) {
+    final firstDate = daySessions.first.timestamp;
+    final now = DateTime.now();
+    String displayDate;
+    if (firstDate.year == now.year && firstDate.month == now.month && firstDate.day == now.day) {
+      displayDate = 'Today (${DateFormat('MMM d').format(firstDate)})';
+    } else if (firstDate.year == now.year && firstDate.month == now.month && firstDate.day == now.day - 1) {
+      displayDate = 'Yesterday (${DateFormat('MMM d').format(firstDate)})';
+    } else {
+      displayDate = DateFormat('EEE, MMM d, yyyy').format(firstDate);
+    }
+
+    // Group by game for this day
+    Map<String, List<GameSession>> gameInDay = {};
+    for (var s in daySessions) {
+      gameInDay.putIfAbsent(s.gameId, () => []).add(s);
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(color: Colors.grey.withOpacity(0.08), blurRadius: 8, offset: const Offset(0, 3)),
+        ],
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Date Header
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            decoration: BoxDecoration(
+              color: Theme.of(context).primaryColor.withOpacity(0.06),
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(16),
+                topRight: Radius.circular(16),
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.calendar_today, size: 15, color: Theme.of(context).primaryColor),
+                    const SizedBox(width: 8),
+                    Text(
+                      displayDate,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                        color: Theme.of(context).primaryColor,
+                      ),
+                    ),
+                  ],
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).primaryColor.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    '${daySessions.length} ${daySessions.length == 1 ? "Play" : "Plays"}',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).primaryColor,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          
+          // Game items in this day
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            child: Column(
+              children: gameInDay.entries.map((entry) {
+                final gId = entry.key;
+                final gSessions = entry.value;
+                final maxLevel = gSessions.map((s) => s.difficultyLevel).reduce((a, b) => a > b ? a : b);
+                final bestAcc = gSessions.map((s) => s.accuracyPercentage).reduce((a, b) => a > b ? a : b);
+
+                String gName = 'Game';
+                IconData gIcon = Icons.gamepad;
+                Color gColor = Colors.orange;
+                if (gId.contains('memory_match')) { gName = 'Memory Match'; gIcon = Icons.psychology; gColor = Colors.purple; }
+                else if (gId.contains('pattern')) { gName = 'Pattern Path'; gIcon = Icons.extension; gColor = Colors.orange; }
+                else if (gId.contains('focus')) { gName = 'Focus Finder'; gIcon = Icons.center_focus_strong; gColor = Colors.red; }
+                else if (gId.contains('recall')) { gName = 'Memory Recall'; gIcon = Icons.psychology_alt; gColor = Colors.teal; }
+
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: gColor.withOpacity(0.1),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(gIcon, size: 18, color: gColor),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(gName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Best Accuracy: $bestAcc%',
+                              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: gColor.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: gColor.withOpacity(0.3)),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.military_tech, size: 15, color: gColor),
+                            const SizedBox(width: 3),
+                            Text(
+                              'Max Lvl $maxLevel',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: gColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -137,14 +327,16 @@ class PatientProgressTab extends StatelessWidget {
   Widget _buildGameAnalyticsCard(BuildContext context, String gameId, List<GameSession> sessions) {
     double avgAcc = sessions.map((s) => s.accuracyPercentage).reduce((a, b) => a + b) / sessions.length;
     double avgTime = sessions.map((s) => s.completionTimeSeconds).reduce((a, b) => a + b) / sessions.length;
+    int maxLevel = sessions.map((s) => s.difficultyLevel).reduce((a, b) => a > b ? a : b);
     
     String gameName = 'Game';
     IconData gameIcon = Icons.gamepad;
     Color color = Colors.orange;
     
-    if (gameId.contains('memory')) { gameName = 'Memory Match'; gameIcon = Icons.psychology; color = Colors.pink; }
-    else if (gameId.contains('pattern')) { gameName = 'Pattern Path'; gameIcon = Icons.extension; color = Colors.green; }
-    else if (gameId.contains('matching') || gameId.contains('focus')) { gameName = 'Focus Finder'; gameIcon = Icons.center_focus_strong; color = Colors.purple; }
+    if (gameId.contains('memory_match')) { gameName = 'Memory Match'; gameIcon = Icons.psychology; color = Colors.purple; }
+    else if (gameId.contains('pattern')) { gameName = 'Pattern Path'; gameIcon = Icons.extension; color = Colors.orange; }
+    else if (gameId.contains('focus')) { gameName = 'Focus Finder'; gameIcon = Icons.center_focus_strong; color = Colors.red; }
+    else if (gameId.contains('recall')) { gameName = 'Memory Recall'; gameIcon = Icons.psychology_alt; color = Colors.teal; }
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -169,7 +361,17 @@ class PatientProgressTab extends StatelessWidget {
               Expanded(
                 child: Text(gameName, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               ),
-              Text('${sessions.length} Plays', style: TextStyle(color: Colors.grey.shade600, fontWeight: FontWeight.bold)),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: color.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  'Best: Lvl $maxLevel',
+                  style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 12),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 20),
@@ -179,6 +381,8 @@ class PatientProgressTab extends StatelessWidget {
               _buildMetric('Avg Accuracy', '${avgAcc.toStringAsFixed(0)}%'),
               Container(width: 1, height: 30, color: Colors.grey.shade300),
               _buildMetric('Avg Time', '${avgTime.toStringAsFixed(1)}s'),
+              Container(width: 1, height: 30, color: Colors.grey.shade300),
+              _buildMetric('Total Plays', '${sessions.length}'),
             ],
           ),
           const SizedBox(height: 16),
@@ -206,27 +410,125 @@ class PatientProgressTab extends StatelessWidget {
     );
   }
 
-  Widget _buildRecentActivityCard(BuildContext context, GameSession session) {
-    final dateStr = DateFormat('MMM d, h:mm a').format(session.timestamp);
-    final isGood = session.accuracyPercentage >= 80;
-    
-    String gameName = 'Game';
-    IconData gameIcon = Icons.gamepad;
-    if (session.gameId.contains('memory')) { gameName = 'Memory Match'; gameIcon = Icons.psychology; }
-    else if (session.gameId.contains('pattern')) { gameName = 'Pattern Path'; gameIcon = Icons.extension; }
-    else if (session.gameId.contains('focus')) { gameName = 'Focus Finder'; gameIcon = Icons.center_focus_strong; }
-    
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      elevation: 0,
-      color: Colors.grey.shade50,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: Colors.grey.shade200)),
-      child: ListTile(
-        leading: Icon(gameIcon, color: Theme.of(context).primaryColor),
-        title: Text(gameName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-        subtitle: Text('$dateStr • Score: ${session.accuracyPercentage}%', style: const TextStyle(fontSize: 12)),
-        trailing: Icon(isGood ? Icons.thumb_up : Icons.trending_up, color: isGood ? Colors.green : Colors.orange, size: 20),
+  Widget _buildStreakCard(BuildContext context, int streak) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFFFF6F00), Color(0xFFFF8F00), Color(0xFFFFB300)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.orange.withOpacity(0.3),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.25),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.local_fire_department_rounded, color: Colors.white, size: 28),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      '$streak Day${streak == 1 ? "" : "s"} Streak!',
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    const Text('🔥', style: TextStyle(fontSize: 18)),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  streak > 0 
+                      ? 'Awesome dedication! Keep playing daily.' 
+                      : 'Play today\'s games to build your streak!',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Colors.white.withOpacity(0.92),
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Text(
+              '$streak 🔥',
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 14,
+                color: Color(0xFFFF6F00),
+              ),
+            ),
+          ),
+        ],
       ),
     );
+  }
+
+  int _calculateStreak(List<GameSession> history) {
+    if (history.isEmpty) return 0;
+    
+    // Extract unique dates in yyyy-MM-dd format
+    final dateSet = <String>{};
+    for (var s in history) {
+      dateSet.add(DateFormat('yyyy-MM-dd').format(s.timestamp));
+    }
+    
+    final sortedDates = dateSet.map((d) => DateTime.parse(d)).toList()
+      ..sort((a, b) => b.compareTo(a));
+
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final yesterday = today.subtract(const Duration(days: 1));
+
+    final latestDate = sortedDates.first;
+    final latestDay = DateTime(latestDate.year, latestDate.month, latestDate.day);
+    
+    // If user hasn't played today or yesterday, streak is 0
+    if (latestDay.isBefore(yesterday)) {
+      return 0;
+    }
+
+    int streak = 1;
+    DateTime currentCheck = latestDay;
+
+    for (int i = 1; i < sortedDates.length; i++) {
+      final prevDate = sortedDates[i];
+      final prevDay = DateTime(prevDate.year, prevDate.month, prevDate.day);
+      if (currentCheck.difference(prevDay).inDays == 1) {
+        streak++;
+        currentCheck = prevDay;
+      } else {
+        break;
+      }
+    }
+
+    return streak;
   }
 }

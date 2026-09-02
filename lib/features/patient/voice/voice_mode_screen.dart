@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/services/voice_service.dart';
+import '../../../../data/local/hive_service.dart' as app_hive;
 import '../games/common/game_intro_screen.dart';
 import '../games/memory_match/memory_match_screen.dart';
 import '../games/focus_finder/focus_finder_screen.dart';
@@ -67,14 +68,16 @@ class _VoiceModeScreenState extends State<VoiceModeScreen> with SingleTickerProv
         await voiceService.speak(response);
         await Future.delayed(const Duration(seconds: 3));
         if (mounted) {
+          final hive = context.read<app_hive.HiveService>();
+          final diff = hive.getGameDifficulty('focus_finder');
           Navigator.of(context).pop();
           Navigator.of(context).push(MaterialPageRoute(
-            builder: (context) => const GameIntroScreen(
+            builder: (context) => GameIntroScreen(
               title: 'Focus Finder',
               description: 'Find the odd one out\nto test your focus.',
               challengeCount: 10,
               icon: Icons.center_focus_strong,
-              gameWidget: FocusFinderScreen(),
+              gameWidget: FocusFinderScreen(difficulty: diff),
             ),
           ));
         }
@@ -86,14 +89,16 @@ class _VoiceModeScreenState extends State<VoiceModeScreen> with SingleTickerProv
         await voiceService.speak(response);
         await Future.delayed(const Duration(seconds: 3));
         if (mounted) {
+          final hive = context.read<app_hive.HiveService>();
+          final diff = hive.getGameDifficulty('pattern_path');
           Navigator.of(context).pop();
           Navigator.of(context).push(MaterialPageRoute(
-            builder: (context) => const GameIntroScreen(
+            builder: (context) => GameIntroScreen(
               title: 'Pattern Game',
               description: 'Memorize the path\nand repeat it.',
               challengeCount: 6,
               icon: Icons.extension,
-              gameWidget: PatternPathScreen(),
+              gameWidget: PatternPathScreen(difficulty: diff),
             ),
           ));
         }
@@ -105,15 +110,17 @@ class _VoiceModeScreenState extends State<VoiceModeScreen> with SingleTickerProv
         await voiceService.speak(response);
         await Future.delayed(const Duration(seconds: 3));
         if (mounted) {
+          final hive = context.read<app_hive.HiveService>();
+          final diff = hive.getGameDifficulty('memory_match');
           Navigator.of(context).pop(); // Close the bottom sheet
           Navigator.of(context).push(
             MaterialPageRoute(
-              builder: (context) => const GameIntroScreen(
+              builder: (context) => GameIntroScreen(
                 title: 'Memory Game',
                 description: 'Remember the objects\nand answer the questions.',
                 challengeCount: 10,
                 icon: Icons.psychology,
-                gameWidget: MemoryMatchScreen(),
+                gameWidget: MemoryMatchScreen(difficulty: diff),
               ),
             ),
           );

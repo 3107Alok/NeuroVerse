@@ -156,6 +156,7 @@ class _SetupProfileScreenState extends State<SetupProfileScreen> {
                       await FirebaseFirestore.instance.collection('users').doc(uid).set({
                         'role': 'patient',
                         'name': name,
+                        'email': FirebaseAuth.instance.currentUser?.email ?? '',
                         'age': age,
                         'gender': _selectedGender,
                         'language': _selectedLanguage,

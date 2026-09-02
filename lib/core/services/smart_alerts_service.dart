@@ -47,7 +47,16 @@ class SmartAlertsService {
     List<Map<String, dynamic>> sessions = snapshot.docs.map((doc) => doc.data()).toList();
     
     // 1. Repeated Inactivity (e.g. last session was > 3 days ago)
-    final lastSessionTime = (sessions.first['timestamp'] as Timestamp).toDate();
+    DateTime? lastSessionTime;
+    final rawTs = sessions.first['timestamp'];
+    if (rawTs is Timestamp) {
+      lastSessionTime = rawTs.toDate();
+    } else if (rawTs is String) {
+      lastSessionTime = DateTime.tryParse(rawTs);
+    } else if (rawTs is int) {
+      lastSessionTime = DateTime.fromMillisecondsSinceEpoch(rawTs);
+    }
+    lastSessionTime ??= DateTime.now();
     final daysSinceLastSession = DateTime.now().difference(lastSessionTime).inDays;
     
     if (daysSinceLastSession >= 3) {

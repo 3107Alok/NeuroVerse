@@ -10,7 +10,6 @@ import '../../../../data/local/hive_service.dart' as app_hive;
 import '../../../../core/services/adaptive_intelligence_service.dart';
 import '../../../../core/services/sync_service.dart';
 import '../../../../core/services/voice_service.dart';
-import '../../../../core/services/reminder_service.dart';
 import '../common/game_results_screen.dart';
 import '../../../../providers/app_provider.dart';
 
@@ -38,7 +37,6 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
   int _moves = 0;
   int _mistakes = 0;
   final Stopwatch _stopwatch = Stopwatch();
-  late Timer _timer; // Used for UI rebuilds if we wanted a visible timer, but we keep it quiet
 
   @override
   void initState() {
@@ -170,12 +168,17 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
     // 3 & 4. QLearning -> Update Q-table & Calculate Next Difficulty
     int nextDifficulty = adaptiveService.processSessionAndGetNextDifficulty(session);
     
-    // Save Q-Table to Hive
+    // Save Q-Table and Latest Difficulty to Hive
     final qLearningService = adaptiveService.qLearningService;
     await hiveService.saveQTable(qLearningService.qTable);
+    await hiveService.saveGameDifficulty('memory_match', nextDifficulty);
     
     // 5. Trigger Sync
-    syncService.syncLocalDataToCloud(); // Fire and forget
+    syncService.syncLocalDataToCloud().then((success) {
+      if (mounted) {
+        context.read<AppProvider>().setSyncStatus(success);
+      }
+    });
 
     // Trigger UI Update for Progress and Dashboard
     if (mounted) {
@@ -196,6 +199,8 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
             totalChallenges: _totalPairs, 
             completedChallenges: _totalPairs,
             accuracy: accuracyScore,
+            currentLevel: _currentDifficulty,
+            nextLevel: nextDifficulty,
             nextLevelWidget: MemoryMatchScreen(difficulty: nextDifficulty),
           ),
         ),
@@ -214,6 +219,32 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Memory Match'),
+        actions: [
+          Container(
+            margin: const EdgeInsets.only(right: 16, top: 10, bottom: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            decoration: BoxDecoration(
+              color: Colors.purple.shade50,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: Colors.purple.shade200),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.stars, size: 16, color: Colors.purple),
+                const SizedBox(width: 4),
+                Text(
+                  'Level $_currentDifficulty',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.purple,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),

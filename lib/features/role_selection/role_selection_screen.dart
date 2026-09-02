@@ -1,10 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/app_provider.dart';
-import '../../data/local/hive_service.dart';
-import '../patient/home/patient_main_screen.dart';
-import '../caregiver/overview/caregiver_main_screen.dart';
-import '../admin/dashboard/admin_main_screen.dart';
 import '../onboarding/language_screen.dart';
 import '../onboarding/caregiver_setup_profile_screen.dart';
 
@@ -36,7 +32,7 @@ class RoleSelectionScreen extends StatelessWidget {
                 icon: const Icon(Icons.person, size: 32),
                 label: const Text('I am a Patient'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.blueAccent,
+                  backgroundColor: const Color(0xFF00796B),
                   foregroundColor: Colors.white,
                 ),
               ),
@@ -49,21 +45,7 @@ class RoleSelectionScreen extends StatelessWidget {
                 icon: const Icon(Icons.favorite, size: 32),
                 label: const Text('I am a Caregiver'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.green,
-                  foregroundColor: Colors.white,
-                ),
-              ),
-              const SizedBox(height: 24),
-              ElevatedButton.icon(
-                onPressed: () async {
-                  context.read<AppProvider>().setRole('admin');
-                  await context.read<HiveService>().saveUserProfile({'role': 'admin'});
-                  if (context.mounted) Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const AdminMainScreen()));
-                },
-                icon: const Icon(Icons.admin_panel_settings, size: 32),
-                label: const Text('I am an Admin'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.grey[800],
+                  backgroundColor: const Color(0xFF004D40),
                   foregroundColor: Colors.white,
                 ),
               ),

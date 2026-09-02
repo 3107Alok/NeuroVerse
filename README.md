@@ -1,76 +1,448 @@
-# NeuroVerse - Smart India Hackathon 2026 Prototype
+<div align="center">
 
-NeuroVerse is an offline-first, adaptive cognitive gaming platform built for elderly patients to monitor, preserve, and enhance their cognitive abilities through engaging gameplay. It features a robust **three-tier role ecosystem** (Patient, Caregiver, Admin), a secure 6-character linking system, and an on-device Q-Learning algorithm that dynamically adjusts game difficulty based on real-time performance metrics.
+<img src="assets/images/app_icon.jpg" width="120" style="border-radius:50%"/>
 
-## Key Features
+# NeuroVerse
 
-### 1. Three-Tier Ecosystem
-- **Patient Mode:** An elderly-friendly, distraction-free UI to play cognitive games and track personal progress. Includes a Daily Reminder notification system to encourage adherence.
-- **Caregiver Dashboard:** A dedicated dashboard for caregivers to monitor linked patients.
-  - **Secure Linking:** Patients generate a unique, random **6-character Connect Code** (e.g., `A4X9T2`). Caregivers simply enter this code to send a connection request, which the patient accepts via a push notification.
-  - **Smart Alerts:** An AI engine analyzes the patient's last 10 sessions. If it detects "Repeated Struggle" (low accuracy), "Activity Gaps" (no gameplay for 3 days), or "Unusual Decline", it generates alerts. Critical alerts trigger real-time **push notifications** to the caregiver's device.
-- **Admin Console:** A high-level, privacy-first dashboard that displays platform health, aggregated active user statistics, and language/accessibility distribution without exposing sensitive individual patient gameplay data.
+### Adaptive Cognitive Health Platform
+**Smart India Hackathon 2026 — Prototype**
 
-### 2. Adaptive Intelligence (Q-Learning)
-- The app uses an on-device Reinforcement Learning algorithm (`QLearningService`) to track user accuracy, completion time, and mistakes.
-- It seamlessly adjusts difficulty up or down to ensure the patient is always appropriately challenged without feeling frustrated.
-   
-### 3. Offline-First Architecture
-- Built with **Hive** for fast, local storage.
-- Patients can play all games entirely offline.
-- A `SyncService` queues game sessions and synchronizes them to Firebase automatically when an internet connection is detected.
+*Flutter · Firebase · On-Device Q-Learning · Offline-First*
 
-### 4. Elderly-Friendly UI & Voice Integration
-- Built with a central `AppColors` registry ensuring a cohesive, accessible theme across Light and Dark modes.
-- High-contrast colors, large typography, and simple navigation.
-- `VoiceService` (TTS) speaks instructions and encouragement aloud (e.g., "Find all the matching pairs!").
+---
 
-### 5. Four Core Cognitive Games
-- **Memory Match:** Card flipping to find matching pairs (scales from 4 to 22 cards).
-- **Pattern Path:** A "Simon Says" sequence memory game (scales in grid size and sequence length).
-- **Focus Finder:** Spot the odd-one-out in a grid of identical items.
-- **Memory Recall:** Memorize a list of words and pick them out from distractors.
+</div>
 
-## Security & Reliability 🛡️
-- **Authentication Resilience:** The Login/Signup flows are fully responsive (handling keyboard overflows) and gracefully handle offline states via custom dialogs.
-- **Firebase Rate Limiting:** Built-in safeguards catch `too-many-requests` exceptions to prevent brute-force bot attacks.
-- **Email Verification & Password Recovery:** Secure email verification on signup, along with a "Forgot Password?" flow to maintain account integrity.
-- **Secrets Management:** The repository strictly excludes sensitive API keys. A template `google-services.example.json` is provided for seamless team onboarding.
+## Overview
 
-## Project Structure (Clean Architecture)
+**NeuroVerse** is a mobile-first, offline-capable cognitive health platform designed to help elderly patients monitor, preserve, and strengthen their cognitive abilities through engaging, scientifically-structured mini-games. It features a real-time caregiver monitoring system, on-device adaptive AI, and a role-based three-tier ecosystem for patients, caregivers, and admins.
+
+---
+
+## ✨ Features
+
+### 👴 Patient Dashboard
+- **Game Hub** — Four dedicated cognitive mini-games that scale in difficulty using an on-device Q-Learning engine
+- **Progress Tab** — Live performance analytics: streaks, accuracy trends, per-game stats, and daily tracking
+- **Voice Mode** — Text-to-speech instructions and encouragement via `VoiceService` (TTS + STT)
+- **Profile & Settings** — Personalized profiles with dark/light mode, font size, and notification preferences
+- **Daily Reminders** — Scheduled local notifications encouraging daily game engagement
+
+### 🧑‍⚕️ Caregiver Dashboard
+- **Patient Overview** — Real-time cards showing linked patients' cognitive health score, accuracy trends, and streak status with time-aware greetings
+- **Patient Selector** — Dropdown to switch between multiple linked patients and view their session timelines
+- **Smart Alerts Engine** — Automatically analyzes last 10 sessions and surfaces alerts for:
+  - 🔴 *Repeated Struggle* — accuracy repeatedly below threshold
+  - 🟡 *Activity Gaps* — no gameplay for 3+ days
+  - 🟠 *Unusual Decline* — significant performance drop
+- **Push Notifications** — Critical alerts trigger real-time local push notifications
+- **Secure Linking** — Patients generate a unique 6-character `Connect Code`. Caregivers enter the code to send a request; patient accepts via notification.
+
+### 🔐 Admin Console
+- Platform health dashboard with aggregated stats (active users, sessions, distributions)
+- Privacy-first: no individual patient data exposed at admin level
+
+---
+
+## 🧠 Adaptive Intelligence (On-Device Q-Learning)
+
+NeuroVerse includes a custom **Reinforcement Learning engine** (`QLearningService` + `AdaptiveIntelligenceService`) that runs entirely on-device:
+
+- Tracks accuracy, completion time, and mistake count per session
+- Rewards or penalizes difficulty states using a Q-table
+- Adjusts the next game's difficulty **up or down** automatically
+- Ensures the patient is always in the optimal *"challenge zone"* — not too easy, not too frustrating
+
+---
+
+## 🎮 Cognitive Games
+
+| Game | Cognitive Domain | Difficulty Range |
+|------|-----------------|-----------------|
+| **Memory Match** | Short-term memory, visual recognition | 4–22 cards |
+| **Pattern Path** | Sequential memory, attention span | 3×3 to 6×6 grid |
+| **Focus Finder** | Sustained attention, visual discrimination | Simple to complex grids |
+| **Memory Recall** | Verbal memory, word recognition | 3–12 words with distractors |
+
+All games feature:
+- Timer display during memorization phases
+- Accuracy scoring saved per session
+- Adaptive difficulty controlled by Q-Learning
+
+---
+
+## 📐 Architecture
+
+NeuroVerse follows a **Clean Architecture** pattern with clear separation between Presentation, Domain (Services), and Data layers. Dependency Injection is handled via `MultiProvider` in `main.dart`.
+
+---
+
+### 🗂️ Layer Overview
+
+```mermaid
+graph TB
+    subgraph PRESENTATION["🖥️  Presentation Layer  (lib/features + lib/app)"]
+        direction LR
+        AUTH["Auth\n────────\nLogin · Signup\nRole Select\nEmail Verify"]
+        PATIENT["Patient\n────────\nHome · Game Hub\nProgress · Profile\nVoice Mode"]
+        CAREGIVER["Caregiver\n────────\nOverview\nPatient Selector\nSession Timeline"]
+        ADMIN["Admin\n────────\nDashboard\nUsers · Analytics\nSettings"]
+        ONBOARD["Onboarding\n────────\nSplash · Setup\nConnect Code"]
+    end
+
+    subgraph DOMAIN["⚙️  Domain Layer  (lib/core/services)"]
+        direction LR
+        QL["Q-Learning\nService"]
+        AI["Adaptive\nIntelligence"]
+        SA["Smart Alerts\nEngine"]
+        VS["Voice\nService"]
+        NS["Notification\nService"]
+        RS["Reminder\nService"]
+        FL["Firebase Link\nService"]
+        SS["Sync\nService"]
+    end
+
+    subgraph DATA["💾  Data Layer  (lib/data)"]
+        direction LR
+        HIVE["Hive\nLocal DB"]
+        FS["Firestore\nRemote DB"]
+        FBAUTH["Firebase\nAuth"]
+    end
+
+    subgraph EXTERNAL["☁️  External Services"]
+        FIREBASE["Firebase\nPlatform"]
+        DEVICE["Device APIs\nTTS · STT · Notifications"]
+    end
+
+    PRESENTATION --> DOMAIN
+    DOMAIN --> DATA
+    DATA --> EXTERNAL
+    VS --> DEVICE
+    NS --> DEVICE
+    RS --> DEVICE
+    FS --> FIREBASE
+    FBAUTH --> FIREBASE
+    FL --> FIREBASE
+
+    style PRESENTATION fill:#0D3B2E,stroke:#00BFA5,color:#E0F2EE
+    style DOMAIN fill:#0A2E24,stroke:#00897B,color:#E0F2EE
+    style DATA fill:#071F19,stroke:#00695C,color:#E0F2EE
+    style EXTERNAL fill:#041510,stroke:#004D40,color:#E0F2EE
+```
+
+---
+
+### 🗃️ Detailed File Structure
 
 ```
-lib/
-├── app/                  # Theme, Colors (AppColors), routing, and app root
-├── core/                 # Q-Learning logic, Voice service, Notifications, Smart Alerts
-├── data/                 # Offline Hive service, Firebase/Firestore services
-├── features/             
-│   ├── admin/            # 4-Tab Admin dashboard (Overview, Users, Analytics, Settings)
-│   ├── caregiver/        # Smart alerts and linked patient monitoring
-│   ├── patient/          # Home, Game Hub, Progress, Profile, and all Mini-Games
-│   ├── onboarding/       # Setup profiles and generate Share Codes
-│   └── auth/             # Authentication, Security handling, & Role Entry
-├── providers/            # Global state management
-└── main.dart             # Dependency Injection setup
+NeuroVerse/
+│
+├── android/
+│   └── app/
+│       ├── build.gradle.kts              # Release build config (minify/shrink disabled)
+│       ├── proguard-rules.pro            # R8 keep/dontwarn rules for Flutter + Firebase
+│       └── src/main/
+│               ├── AndroidManifest.xml   # Permissions, launcher icon, round icon
+│               └── res/
+│                   └── drawable/
+│                       └── launch_background.xml   # Dark emerald splash background
+│
+├── assets/
+│   └── images/
+│       ├── app_icon.jpg                  # Circular glowing brain — launcher icon
+│       └── splash_bg.jpg                 # Emerald neural background for splash screen
+│
+└── lib/
+    ├── main.dart                         # Non-blocking DI bootstrap + MultiProvider root
+    │
+    ├── app/
+    │   ├── app.dart                      # NeuroVerseApp — MaterialApp + theme binding
+    │   ├── routes/                       # Named route definitions
+    │   └── theme/
+    │       ├── app_colors.dart           # Central color registry (Light + Dark tokens)
+    │       └── app_theme.dart            # ThemeData — typography, card, input styles
+    │
+    ├── core/
+    │   ├── models/
+    │   │   └── game_session.dart         # GameSession model (Hive @HiveType)
+    │   ├── services/
+    │   │   ├── q_learning_service.dart           # Q-table, state-action rewards
+    │   │   ├── adaptive_intelligence_service.dart # Maps session outcome → difficulty
+    │   │   ├── smart_alerts_service.dart          # Analyzes last-N sessions, emits alerts
+    │   │   ├── firebase_link_service.dart         # Connect Code generation & verification
+    │   │   ├── notification_service.dart          # flutter_local_notifications wrapper
+    │   │   ├── reminder_service.dart              # Daily reminder scheduling
+    │   │   ├── sync_service.dart                  # Offline queue → Firestore batch sync
+    │   │   └── voice_service.dart                 # FlutterTTS + SpeechToText wrapper
+    │   └── widgets/
+    │       └── about_neuroverse_dialog.dart        # Reusable About dialog
+    │
+    ├── data/
+    │   ├── local/
+    │   │   └── hive_service.dart          # Hive box init, CRUD for sessions & profiles
+    │   └── remote/
+    │       ├── firebase_auth_service.dart # Email/Password + Google Sign-In wrappers
+    │       └── firestore_service.dart     # Firestore read/write for sessions & alerts
+    │
+    ├── providers/
+    │   └── app_provider.dart             # Global ChangeNotifier (theme, user state)
+    │
+    └── features/
+        ├── auth/                         # Login · Signup · Email Verification
+        ├── role_selection/               # Role picker (Patient / Caregiver / Admin)
+        ├── onboarding/
+        │   ├── splash_screen.dart        # Emerald animated splash with progress bar
+        │   ├── setup_profile_screen.dart # Patient profile creation + Connect Code gen
+        │   ├── caregiver_setup_profile_screen.dart
+        │   └── language_screen.dart
+        ├── patient/
+        │   ├── home/                     # Bottom nav shell + Home dashboard tab
+        │   ├── games/
+        │   │   ├── game_hub/             # Game selection grid
+        │   │   ├── memory_match/         # Card-flip memory game
+        │   │   ├── pattern_path/         # Simon-Says sequence game
+        │   │   ├── focus_finder/         # Odd-one-out attention game
+        │   │   ├── memory_recall/        # Word memorization + recall game
+        │   │   └── common/               # Shared game widgets (timer, score bar)
+        │   ├── progress/                 # Live analytics: streaks, accuracy, charts
+        │   ├── profile/                  # Patient profile view & edit
+        │   ├── settings/                 # Font size, dark mode, notifications
+        │   └── voice/                    # Voice mode — TTS instructions + STT input
+        ├── caregiver/
+        │   └── overview/
+        │       └── caregiver_main_screen.dart  # Patient cards, alerts, session timeline
+        └── admin/
+            └── dashboard/
+                └── admin_main_screen.dart     # 4-tab admin: Overview, Users, Analytics, Settings
 ```
 
-## How to Run the App
+---
 
-1. Ensure you have the Flutter SDK installed.
-2. Clone this repository and navigate to the root directory.
-3. Fetch dependencies:
-   ```bash
-   flutter pub get
-   ```
-4. Run the app on an emulator or physical device:
-   ```bash
-   flutter run
-   ```
+### 🔄 Data Flow: Patient Game Session
 
-## Firebase & Push Notifications Setup
-The app utilizes Firebase Auth, Firestore, and `flutter_local_notifications`.
-1. Create a project in Firebase Console.
-2. Generate your SHA-1 and SHA-256 keys (using `gradlew signingReport`) and add them to your Firebase Android app config.
-3. Download the `google-services.json` file. 
-4. **Important for Collaboration:** Rename `android/app/google-services.example.json` to `google-services.json` and replace the dummy keys with your actual Firebase project keys. (The actual JSON is ignored via `.gitignore` for security).
-5. Ensure you have granted Notification permissions on Android 13+ devices to receive Daily Reminders and Caregiver Alerts.
+```mermaid
+sequenceDiagram
+    actor Patient
+    participant GameScreen as Game Screen
+    participant AI as AdaptiveIntelligenceService
+    participant QL as QLearningService
+    participant Hive as HiveService (Local)
+    participant Sync as SyncService
+    participant Firestore as Cloud Firestore
+    participant Caregiver as Caregiver Dashboard
+    participant Alerts as SmartAlertsService
+
+    Patient->>GameScreen: Starts a game
+    GameScreen->>AI: getNextDifficulty(patientId)
+    AI->>QL: getBestAction(currentState)
+    QL-->>AI: difficulty level
+    AI-->>GameScreen: Render game at difficulty N
+
+    Patient->>GameScreen: Completes session
+    GameScreen->>AI: updateFromSession(accuracy, time, mistakes)
+    AI->>QL: updateQTable(state, action, reward)
+    AI->>Hive: saveSession(GameSession)
+
+    Hive->>Sync: (on connectivity) syncPendingSessions()
+    Sync->>Firestore: batch write sessions
+
+    Caregiver->>Alerts: loadAlertsForPatient(patientId)
+    Alerts->>Firestore: fetch last 10 sessions
+    Alerts-->>Caregiver: SmartAlert(type, severity)
+```
+
+---
+
+### 🤖 Q-Learning Difficulty Loop
+
+```mermaid
+flowchart LR
+    A["🎮 Session Ends\naccuracy · time · mistakes"] --> B["Compute Reward\n+1 if accuracy ≥ 80%\n-1 if accuracy < 50%\n0 otherwise"]
+    B --> C["Update Q-Table\nQ[s,a] ← Q[s,a] + α·δ"]
+    C --> D["Select Next Action\nargmax Q[nextState, *]"]
+    D --> E{"Difficulty\nChange?"}
+    E -- "Increase" --> F["Level Up ⬆️\nMore cards / longer sequence"]
+    E -- "Maintain" --> G["Same Level ➡️"]
+    E -- "Decrease" --> H["Level Down ⬇️\nFewer cards / shorter sequence"]
+    F & G & H --> A
+
+    style A fill:#0D3B2E,stroke:#00BFA5,color:#E0F2EE
+    style B fill:#0A2E24,stroke:#00897B,color:#E0F2EE
+    style C fill:#0A2E24,stroke:#00897B,color:#E0F2EE
+    style D fill:#0A2E24,stroke:#00897B,color:#E0F2EE
+    style E fill:#071F19,stroke:#00695C,color:#E0F2EE
+    style F fill:#1B4332,stroke:#00BFA5,color:#E0F2EE
+    style G fill:#1B4332,stroke:#00BFA5,color:#E0F2EE
+    style H fill:#1B4332,stroke:#00BFA5,color:#E0F2EE
+```
+
+---
+
+### 🔗 Role & Linking System
+
+```mermaid
+flowchart TD
+    A["👤 New User Signs Up"] --> B{"Select Role"}
+    B -- "Patient" --> C["Setup Profile\nGenerate Connect Code\ne.g. A4X9T2"]
+    B -- "Caregiver" --> D["Setup Profile\nEnter Patient's Connect Code"]
+    B -- "Admin" --> E["Admin Console\nAggregated View Only"]
+
+    D -- "Code Valid" --> F["🔔 Push Notification\nto Patient"]
+    F -- "Patient Accepts" --> G["✅ Linked!\nCaregiver sees patient\nin their dashboard"]
+    F -- "Patient Denies" --> H["❌ Request Rejected"]
+
+    G --> I["Caregiver monitors\nreal-time sessions\n+ Smart Alerts"]
+
+    style A fill:#0D3B2E,stroke:#00BFA5,color:#E0F2EE
+    style G fill:#1B4332,stroke:#00BFA5,color:#E0F2EE
+    style H fill:#3B0D0D,stroke:#BF0000,color:#FFE0E0
+    style I fill:#0A2E24,stroke:#00897B,color:#E0F2EE
+```
+
+---
+
+### 📡 Offline-First Sync Strategy
+
+```mermaid
+flowchart LR
+    GAME["🎮 Game Completes"]
+    HIVE["💾 Save to Hive\n(Always — instant)"]
+    CHECK{"📶 Internet\nAvailable?"}
+    QUEUE["📬 Stays in\nOffline Queue"]
+    SYNC["☁️ SyncService\nbatch uploads to\nFirestore"]
+    DONE["✅ Firestore Updated\nCaregiver can see data"]
+
+    GAME --> HIVE --> CHECK
+    CHECK -- "No" --> QUEUE
+    CHECK -- "Yes" --> SYNC
+    QUEUE -- "Reconnects" --> SYNC
+    SYNC --> DONE
+
+    style GAME fill:#0D3B2E,stroke:#00BFA5,color:#E0F2EE
+    style HIVE fill:#0A2E24,stroke:#00897B,color:#E0F2EE
+    style CHECK fill:#071F19,stroke:#00695C,color:#E0F2EE
+    style QUEUE fill:#1B2E1B,stroke:#558B2F,color:#E0F2EE
+    style SYNC fill:#0D3B2E,stroke:#00BFA5,color:#E0F2EE
+    style DONE fill:#1B4332,stroke:#00BFA5,color:#E0F2EE
+```
+
+
+
+---
+
+## ⚙️ Tech Stack
+
+| Layer | Technology |
+|-------|-----------|
+| Framework | Flutter 3.x (Dart) |
+| State Management | Provider |
+| Local Storage | Hive + hive_flutter |
+| Cloud Backend | Firebase Auth + Cloud Firestore |
+| Authentication | Firebase Auth (Email/Password + Google Sign-In) |
+| Notifications | flutter_local_notifications |
+| Text-to-Speech | flutter_tts |
+| Speech-to-Text | speech_to_text |
+| Adaptive AI | Custom Q-Learning (on-device, no server) |
+| Sync | Custom SyncService (offline queue → Firestore) |
+
+---
+
+## 🚀 Getting Started
+
+### Prerequisites
+- Flutter SDK ≥ 3.11.0
+- Android device or emulator (API 21+)
+- Firebase project with Auth + Firestore enabled
+
+### Setup
+
+**1. Clone and install dependencies**
+```bash
+git clone https://github.com/your-org/NeuroVerse.git
+cd NeuroVerse
+flutter pub get
+```
+
+**2. Firebase Configuration**
+```bash
+# Copy the example and fill in your Firebase keys
+cp android/app/google-services.example.json android/app/google-services.json
+```
+- Create a Firebase project at [console.firebase.google.com](https://console.firebase.google.com)
+- Enable **Email/Password** and **Google Sign-In** under Authentication
+- Enable **Cloud Firestore** in test mode
+- Generate SHA-1 / SHA-256 fingerprints: `gradlew signingReport`
+- Add fingerprints to your Firebase Android app and download `google-services.json`
+
+**3. Run in debug mode**
+```bash
+flutter run
+```
+
+**4. Build release APK**
+```bash
+flutter build apk --split-per-abi
+# Output: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+```
+
+---
+
+## 🛡️ Security
+
+| Feature | Implementation |
+|---------|---------------|
+| Secret Management | `google-services.json` is gitignored; example template provided |
+| Rate Limiting | `too-many-requests` Firebase exceptions caught and surfaced to UI |
+| Email Verification | Enforced at signup; unverified accounts are blocked |
+| Password Recovery | "Forgot Password?" email flow |
+| Connect Code Expiry | 6-character codes are single-use and stored per-patient |
+| Offline Resilience | All game sessions stored locally first; Firestore sync only on connectivity |
+
+---
+
+## 📱 App Icon & Theming
+
+- **Icon:** 3D glowing synaptic brain on a deep emerald background — no white borders, seamless circular adaptive icon on all Android launchers
+- **Theme:** Dark emerald (`#001B17`) primary, teal-cyan accent (`#00BFA5`), with glassmorphism cards and subtle micro-animations
+- **Accessibility:** High-contrast text, adjustable font sizes, voice narration for all game instructions
+
+---
+
+## 📋 Firestore Data Model
+
+```
+users/{uid}
+  ├── role: "patient" | "caregiver" | "admin"
+  ├── name, email, age, profileImageUrl
+  ├── connectCode          # Patients only
+  ├── linkedPatients[]     # Caregivers only
+  └── gameSessions/
+        └── {sessionId}
+              ├── gameType, difficulty, accuracy
+              ├── timeTaken, mistakes, timestamp
+              └── syncedAt
+
+alerts/{alertId}
+  ├── patientId, caregiverId
+  ├── type: "repeated_struggle" | "activity_gap" | "unusual_decline"
+  └── timestamp, isRead
+```
+
+---
+
+## 🤝 Contributing
+
+1. Fork the repository
+2. Create a feature branch: `git checkout -b feature/your-feature`
+3. Commit changes: `git commit -m "feat: add your feature"`
+4. Push and open a Pull Request
+
+---
+
+<div align="center">
+
+Built with ❤️ for **Smart India Hackathon 2026**
+
+*Empowering caregivers. Engaging patients. Preserving cognition.*
+
+</div>

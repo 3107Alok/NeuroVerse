@@ -22,39 +22,43 @@ import 'core/services/firebase_link_service.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   
-  // Init Firebase
-  await Firebase.initializeApp();
-
-  // Force portrait mode
+  // 1. Force portrait mode
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
   ]);
 
-  // Initialize Hive
-  await Hive.initFlutter();
-  final hiveService = app_hive.HiveService();
-  await hiveService.initBoxes();
+  // 2. Initialize Firebase with resilient try-catch
+  try {
+    await Firebase.initializeApp();
+  } catch (e) {
+    debugPrint('Firebase initialization notice: $e');
+  }
 
-  // Initialize Services
+  // 3. Initialize Hive Local Storage with fallback
+  final hiveService = app_hive.HiveService();
+  try {
+    await Hive.initFlutter();
+    await hiveService.initBoxes();
+  } catch (e) {
+    debugPrint('Hive initialization notice: $e');
+  }
+
+  // 4. Instantiate Core App Services
   final qLearningService = QLearningService();
-  // TODO: Load Q-Table from hive into qLearningService.qTable
-  
   final adaptiveService = AdaptiveIntelligenceService(qLearningService);
   final firestoreService = FirestoreService();
   final authService = FirebaseAuthService();
   final syncService = SyncService(hiveService);
-  
   final voiceService = VoiceService();
-  await voiceService.init();
-  
   final reminderService = ReminderService();
-  await reminderService.init();
-  
   final notificationService = NotificationService();
-  await notificationService.init();
-  
   final firebaseLinkService = FirebaseLinkService(notificationService);
+
+  // 5. Initialize background native plugins asynchronously so runApp never blocks
+  voiceService.init().catchError((e) => debugPrint('VoiceService init notice: $e'));
+  reminderService.init().catchError((e) => debugPrint('ReminderService init notice: $e'));
+  notificationService.init().catchError((e) => debugPrint('NotificationService init notice: $e'));
 
   runApp(
     MultiProvider(

@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
-  // Primary Brand Colors
-  static const Color primary = Color(0xFF512DA8); // Deep Purple
-  static const Color primaryLight = Color(0xFF8559DA);
-  static const Color primaryDark = Color(0xFF311B92);
+  // Primary Brand Colors (Caregiver Emerald Teal as Central Brand Color)
+  static const Color primary = Color(0xFF00796B); // Deep Emerald Teal
+  static const Color primaryLight = Color(0xFF26A69A);
+  static const Color primaryDark = Color(0xFF004D40);
 
   // Secondary/Accent Colors
-  static const Color accent = Color(0xFF00BFA5); // Teal
+  static const Color accent = Color(0xFF00897B); // Vibrant Emerald Teal
 
   // Semantic Colors
   static const Color success = Color(0xFF4CAF50);

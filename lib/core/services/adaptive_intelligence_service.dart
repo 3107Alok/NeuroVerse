@@ -18,7 +18,10 @@ class AdaptiveIntelligenceService {
     int nextDifficulty = session.difficultyLevel;
     String logicalAction = 'maintain';
     
-    if (session.accuracyPercentage >= 75) {
+    // Level up threshold: Memory games allow 66% (e.g. 1 mistake on Level 1 with 2 pairs)
+    final int levelUpThreshold = (session.gameId == 'memory_match' || session.gameId == 'memory_recall') ? 66 : 70;
+
+    if (session.accuracyPercentage >= levelUpThreshold) {
       if (session.difficultyLevel < 10) {
         nextDifficulty = session.difficultyLevel + 1;
         logicalAction = 'increase';
@@ -37,7 +40,7 @@ class AdaptiveIntelligenceService {
   }
 
   String _buildStateString(int difficulty, int accuracy, int time) {
-    String accuracyBucket = accuracy >= 80 ? "HIGH" : (accuracy >= 50 ? "MED" : "LOW");
+    String accuracyBucket = accuracy >= 66 ? "HIGH" : (accuracy >= 50 ? "MED" : "LOW");
     String timeBucket = time < 30 ? "FAST" : (time < 60 ? "AVG" : "SLOW");
     return "D${difficulty}_A${accuracyBucket}_T$timeBucket";
   }
@@ -45,7 +48,7 @@ class AdaptiveIntelligenceService {
   double _calculateReward(int accuracy, int time, int hints) {
     double reward = 0;
     // High accuracy is good
-    if (accuracy >= 80) reward += 2;
+    if (accuracy >= 66) reward += 2;
     else if (accuracy < 50) reward -= 2;
 
     // Fast completion is good
@@ -63,11 +66,5 @@ class AdaptiveIntelligenceService {
     if (currentDifficulty < 10) actions.add('increase');
     if (currentDifficulty > 1) actions.add('decrease');
     return actions;
-  }
-
-  int _applyAction(int currentDifficulty, String action) {
-    if (action == 'increase' && currentDifficulty < 10) return currentDifficulty + 1;
-    if (action == 'decrease' && currentDifficulty > 1) return currentDifficulty - 1;
-    return currentDifficulty; // maintain
   }
 }

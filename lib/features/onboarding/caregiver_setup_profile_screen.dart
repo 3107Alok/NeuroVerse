@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../data/local/hive_service.dart';
 import '../../providers/app_provider.dart';
-import '../../core/services/firebase_link_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../caregiver/overview/caregiver_main_screen.dart';
@@ -51,11 +50,11 @@ class _CaregiverSetupProfileScreenState extends State<CaregiverSetupProfileScree
               Center(
                 child: CircleAvatar(
                   radius: 50,
-                  backgroundColor: Colors.green.withOpacity(0.1),
+                  backgroundColor: const Color(0xFF00796B).withOpacity(0.1),
                   child: const Icon(
                     Icons.favorite,
                     size: 60,
-                    color: Colors.green,
+                    color: Color(0xFF00796B),
                   ),
                 ),
               ),
@@ -104,7 +103,7 @@ class _CaregiverSetupProfileScreenState extends State<CaregiverSetupProfileScree
               ElevatedButton(
                 onPressed: _isLoading ? null : _submit,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.green,
+                  backgroundColor: const Color(0xFF00796B),
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -150,6 +149,7 @@ class _CaregiverSetupProfileScreenState extends State<CaregiverSetupProfileScree
         await FirebaseFirestore.instance.collection('users').doc(uid).set({
           'role': 'caregiver',
           'name': name,
+          'email': FirebaseAuth.instance.currentUser?.email ?? '',
           'age': age,
           'gender': _selectedGender,
           'createdAt': FieldValue.serverTimestamp(),
@@ -197,7 +197,7 @@ class _CaregiverSetupProfileScreenState extends State<CaregiverSetupProfileScree
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Colors.green, width: 2),
+        borderSide: const BorderSide(color: Color(0xFF00796B), width: 2),
       ),
     );
   }

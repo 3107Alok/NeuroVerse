@@ -7,9 +7,12 @@ import '../../../../core/models/game_session.dart';
 import '../../../../data/local/hive_service.dart' as app_hive;
 import '../../../../core/services/adaptive_intelligence_service.dart';
 import '../../../../core/services/sync_service.dart';
+import '../../../../providers/app_provider.dart';
+import '../common/game_results_screen.dart';
 
 class MemoryRecallScreen extends StatefulWidget {
-  const MemoryRecallScreen({super.key});
+  final int difficulty;
+  const MemoryRecallScreen({super.key, this.difficulty = 1});
 
   @override
   State<MemoryRecallScreen> createState() => _MemoryRecallScreenState();
@@ -21,11 +24,14 @@ class _MemoryRecallScreenState extends State<MemoryRecallScreen> {
   
   List<String> _targetWords = [];
   List<String> _options = [];
-  List<String> _selectedWords = [];
+  final List<String> _selectedWords = [];
   
   bool _isMemorizePhase = true;
   int _mistakes = 0;
   final Stopwatch _stopwatch = Stopwatch();
+  Timer? _memorizeTimer;
+  int _memorizeTotalSeconds = 5;
+  int _memorizeSecondsRemaining = 5;
 
   final List<String> _wordPool = [
     "Apple", "Dog", "House", "Car", "Tree", "Book", "Sun", "Water", 
@@ -36,7 +42,7 @@ class _MemoryRecallScreenState extends State<MemoryRecallScreen> {
   @override
   void initState() {
     super.initState();
-    _currentDifficulty = 1;
+    _currentDifficulty = widget.difficulty;
     _initializeGame();
   }
 
@@ -57,10 +63,24 @@ class _MemoryRecallScreenState extends State<MemoryRecallScreen> {
     _isMemorizePhase = true;
     _mistakes = 0;
     
-    // Allow 5 seconds to memorize, then switch phase
-    Future.delayed(const Duration(seconds: 5), () {
-      if (mounted) {
+    // Set timer based on difficulty (5-7 seconds)
+    _memorizeTotalSeconds = _targetCount >= 4 ? 6 : 5;
+    _memorizeSecondsRemaining = _memorizeTotalSeconds;
+
+    _memorizeTimer?.cancel();
+    _memorizeTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_memorizeSecondsRemaining > 1) {
         setState(() {
+          _memorizeSecondsRemaining--;
+        });
+      } else {
+        timer.cancel();
+        setState(() {
+          _memorizeSecondsRemaining = 0;
           _isMemorizePhase = false;
         });
         _stopwatch.reset();
@@ -138,84 +158,162 @@ class _MemoryRecallScreenState extends State<MemoryRecallScreen> {
     await hiveService.saveGameSession(session);
     int nextDifficulty = adaptiveService.processSessionAndGetNextDifficulty(session);
     await hiveService.saveQTable(adaptiveService.qLearningService.qTable);
-    syncService.syncLocalDataToCloud(); 
+    await hiveService.saveGameDifficulty('memory_recall', nextDifficulty);
+    syncService.syncLocalDataToCloud().then((success) {
+      if (mounted) {
+        context.read<AppProvider>().setSyncStatus(success);
+      }
+    });
 
     if (mounted) {
-      showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => AlertDialog(
-          title: const Text("Well Remembered!"),
-          content: Text("You recalled all words in $completionTime seconds.\n\nMistakes: $_mistakes\nNext Difficulty Level: $nextDifficulty"),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-                Navigator.of(context).pop(); 
-              },
-              child: const Text("Finish"),
-            ),
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-                setState(() {
-                  _currentDifficulty = nextDifficulty;
-                  _initializeGame();
-                });
-              },
-              child: const Text("Play Again"),
-            )
-          ],
-        )
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (context) => GameResultsScreen(
+            totalChallenges: _targetCount, 
+            completedChallenges: _targetCount,
+            accuracy: accuracy,
+            currentLevel: _currentDifficulty,
+            nextLevel: nextDifficulty,
+            nextLevelWidget: MemoryRecallScreen(difficulty: nextDifficulty),
+          ),
+        ),
       );
     }
   }
 
   @override
   void dispose() {
+    _memorizeTimer?.cancel();
     _stopwatch.stop();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Memory Recall')),
+      appBar: AppBar(
+        title: const Text('Memory Recall'),
+        actions: [
+          Container(
+            margin: const EdgeInsets.only(right: 16, top: 10, bottom: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            decoration: BoxDecoration(
+              color: const Color(0xFF00796B).withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: const Color(0xFF00796B).withValues(alpha: 0.3)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.stars, size: 16, color: Color(0xFF00796B)),
+                const SizedBox(width: 4),
+                Text(
+                  'Level $_currentDifficulty',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF00796B),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
       body: Padding(
         padding: const EdgeInsets.all(24.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16.0),
+              padding: const EdgeInsets.symmetric(vertical: 8.0),
               child: Text(
                 _isMemorizePhase ? "Memorize these words:" : "Select the words you saw:",
-                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
                 textAlign: TextAlign.center,
               ),
             ),
-            if (_isMemorizePhase)
+            if (_isMemorizePhase) ...[
+              // Countdown Timer Badge & Progress Bar
+              Center(
+                child: Container(
+                  margin: const EdgeInsets.only(top: 4, bottom: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF00796B).withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: const Color(0xFF00796B).withValues(alpha: 0.3)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.timer_outlined, color: Color(0xFF00796B), size: 20),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Memorize: $_memorizeSecondsRemaining s',
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF00796B),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: LinearProgressIndicator(
+                  value: _memorizeSecondsRemaining / _memorizeTotalSeconds,
+                  backgroundColor: isDark ? Colors.white12 : Colors.grey.shade200,
+                  valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF00796B)),
+                  minHeight: 6,
+                ),
+              ),
+              const SizedBox(height: 24),
               Expanded(
                 child: Center(
                   child: Wrap(
                     spacing: 16,
                     runSpacing: 16,
                     alignment: WrapAlignment.center,
-                    children: _targetWords.map((word) => Chip(
-                      label: Text(word, style: const TextStyle(fontSize: 24)),
-                      backgroundColor: Colors.teal[100],
+                    children: _targetWords.map((word) => Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+                      decoration: BoxDecoration(
+                        color: isDark ? const Color(0xFF1E2829) : const Color(0xFFE0F2F1),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: const Color(0xFF00796B).withValues(alpha: 0.4), width: 1.5),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF00796B).withValues(alpha: 0.08),
+                            blurRadius: 8,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: Text(
+                        word,
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF004D40),
+                        ),
+                      ),
                     )).toList(),
                   ),
                 ),
-              )
-            else
+              ),
+            ] else
               Expanded(
                 child: GridView.builder(
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
-                    childAspectRatio: 3,
-                    crossAxisSpacing: 16,
-                    mainAxisSpacing: 16,
+                    childAspectRatio: 2.6,
+                    crossAxisSpacing: 14,
+                    mainAxisSpacing: 14,
                   ),
                   itemCount: _options.length,
                   itemBuilder: (context, index) {
@@ -224,10 +322,20 @@ class _MemoryRecallScreenState extends State<MemoryRecallScreen> {
                     return ElevatedButton(
                       onPressed: () => _onWordTap(word),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: isSelected ? Colors.teal : Colors.grey[200],
-                        foregroundColor: isSelected ? Colors.white : Colors.black87,
+                        backgroundColor: isSelected ? const Color(0xFF00796B) : (isDark ? Colors.white10 : Colors.grey.shade100),
+                        foregroundColor: isSelected ? Colors.white : (isDark ? Colors.white : Colors.black87),
+                        elevation: isSelected ? 2 : 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          side: BorderSide(
+                            color: isSelected ? const Color(0xFF00796B) : (isDark ? Colors.white12 : Colors.grey.shade300),
+                          ),
+                        ),
                       ),
-                      child: Text(word, style: const TextStyle(fontSize: 20)),
+                      child: Text(
+                        word,
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      ),
                     );
                   },
                 ),

@@ -77,4 +77,65 @@ class HiveService {
     }
     return null;
   }
+
+  // --- Daily Persistent Game Difficulties (Option 1: Daily Fresh Ladder) ---
+  Future<void> saveGameDifficulty(String gameId, int difficulty) async {
+    final box = Hive.box(profileBoxName);
+    final now = DateTime.now();
+    // Save difficulty keyed by today's date
+    await box.put('diff_${gameId}_${now.year}_${now.month}_${now.day}', difficulty);
+    // Also save all-time highest level reached
+    int currentBest = getBestLevelAllTime(gameId);
+    if (difficulty > currentBest) {
+      await box.put('best_diff_$gameId', difficulty);
+    }
+  }
+
+  int getGameDifficulty(String gameId) {
+    final now = DateTime.now();
+    // Check if user played any sessions today
+    final todaySessions = getAllGameSessions().where((s) =>
+      s.gameId == gameId &&
+      s.timestamp.year == now.year &&
+      s.timestamp.month == now.month &&
+      s.timestamp.day == now.day
+    ).toList();
+
+    // If fresh day (no games played yet today), reset to Level 1!
+    if (todaySessions.isEmpty) {
+      return 1;
+    }
+
+    // If played today, continue from today's saved ladder progress
+    final box = Hive.box(profileBoxName);
+    final todayDiff = box.get('diff_${gameId}_${now.year}_${now.month}_${now.day}');
+    if (todayDiff != null && todayDiff is int) {
+      return todayDiff;
+    }
+
+    return todaySessions.first.difficultyLevel;
+  }
+
+  int getBestLevelAllTime(String gameId) {
+    final box = Hive.box(profileBoxName);
+    final best = box.get('best_diff_$gameId');
+    if (best != null && best is int) return best;
+    
+    final sessions = getAllGameSessions().where((s) => s.gameId == gameId).toList();
+    if (sessions.isEmpty) return 1;
+    return sessions.map((s) => s.difficultyLevel).reduce((a, b) => a > b ? a : b);
+  }
+
+  // --- General Settings ---
+  Future<void> saveSetting(String key, dynamic value) async {
+    final box = Hive.box(profileBoxName);
+    await box.put('setting_$key', value);
+  }
+
+  T getSetting<T>(String key, T defaultValue) {
+    final box = Hive.box(profileBoxName);
+    final val = box.get('setting_$key');
+    if (val != null && val is T) return val;
+    return defaultValue;
+  }
 }

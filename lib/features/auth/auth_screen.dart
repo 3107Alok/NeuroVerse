@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import '../onboarding/splash_screen.dart'; // To route back to splash to check profile
 
@@ -39,6 +40,12 @@ class _AuthScreenState extends State<AuthScreen> {
           email: email,
           password: password,
         );
+
+        if (cred.user != null && cred.user!.email != null) {
+          FirebaseFirestore.instance.collection('users').doc(cred.user!.uid).set({
+            'email': cred.user!.email,
+          }, SetOptions(merge: true)).catchError((_) {});
+        }
         
         if (cred.user != null && !cred.user!.emailVerified) {
           await FirebaseAuth.instance.signOut();
@@ -125,7 +132,11 @@ class _AuthScreenState extends State<AuthScreen> {
   Future<void> _signInWithGoogle() async {
     setState(() => _isLoading = true);
     try {
-      final GoogleSignInAccount? googleUser = await GoogleSignIn().signIn();
+      final googleSignIn = GoogleSignIn();
+      try {
+        await googleSignIn.signOut();
+      } catch (_) {}
+      final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
       if (googleUser == null) {
         setState(() => _isLoading = false);
         return; // User canceled
@@ -137,7 +148,12 @@ class _AuthScreenState extends State<AuthScreen> {
         idToken: googleAuth.idToken,
       );
 
-      await FirebaseAuth.instance.signInWithCredential(credential);
+      final cred = await FirebaseAuth.instance.signInWithCredential(credential);
+      if (cred.user != null && cred.user!.email != null) {
+        FirebaseFirestore.instance.collection('users').doc(cred.user!.uid).set({
+          'email': cred.user!.email,
+        }, SetOptions(merge: true)).catchError((_) {});
+      }
 
       if (mounted) {
         Navigator.of(context).pushReplacement(
@@ -203,6 +219,9 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -212,39 +231,71 @@ class _AuthScreenState extends State<AuthScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SizedBox(height: 20),
-                // Logo/Icon
+                const SizedBox(height: 10),
+                // Glowing Emerald Brain App Icon
                 Center(
                   child: Container(
-                    padding: const EdgeInsets.all(20),
+                    width: 90,
+                    height: 90,
                     decoration: BoxDecoration(
-                      color: Theme.of(context).primaryColor.withOpacity(0.1),
-                      shape: BoxShape.circle,
+                      borderRadius: BorderRadius.circular(24),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF00796B).withValues(alpha: 0.25),
+                          blurRadius: 20,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
                     ),
-                    child: Icon(Icons.psychology, size: 70, color: Theme.of(context).primaryColor),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(24),
+                      child: Image.asset(
+                        'assets/images/app_icon.jpg',
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) => Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF00796B).withValues(alpha: 0.1),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.psychology_rounded, size: 52, color: Color(0xFF00796B)),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
                 Text(
-                  'Welcome to\nNeuroVerse',
-                  style: Theme.of(context).textTheme.displayLarge?.copyWith(fontSize: 28),
+                  'Welcome to NeuroVerse',
+                  style: theme.textTheme.displayLarge?.copyWith(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.3,
+                  ),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Sign in to continue your journey.',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: 14),
+                  'Sign in to continue your cognitive wellness journey.',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: isDark ? Colors.white60 : Colors.grey.shade600,
+                  ),
                   textAlign: TextAlign.center,
                 ),
                 
-                const SizedBox(height: 40),
+                const SizedBox(height: 36),
                 
                 TextField(
                   controller: _emailController,
                   decoration: InputDecoration(
-                    labelText: 'Email',
-                    prefixIcon: const Icon(Icons.email_outlined),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    labelText: 'Email Address',
+                    prefixIcon: const Icon(Icons.email_outlined, color: Color(0xFF00796B)),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: Color(0xFF00796B), width: 2),
+                    ),
                   ),
                   keyboardType: TextInputType.emailAddress,
                 ),
@@ -253,8 +304,12 @@ class _AuthScreenState extends State<AuthScreen> {
                   controller: _passwordController,
                   decoration: InputDecoration(
                     labelText: 'Password',
-                    prefixIcon: const Icon(Icons.lock_outline),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    prefixIcon: const Icon(Icons.lock_outline, color: Color(0xFF00796B)),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: Color(0xFF00796B), width: 2),
+                    ),
                   ),
                   obscureText: true,
                 ),
@@ -265,8 +320,12 @@ class _AuthScreenState extends State<AuthScreen> {
                     controller: _confirmPasswordController,
                     decoration: InputDecoration(
                       labelText: 'Confirm Password',
-                      prefixIcon: const Icon(Icons.lock_reset),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      prefixIcon: const Icon(Icons.lock_reset, color: Color(0xFF00796B)),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(color: Color(0xFF00796B), width: 2),
+                      ),
                     ),
                     obscureText: true,
                   ),
@@ -277,44 +336,74 @@ class _AuthScreenState extends State<AuthScreen> {
                     alignment: Alignment.centerRight,
                     child: TextButton(
                       onPressed: _isLoading ? null : _resetPassword,
-                      child: const Text('Forgot Password?'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: const Color(0xFF00796B),
+                      ),
+                      child: const Text('Forgot Password?', style: TextStyle(fontWeight: FontWeight.w600)),
                     ),
                   )
                 else
                   const SizedBox(height: 24),
                 
                 _isLoading 
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const Center(child: Padding(
+                      padding: EdgeInsets.all(12.0),
+                      child: CircularProgressIndicator(color: Color(0xFF00796B)),
+                    ))
                   : ElevatedButton(
                       onPressed: _submitEmailAuth,
-                      child: Text(_isLogin ? 'Sign In' : 'Sign Up'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF00796B),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        elevation: 2,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: Text(
+                        _isLogin ? 'Sign In' : 'Create Account',
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      ),
                     ),
                     
+                const SizedBox(height: 8),
+
                 TextButton(
                   onPressed: () => setState(() => _isLogin = !_isLogin),
-                  child: Text(_isLogin ? 'Don\'t have an account? Sign Up' : 'Already have an account? Sign In'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFF00796B),
+                  ),
+                  child: Text(
+                    _isLogin ? 'Don\'t have an account? Sign Up' : 'Already have an account? Sign In',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
                 ),
                 
                 const SizedBox(height: 16),
-                const Row(
+                Row(
                   children: [
-                    Expanded(child: Divider()),
+                    Expanded(child: Divider(color: isDark ? Colors.white12 : Colors.grey.shade300)),
                     Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 16),
-                      child: Text('OR', style: TextStyle(color: Colors.grey)),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Text('OR', style: TextStyle(color: isDark ? Colors.white38 : Colors.grey.shade500, fontSize: 12, fontWeight: FontWeight.bold)),
                     ),
-                    Expanded(child: Divider()),
+                    Expanded(child: Divider(color: isDark ? Colors.white12 : Colors.grey.shade300)),
                   ],
                 ),
                 const SizedBox(height: 16),
                 
                 OutlinedButton.icon(
                   onPressed: _isLoading ? null : _signInWithGoogle,
-                  icon: const Icon(Icons.g_mobiledata, size: 28),
-                  label: const Text('Sign in with Google'),
+                  icon: const Icon(Icons.g_mobiledata, size: 30, color: Color(0xFF00796B)),
+                  label: const Text('Sign in with Google', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 14),
-                    side: BorderSide(color: Colors.grey.shade300),
+                    foregroundColor: isDark ? Colors.white : Colors.black87,
+                    side: BorderSide(color: isDark ? Colors.white24 : Colors.grey.shade300),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 20),

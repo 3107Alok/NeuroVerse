@@ -16,19 +16,44 @@ class FirebaseLinkService {
     final user = _auth.currentUser;
     if (user == null) return;
 
+    final cleanCode = shareCode.trim().toUpperCase();
     // Find the patient by shareCode
-    final snapshot = await _firestore.collection('users').where('shareCode', isEqualTo: shareCode).get();
+    final snapshot = await _firestore.collection('users').where('shareCode', isEqualTo: cleanCode).get();
     
     if (snapshot.docs.isEmpty) {
-      throw Exception('Invalid share code. No patient found.');
+      throw Exception('No patient found with code "$cleanCode". Please verify the code.');
     }
     
-    final patientUid = snapshot.docs.first.id;
+    final patientDoc = snapshot.docs.first;
+    final patientUid = patientDoc.id;
+    final patientName = (patientDoc.data())['name'] ?? 'Patient';
+
+    // 1. Check if patient is already linked to this caregiver
+    final caregiverDoc = await _firestore.collection('users').doc(user.uid).get();
+    final linkedPatients = List<String>.from(caregiverDoc.data()?['linkedPatients'] ?? []);
+    if (linkedPatients.contains(patientUid)) {
+      throw Exception('This patient is already linked to your account.');
+    }
+
+    // 2. Check if a request has ALREADY been sent and is currently pending
+    final existingPending = await _firestore
+        .collection('link_requests')
+        .where('caregiverId', isEqualTo: user.uid)
+        .where('patientId', isEqualTo: patientUid)
+        .where('status', isEqualTo: 'pending')
+        .limit(1)
+        .get();
+
+    if (existingPending.docs.isNotEmpty) {
+      throw Exception('Request Already Sent: A connection request for $patientName is already pending approval.');
+    }
 
     await _firestore.collection('link_requests').add({
       'caregiverId': user.uid,
       'caregiverName': caregiverName,
       'patientId': patientUid,
+      'patientName': patientName,
+      'shareCode': cleanCode,
       'status': 'pending',
       'timestamp': FieldValue.serverTimestamp(),
     });

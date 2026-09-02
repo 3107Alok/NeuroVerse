@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../../../data/local/hive_service.dart' as app_hive;
 import '../memory_match/memory_match_screen.dart';
 import '../pattern_path/pattern_path_screen.dart';
 import '../focus_finder/focus_finder_screen.dart';
@@ -9,74 +11,179 @@ class GameHubTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(24.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'Games',
-            style: Theme.of(context).textTheme.displayLarge,
-          ),
-          const SizedBox(height: 24),
-          Expanded(
-            child: GridView.count(
-              crossAxisCount: 2,
-              crossAxisSpacing: 16,
-              mainAxisSpacing: 16,
-              children: [
-                _buildGameCard(context, 'Memory Match', Icons.grid_view, Colors.purple, const MemoryMatchScreen()),
-                _buildGameCard(context, 'Pattern Path', Icons.timeline, Colors.orange, const PatternPathScreen()),
-                _buildGameCard(context, 'Focus Finder', Icons.center_focus_strong, Colors.red, const FocusFinderScreen()),
-                _buildGameCard(context, 'Memory Recall', Icons.psychology, Colors.teal, const MemoryRecallScreen()),
-              ],
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final hiveService = context.read<app_hive.HiveService>();
+    final mmLevel = hiveService.getGameDifficulty('memory_match');
+    final ppLevel = hiveService.getGameDifficulty('pattern_path');
+    final ffLevel = hiveService.getGameDifficulty('focus_finder');
+    final mrLevel = hiveService.getGameDifficulty('memory_recall');
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Cognitive Games',
+              style: theme.textTheme.displayLarge?.copyWith(fontSize: 24, fontWeight: FontWeight.bold),
             ),
-          ),
-        ],
+            const SizedBox(height: 4),
+            Text(
+              'Select an exercise to train your memory, focus, and speed.',
+              style: TextStyle(
+                fontSize: 13,
+                color: isDark ? Colors.white70 : Colors.grey.shade600,
+              ),
+            ),
+            const SizedBox(height: 20),
+            Expanded(
+              child: GridView.count(
+                crossAxisCount: 2,
+                crossAxisSpacing: 14,
+                mainAxisSpacing: 14,
+                childAspectRatio: 0.95,
+                children: [
+                  _buildGameCard(
+                    context,
+                    'Memory Match',
+                    'Visual Memory',
+                    Icons.grid_view_rounded,
+                    mmLevel,
+                    () => MemoryMatchScreen(difficulty: mmLevel),
+                  ),
+                  _buildGameCard(
+                    context,
+                    'Pattern Path',
+                    'Sequential Logic',
+                    Icons.timeline_rounded,
+                    ppLevel,
+                    () => PatternPathScreen(difficulty: ppLevel),
+                  ),
+                  _buildGameCard(
+                    context,
+                    'Focus Finder',
+                    'Attention & Speed',
+                    Icons.center_focus_strong_rounded,
+                    ffLevel,
+                    () => FocusFinderScreen(difficulty: ffLevel),
+                  ),
+                  _buildGameCard(
+                    context,
+                    'Memory Recall',
+                    'Working Memory',
+                    Icons.psychology_rounded,
+                    mrLevel,
+                    () => MemoryRecallScreen(difficulty: mrLevel),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildGameCard(BuildContext context, String title, IconData icon, Color color, Widget destinationScreen) {
-    return Card(
-      elevation: 4,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: InkWell(
-        onTap: () {
-          Navigator.push(
-            context,
-            PageRouteBuilder(
-              pageBuilder: (context, animation, secondaryAnimation) => destinationScreen,
-              transitionsBuilder: (context, animation, secondaryAnimation, child) {
-                return FadeTransition(opacity: animation, child: child);
-              },
-              transitionDuration: const Duration(milliseconds: 300),
-            ),
-          );
-        },
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            gradient: LinearGradient(
-              colors: [color.withOpacity(0.7), color],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
+  Widget _buildGameCard(
+    BuildContext context,
+    String title,
+    String category,
+    IconData icon,
+    int level,
+    Widget Function() screenBuilder,
+  ) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: isDark ? null : [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
           ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 48, color: Colors.white),
-              const SizedBox(height: 16),
-              Text(
-                title,
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white),
-                textAlign: TextAlign.center,
+        ],
+        border: Border.all(color: isDark ? Colors.white12 : Colors.grey.shade200),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: () {
+            Navigator.push(
+              context,
+              PageRouteBuilder(
+                pageBuilder: (context, animation, secondaryAnimation) => screenBuilder(),
+                transitionsBuilder: (context, animation, secondaryAnimation, child) {
+                  return FadeTransition(opacity: animation, child: child);
+                },
+                transitionDuration: const Duration(milliseconds: 250),
               ),
-            ],
+            );
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(14.0),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: isDark ? const Color(0xFF1E2829) : const Color(0xFF00796B).withValues(alpha: 0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, size: 30, color: const Color(0xFF00796B)),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: isDark ? Colors.white : Colors.black87,
+                  ),
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  category,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: isDark ? Colors.white54 : Colors.grey.shade500,
+                  ),
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF00796B).withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    'Level $level',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF00796B),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 }
+
