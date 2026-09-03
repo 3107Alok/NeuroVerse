@@ -34,6 +34,8 @@ class _PatternPathScreenState extends State<PatternPathScreen> {
   bool _isPlayingSequence = false;
   
   int _mistakes = 0;
+  int _hintsUsed = 0;
+  int _hintTile = -1;
   final Stopwatch _stopwatch = Stopwatch();
 
   @override
@@ -64,6 +66,8 @@ class _PatternPathScreenState extends State<PatternPathScreen> {
 
     _userStep = 0;
     _mistakes = 0;
+    _hintsUsed = 0;
+    _hintTile = -1;
     _activeTile = -1;
     
     _stopwatch.reset();
@@ -149,6 +153,39 @@ class _PatternPathScreenState extends State<PatternPathScreen> {
     }
   }
 
+  void _useHint() async {
+    if (_isPlayingSequence || _userStep >= _sequence.length || _hintTile != -1) return;
+
+    final nextTile = _sequence[_userStep];
+    setState(() {
+      _hintsUsed++;
+      _hintTile = nextTile;
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Row(
+          children: [
+            Icon(Icons.lightbulb_rounded, color: Colors.amber, size: 20),
+            SizedBox(width: 8),
+            Text("Hint: Next root bridge stone revealed! 👣", style: TextStyle(fontWeight: FontWeight.bold)),
+          ],
+        ),
+        duration: const Duration(milliseconds: 1600),
+        backgroundColor: const Color(0xFF00796B),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    );
+
+    await Future.delayed(const Duration(milliseconds: 1500));
+    if (mounted && _hintTile == nextTile) {
+      setState(() {
+        _hintTile = -1;
+      });
+    }
+  }
+
   Future<void> _handleGameComplete() async {
     final int completionTime = _stopwatch.elapsed.inSeconds;
     
@@ -169,7 +206,7 @@ class _PatternPathScreenState extends State<PatternPathScreen> {
       accuracyPercentage: accuracyInt,
       completionTimeSeconds: completionTime,
       mistakes: _mistakes,
-      hintsUsed: 0,
+      hintsUsed: _hintsUsed,
       gameCategory: 'Memory & Recognition',
       reactionTimeAverageMs: avgReactionTime,
       cognitiveScore: cogScore > 0 ? cogScore : 0,
@@ -224,25 +261,40 @@ class _PatternPathScreenState extends State<PatternPathScreen> {
       appBar: AppBar(
         title: const Text('Pattern Path'),
         actions: [
+          if (!_isPlayingSequence)
+            Container(
+              margin: const EdgeInsets.symmetric(vertical: 8),
+              child: TextButton.icon(
+                onPressed: _useHint,
+                icon: const Icon(Icons.lightbulb_rounded, size: 18, color: Colors.amber),
+                label: const Text('Hint', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.amber)),
+                style: TextButton.styleFrom(
+                  backgroundColor: Colors.amber.withValues(alpha: 0.15),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                ),
+              ),
+            ),
+          const SizedBox(width: 8),
           Container(
             margin: const EdgeInsets.only(right: 16, top: 10, bottom: 10),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             decoration: BoxDecoration(
-              color: Colors.orange.shade50,
+              color: const Color(0xFF00796B).withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.orange.shade200),
+              border: Border.all(color: const Color(0xFF00796B).withValues(alpha: 0.3)),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.stars, size: 16, color: Colors.orange),
+                const Icon(Icons.stars, size: 16, color: Color(0xFF00796B)),
                 const SizedBox(width: 4),
                 Text(
                   'Level $_currentDifficulty',
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
-                    color: Colors.orange,
+                    color: Color(0xFF00796B),
                   ),
                 ),
               ],
@@ -275,19 +327,50 @@ class _PatternPathScreenState extends State<PatternPathScreen> {
                     ),
                     itemCount: _gridSize * _gridSize,
                     itemBuilder: (context, index) {
-                      bool isActive = index == _activeTile;
+                      final bool isActive = index == _activeTile;
+                      final bool isHinted = index == _hintTile;
+                      final isDark = Theme.of(context).brightness == Brightness.dark;
+
                       return GestureDetector(
                         onTap: () => _onTileTap(index),
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 150),
                           decoration: BoxDecoration(
-                            color: isActive ? Colors.orangeAccent : Colors.orange[200],
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: Colors.orange, width: isActive ? 4 : 2),
+                            color: isActive
+                                ? const Color(0xFF00796B)
+                                : isHinted
+                                    ? Colors.amber.shade300
+                                    : (isDark ? const Color(0xFF1E2829) : const Color(0xFFE0F2F1)),
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: isHinted
+                                  ? Colors.amber.shade800
+                                  : (isActive
+                                      ? const Color(0xFF004D40)
+                                      : const Color(0xFF00796B).withValues(alpha: 0.3)),
+                              width: isActive || isHinted ? 4 : 2,
+                            ),
                             boxShadow: [
                               if (isActive)
-                                const BoxShadow(color: Colors.orange, blurRadius: 12, spreadRadius: 2)
-                            ]
+                                BoxShadow(
+                                  color: const Color(0xFF00796B).withValues(alpha: 0.5),
+                                  blurRadius: 14,
+                                  spreadRadius: 2,
+                                ),
+                              if (isHinted)
+                                BoxShadow(
+                                  color: Colors.amber.withValues(alpha: 0.6),
+                                  blurRadius: 14,
+                                  spreadRadius: 2,
+                                ),
+                            ],
+                          ),
+                          child: Center(
+                            child: isHinted
+                                ? const Icon(Icons.lightbulb_rounded, size: 32, color: Colors.amber)
+                                : (isActive
+                                    ? const Icon(Icons.check_circle_rounded, size: 32, color: Colors.white)
+                                    : const Icon(Icons.spa_rounded, size: 24, color: Color(0xFF00796B))),
                           ),
                         ),
                       );

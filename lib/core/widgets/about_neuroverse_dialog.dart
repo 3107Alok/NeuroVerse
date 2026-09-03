@@ -99,11 +99,12 @@ void showAboutNeuroVerseDialog(BuildContext context) {
                                 Icon(Icons.circle, color: Color(0xFF69F0AE), size: 7),
                                 SizedBox(width: 5),
                                 Text(
-                                  'v1.0.0 • Build 2026.1',
+                                  'Prototype',
                                   style: TextStyle(
                                     color: Colors.white,
                                     fontSize: 10,
                                     fontWeight: FontWeight.w600,
+                                    letterSpacing: 0.5,
                                   ),
                                 ),
                               ],
@@ -139,7 +140,7 @@ void showAboutNeuroVerseDialog(BuildContext context) {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'NeuroVerse is an intelligent, offline-first digital cognitive rehabilitation platform. Powered by reinforcement learning and bi-directional telemetry, it provides personalized cognitive training for patients while offering certified caregivers real-time health insights.',
+                        'NeuroVerse is an adaptive digital cognitive health and therapeutic intervention platform designed for individuals with mild cognitive impairment (MCI) and neurodegenerative conditions. Powered by clinically informed task architectures and tabular reinforcement learning (Q-Learning), it delivers individualized cognitive stimulation, longitudinal telemetry tracking, and proactive risk detection for family caregivers.',
                         style: TextStyle(
                           fontSize: 13,
                           height: 1.5,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../data/local/hive_service.dart' as app_hive;
+import '../common/game_intro_screen.dart';
 import '../memory_match/memory_match_screen.dart';
 import '../pattern_path/pattern_path_screen.dart';
 import '../focus_finder/focus_finder_screen.dart';
@@ -51,6 +52,9 @@ class GameHubTab extends StatelessWidget {
                     'Visual Memory',
                     Icons.grid_view_rounded,
                     mmLevel,
+                    'Match pairs of nature & tea garden symbols hidden behind tiles.',
+                    2 + (mmLevel - 1),
+                    '🌿 Assam Tea Estates Edition',
                     () => MemoryMatchScreen(difficulty: mmLevel),
                   ),
                   _buildGameCard(
@@ -59,6 +63,9 @@ class GameHubTab extends StatelessWidget {
                     'Sequential Logic',
                     Icons.timeline_rounded,
                     ppLevel,
+                    'Memorize illuminated stones and trace the sacred root bridge trail.',
+                    2 + ppLevel,
+                    '🌱 Living Root Bridge Trail (Meghalaya)',
                     () => PatternPathScreen(difficulty: ppLevel),
                   ),
                   _buildGameCard(
@@ -67,6 +74,9 @@ class GameHubTab extends StatelessWidget {
                     'Attention & Speed',
                     Icons.center_focus_strong_rounded,
                     ffLevel,
+                    'Spot the single unique wildlife symbol amidst the Kaziranga grassland.',
+                    1,
+                    '🦏 Kaziranga Safari Focus',
                     () => FocusFinderScreen(difficulty: ffLevel),
                   ),
                   _buildGameCard(
@@ -75,6 +85,9 @@ class GameHubTab extends StatelessWidget {
                     'Working Memory',
                     Icons.psychology_rounded,
                     mrLevel,
+                    'Memorize North-East cultural words and pick them from the options.',
+                    2 + (mrLevel ~/ 2),
+                    '🏔️ North-East Heritage Echoes',
                     () => MemoryRecallScreen(difficulty: mrLevel),
                   ),
                 ],
@@ -92,6 +105,9 @@ class GameHubTab extends StatelessWidget {
     String category,
     IconData icon,
     int level,
+    String description,
+    int challengeCount,
+    String themeTag,
     Widget Function() screenBuilder,
   ) {
     final theme = Theme.of(context);
@@ -117,12 +133,15 @@ class GameHubTab extends StatelessWidget {
           onTap: () {
             Navigator.push(
               context,
-              PageRouteBuilder(
-                pageBuilder: (context, animation, secondaryAnimation) => screenBuilder(),
-                transitionsBuilder: (context, animation, secondaryAnimation, child) {
-                  return FadeTransition(opacity: animation, child: child);
-                },
-                transitionDuration: const Duration(milliseconds: 250),
+              MaterialPageRoute(
+                builder: (context) => GameIntroScreen(
+                  title: title,
+                  description: description,
+                  challengeCount: challengeCount,
+                  icon: icon,
+                  themeTag: themeTag,
+                  gameWidget: screenBuilder(),
+                ),
               ),
             );
           },

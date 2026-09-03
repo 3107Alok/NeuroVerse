@@ -15,8 +15,8 @@ class AppColors {
   static const Color error = Color(0xFFF44336);
   static const Color info = Color(0xFF2196F3);
 
-  // Light Theme Surfaces
-  static const Color backgroundLight = Color(0xFFF8F9FA);
+  // Light Theme Surfaces (Soft creamy background for warm, premium eye comfort)
+  static const Color backgroundLight = Color(0xFFFBF9F5);
   static const Color cardLight = Colors.white;
   static const Color textPrimaryLight = Color(0xFF1E1E1E);
   static const Color textSecondaryLight = Color(0xFF757575);

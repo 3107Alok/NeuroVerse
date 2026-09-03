@@ -1,5 +1,6 @@
 import 'package:hive_flutter/hive_flutter.dart';
 import '../../core/models/game_session.dart';
+import '../../core/services/notification_service.dart';
 
 class HiveService {
   static const String sessionBoxName = 'game_sessions';
@@ -17,6 +18,9 @@ class HiveService {
     final box = Hive.box(sessionBoxName);
     // Use the session ID as the key and store the map representation
     await box.put(session.id, session.toMap());
+
+    // Patient completed a game session, cancel today's evening reminder!
+    NotificationService().cancelEveningReminder();
   }
 
   List<GameSession> getAllGameSessions() {

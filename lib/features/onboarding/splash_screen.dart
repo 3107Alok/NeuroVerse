@@ -19,11 +19,29 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> {
+class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
+  late AnimationController _animController;
+  late Animation<double> _glowAnimation;
+
   @override
   void initState() {
     super.initState();
+    _animController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    )..repeat(reverse: true);
+
+    _glowAnimation = Tween<double>(begin: 0.35, end: 1.0).animate(
+      CurvedAnimation(parent: _animController, curve: Curves.easeInOut),
+    );
+
     _checkAuthAndNavigate();
+  }
+
+  @override
+  void dispose() {
+    _animController.dispose();
+    super.dispose();
   }
 
   Future<void> _checkAuthAndNavigate() async {
@@ -250,44 +268,87 @@ class _SplashScreenState extends State<SplashScreen> {
 
                   // Subtitle
                   const Text(
-                    'Play. Improve. Remember.',
+                    'Minds in Motion',
                     style: TextStyle(
-                      fontSize: 15,
+                      fontSize: 16,
                       color: Color(0xFF80CBC4),
                       fontWeight: FontWeight.w600,
-                      letterSpacing: 0.8,
+                      letterSpacing: 1.8,
                     ),
                   ),
 
                   const Spacer(),
 
                   // Loading Text
-                  const Text(
-                    'Loading your experience...',
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13,
-                      letterSpacing: 0.3,
-                    ),
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  // Emerald Progress Bar
-                  SizedBox(
-                    width: 150,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: LinearProgressIndicator(
-                        backgroundColor: Colors.white.withValues(alpha: 0.15),
-                        valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF26A69A)),
-                        minHeight: 5,
+                  AnimatedBuilder(
+                    animation: _glowAnimation,
+                    builder: (context, child) {
+                      return Opacity(
+                        opacity: _glowAnimation.value.clamp(0.4, 1.0),
+                        child: child,
+                      );
+                    },
+                    child: const Text(
+                      'Getting neuroverse ready',
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontWeight: FontWeight.w500,
+                        fontSize: 13.5,
+                        letterSpacing: 0.8,
                       ),
                     ),
                   ),
 
-                  const SizedBox(height: 50),
+                  const SizedBox(height: 14),
+
+                  // Aesthetic Glowing Capsule Progress Bar
+                  AnimatedBuilder(
+                    animation: _animController,
+                    builder: (context, child) {
+                      return Container(
+                        width: 140,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(10),
+                          color: Colors.white.withValues(alpha: 0.12),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF26A69A).withValues(alpha: _glowAnimation.value * 0.4),
+                              blurRadius: 10,
+                              spreadRadius: 1,
+                            ),
+                          ],
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: Stack(
+                            children: [
+                              Positioned(
+                                left: -40 + (_animController.value * 160),
+                                width: 50,
+                                height: 4,
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(10),
+                                    gradient: const LinearGradient(
+                                      colors: [
+                                        Colors.transparent,
+                                        Color(0xFF80CBC4),
+                                        Color(0xFF26A69A),
+                                        Colors.transparent,
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+
+                  const SizedBox(height: 52),
                 ],
               ),
             ),

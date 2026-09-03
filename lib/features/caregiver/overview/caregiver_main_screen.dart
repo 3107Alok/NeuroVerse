@@ -8,6 +8,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import '../../../../data/local/hive_service.dart';
 import '../../../../providers/app_provider.dart';
 import '../../../../core/services/firebase_link_service.dart';
+import '../../../../core/services/sync_service.dart';
 import '../../../../core/widgets/about_neuroverse_dialog.dart';
 
 class CaregiverMainScreen extends StatefulWidget {
@@ -17,10 +18,26 @@ class CaregiverMainScreen extends StatefulWidget {
   State<CaregiverMainScreen> createState() => _CaregiverMainScreenState();
 }
 
-class _CaregiverMainScreenState extends State<CaregiverMainScreen> {
+class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTickerProviderStateMixin {
   int _currentIndex = 0;
-  String? _selectedOverviewPatientId;
+  final Set<String> _expandedPatientIds = {};
   final SmartAlertsService _alertsService = SmartAlertsService();
+  late AnimationController _syncController;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    );
+  }
+
+  @override
+  void dispose() {
+    _syncController.dispose();
+    super.dispose();
+  }
 
   String _getTimeGreeting() {
     final hour = DateTime.now().hour;
@@ -77,6 +94,8 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final theme = Theme.of(context);
+    final isDataSynced = context.watch<AppProvider>().isDataSynced;
+
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
@@ -119,15 +138,41 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> {
         elevation: 0,
         foregroundColor: isDark ? Colors.white : Colors.black87,
         actions: [
-          IconButton(
-            icon: const Icon(Icons.sync_rounded, size: 22, color: Colors.grey),
-            tooltip: 'Refresh Telemetry',
-            onPressed: () {
-              setState(() {});
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Caregiver telemetry updated! ☁️'), duration: Duration(seconds: 1)),
-              );
-            },
+          // Sync Button with Green/Orange Status Dot
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              RotationTransition(
+                turns: _syncController,
+                child: IconButton(
+                  icon: const Icon(Icons.sync, size: 22, color: Colors.grey),
+                  tooltip: 'Cloud Sync',
+                  onPressed: () async {
+                    if (_syncController.isAnimating) return;
+                    
+                    if (isDataSynced) {
+                      _showAlreadySyncedDialog(context);
+                      return;
+                    }
+
+                    _triggerForceSync();
+                  },
+                ),
+              ),
+              Positioned(
+                right: 10,
+                top: 12,
+                child: Container(
+                  width: 9,
+                  height: 9,
+                  decoration: BoxDecoration(
+                    color: isDataSynced ? Colors.green : Colors.orange,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: theme.cardColor, width: 1.8),
+                  ),
+                ),
+              ),
+            ],
           ),
           IconButton(
             icon: const Icon(Icons.notifications_none_rounded, size: 24),
@@ -523,352 +568,374 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> {
     );
   }
 
+  String _formatSessionTimestamp(dynamic timestamp) {
+    DateTime? dt = _parseDateTime(timestamp);
+    if (dt == null) return 'Recent';
+    final now = DateTime.now();
+    final diff = now.difference(dt);
+    if (diff.inMinutes < 60) {
+      return '${diff.inMinutes}m ago';
+    } else if (diff.inHours < 24 && dt.day == now.day) {
+      return '${diff.inHours}h ago';
+    } else if (diff.inDays < 2) {
+      return 'Yesterday';
+    } else {
+      return '${dt.day}/${dt.month}';
+    }
+  }
+
   Widget _buildRecentSessionsTimeline(List<String> patients) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final activePatientId = _selectedOverviewPatientId ?? (patients.isNotEmpty ? patients.first : '');
 
-    if (activePatientId.isEmpty) {
+    if (patients.isEmpty) {
       return const SizedBox.shrink();
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Aesthetic Patient Selector Dropdown Card
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            color: Theme.of(context).cardColor,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFF00796B).withValues(alpha: isDark ? 0.35 : 0.2)),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF00796B).withValues(alpha: 0.04),
-                blurRadius: 10,
-                offset: const Offset(0, 3),
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF00796B).withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
+    return ListView.separated(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: patients.length,
+      separatorBuilder: (context, index) => const SizedBox(height: 12),
+      itemBuilder: (context, index) {
+        final pid = patients[index];
+        final isExpanded = _expandedPatientIds.contains(pid);
+
+        return FutureBuilder<DocumentSnapshot>(
+          future: FirebaseFirestore.instance.collection('users').doc(pid).get(),
+          builder: (context, snapshot) {
+            final data = snapshot.data?.data() as Map<String, dynamic>?;
+            final name = data?['name'] ?? 'Patient ${index + 1}';
+            final connectCode = data?['connectCode'] ?? '';
+
+            return AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeInOut,
+              decoration: BoxDecoration(
+                color: Theme.of(context).cardColor,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: isExpanded
+                      ? const Color(0xFF00796B)
+                      : (isDark ? Colors.white12 : Colors.grey.shade200),
+                  width: isExpanded ? 1.8 : 1.0,
                 ),
-                child: const Icon(Icons.person_rounded, size: 20, color: Color(0xFF00796B)),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'SELECTED PATIENT',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.8,
-                        color: isDark ? Colors.white60 : Colors.grey.shade600,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    FutureBuilder<DocumentSnapshot>(
-                      future: FirebaseFirestore.instance.collection('users').doc(activePatientId).get(),
-                      builder: (context, snapshot) {
-                        final data = snapshot.data?.data() as Map<String, dynamic>?;
-                        final name = data?['name'] ?? 'Active Patient';
-                        return Text(
-                          name,
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                            color: isDark ? Colors.white : Colors.black87,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              // Dropdown Menu to switch patient
-              PopupMenuButton<String>(
-                initialValue: activePatientId,
-                tooltip: 'Select Patient',
-                onSelected: (String patientId) {
-                  setState(() {
-                    _selectedOverviewPatientId = patientId;
-                  });
-                },
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                color: isDark ? const Color(0xFF262626) : Colors.white,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF00796B).withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(10),
+                boxShadow: [
+                  BoxShadow(
+                    color: isExpanded
+                        ? const Color(0xFF00796B).withValues(alpha: 0.08)
+                        : Colors.black.withValues(alpha: 0.03),
+                    blurRadius: isExpanded ? 10 : 4,
+                    offset: const Offset(0, 2),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: const [
-                      Text(
-                        'Select Patient',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF00796B)),
-                      ),
-                      SizedBox(width: 4),
-                      Icon(Icons.arrow_drop_down_rounded, size: 18, color: Color(0xFF00796B)),
-                    ],
-                  ),
-                ),
-                itemBuilder: (BuildContext context) {
-                  return patients.map((String pid) {
-                    return PopupMenuItem<String>(
-                      value: pid,
-                      child: FutureBuilder<DocumentSnapshot>(
-                        future: FirebaseFirestore.instance.collection('users').doc(pid).get(),
-                        builder: (context, snap) {
-                          final pData = snap.data?.data() as Map<String, dynamic>?;
-                          final pName = pData?['name'] ?? 'Patient';
-                          final isSelected = pid == activePatientId;
-                          return Row(
-                            children: [
-                              Icon(
-                                isSelected ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
-                                size: 18,
-                                color: isSelected ? const Color(0xFF00796B) : Colors.grey,
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // 1. Clickable Patient Card Header (Dropdown Trigger)
+                  InkWell(
+                    onTap: () {
+                      setState(() {
+                        if (isExpanded) {
+                          _expandedPatientIds.remove(pid);
+                        } else {
+                          _expandedPatientIds.add(pid);
+                        }
+                      });
+                    },
+                    borderRadius: BorderRadius.circular(18),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 20,
+                            backgroundColor: const Color(0xFF00796B).withValues(alpha: 0.12),
+                            child: Text(
+                              name.isNotEmpty ? name[0].toUpperCase() : 'P',
+                              style: const TextStyle(
+                                color: Color(0xFF00796B),
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
                               ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  pName,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        name,
+                                        style: TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.bold,
+                                          color: isDark ? Colors.white : Colors.black87,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    if (connectCode.isNotEmpty) ...[
+                                      const SizedBox(width: 8),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF00796B).withValues(alpha: 0.08),
+                                          borderRadius: BorderRadius.circular(6),
+                                        ),
+                                        child: Text(
+                                          '#$connectCode',
+                                          style: const TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.bold,
+                                            color: Color(0xFF00796B),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  isExpanded ? 'Showing recent cognitive tasks' : 'Tap to view recent cognitive tasks',
                                   style: TextStyle(
-                                    fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                                    color: isSelected ? const Color(0xFF00796B) : (isDark ? Colors.white : Colors.black87),
+                                    fontSize: 11.5,
+                                    color: isExpanded ? const Color(0xFF00796B) : (isDark ? Colors.white54 : Colors.grey.shade600),
+                                    fontWeight: isExpanded ? FontWeight.w600 : FontWeight.normal,
                                   ),
-                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          // Dropdown arrow indicator with rotation
+                          AnimatedRotation(
+                            duration: const Duration(milliseconds: 200),
+                            turns: isExpanded ? 0.5 : 0.0,
+                            child: Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: isExpanded
+                                    ? const Color(0xFF00796B).withValues(alpha: 0.12)
+                                    : (isDark ? Colors.white10 : Colors.grey.shade100),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                Icons.keyboard_arrow_down_rounded,
+                                size: 20,
+                                color: isExpanded ? const Color(0xFF00796B) : Colors.grey,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  // 2. Dropdown Content (Patient's Real-time Cognitive Sessions)
+                  if (isExpanded) ...[
+                    const Divider(height: 1, thickness: 1),
+                    Padding(
+                      padding: const EdgeInsets.all(14.0),
+                      child: StreamBuilder<QuerySnapshot>(
+                        stream: FirebaseFirestore.instance
+                            .collection('users')
+                            .doc(pid)
+                            .collection('game_sessions')
+                            .orderBy('timestamp', descending: true)
+                            .limit(6)
+                            .snapshots(),
+                        builder: (context, sessionSnap) {
+                          if (sessionSnap.connectionState == ConnectionState.waiting) {
+                            return const Center(
+                              child: Padding(
+                                padding: EdgeInsets.all(16.0),
+                                child: SizedBox(
+                                  width: 22,
+                                  height: 22,
+                                  child: CircularProgressIndicator(strokeWidth: 2.5, color: Color(0xFF00796B)),
                                 ),
                               ),
-                            ],
+                            );
+                          }
+
+                          final docs = sessionSnap.data?.docs ?? [];
+
+                          if (docs.isEmpty) {
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 14.0, horizontal: 8.0),
+                              child: Column(
+                                children: [
+                                  Icon(Icons.history_toggle_off_rounded, size: 36, color: isDark ? Colors.white38 : Colors.grey.shade400),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    'No Sessions Recorded Yet',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.bold,
+                                      color: isDark ? Colors.white : Colors.black87,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'When $name completes brain exercises, their tasks and scores will appear here.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(fontSize: 12, color: isDark ? Colors.white60 : Colors.grey.shade600),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }
+
+                          return ListView.separated(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: docs.length,
+                            separatorBuilder: (context, index) => const SizedBox(height: 8),
+                            itemBuilder: (context, index) {
+                              final doc = docs[index];
+                              final data = doc.data() as Map<String, dynamic>;
+                              final gameId = data['gameId'] ?? 'game';
+                              final accuracy = (data['accuracyPercentage'] as num?)?.toInt() ?? 0;
+                              final level = (data['difficultyLevel'] as num?)?.toInt() ?? 1;
+                              final durationSec = (data['completionTimeSeconds'] as num?)?.toInt() ?? 0;
+                              final dateStr = _formatSessionTimestamp(data['timestamp']);
+
+                              IconData gameIcon;
+                              String gameTitle;
+                              if (gameId == 'memory_match') {
+                                gameIcon = Icons.psychology_rounded;
+                                gameTitle = 'Memory Match';
+                              } else if (gameId == 'focus_finder') {
+                                gameIcon = Icons.center_focus_strong_rounded;
+                                gameTitle = 'Focus Finder';
+                              } else if (gameId == 'pattern_path') {
+                                gameIcon = Icons.extension_rounded;
+                                gameTitle = 'Pattern Path';
+                              } else if (gameId == 'memory_recall') {
+                                gameIcon = Icons.history_edu_rounded;
+                                gameTitle = 'Memory Recall';
+                              } else {
+                                gameIcon = Icons.sports_esports_rounded;
+                                gameTitle = (data['gameCategory'] ?? 'Cognitive Task').toString();
+                              }
+
+                              Color accColor;
+                              if (accuracy >= 80) {
+                                accColor = const Color(0xFF00796B);
+                              } else if (accuracy >= 50) {
+                                accColor = Colors.orange.shade800;
+                              } else {
+                                accColor = Colors.red.shade700;
+                              }
+
+                              return Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                decoration: BoxDecoration(
+                                  color: isDark ? const Color(0xFF1E2829) : const Color(0xFFF9FBFA),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(color: isDark ? Colors.white12 : Colors.grey.shade200),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(8),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF00796B).withValues(alpha: 0.1),
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Icon(gameIcon, color: const Color(0xFF00796B), size: 20),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                            children: [
+                                              Flexible(
+                                                child: Text(
+                                                  gameTitle,
+                                                  style: TextStyle(
+                                                    fontWeight: FontWeight.bold,
+                                                    fontSize: 13.5,
+                                                    color: isDark ? Colors.white : Colors.black87,
+                                                  ),
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                ),
+                                              ),
+                                              Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                decoration: BoxDecoration(
+                                                  color: accColor.withValues(alpha: 0.12),
+                                                  borderRadius: BorderRadius.circular(6),
+                                                ),
+                                                child: Text(
+                                                  '$accuracy% Acc',
+                                                  style: TextStyle(
+                                                    fontSize: 10.5,
+                                                    fontWeight: FontWeight.bold,
+                                                    color: accColor,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Row(
+                                            children: [
+                                              Text(
+                                                'Level $level',
+                                                style: TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: isDark ? Colors.white70 : Colors.grey.shade700,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 6),
+                                              Text('•', style: TextStyle(color: Colors.grey.shade400, fontSize: 10)),
+                                              const SizedBox(width: 6),
+                                              Text(
+                                                '${durationSec}s',
+                                                style: TextStyle(
+                                                  fontSize: 11,
+                                                  color: isDark ? Colors.white60 : Colors.grey.shade600,
+                                                ),
+                                              ),
+                                              const Spacer(),
+                                              Text(
+                                                dateStr,
+                                                style: TextStyle(
+                                                  fontSize: 10.5,
+                                                  color: isDark ? Colors.white38 : Colors.grey.shade500,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
                           );
                         },
                       ),
-                    );
-                  }).toList();
-                },
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 14),
-
-        // Live Stream of Selected Patient's Game Sessions
-        StreamBuilder<QuerySnapshot>(
-          stream: FirebaseFirestore.instance
-              .collection('users')
-              .doc(activePatientId)
-              .collection('game_sessions')
-              .orderBy('timestamp', descending: true)
-              .limit(6)
-              .snapshots(),
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24.0),
-                  child: SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: CircularProgressIndicator(strokeWidth: 2.5, color: const Color(0xFF00796B)),
-                  ),
-                ),
-              );
-            }
-
-            final docs = snapshot.data?.docs ?? [];
-
-            if (docs.isEmpty) {
-              return Container(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).cardColor,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: isDark ? Colors.white12 : Colors.grey.shade200),
-                ),
-                child: Column(
-                  children: [
-                    Icon(Icons.history_toggle_off_rounded, size: 40, color: isDark ? Colors.white38 : Colors.grey.shade400),
-                    const SizedBox(height: 10),
-                    Text(
-                      'No Sessions Recorded Yet',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: isDark ? Colors.white : Colors.black87,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'When this patient completes memory or focus games, their telemetry will stream here in real time.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: isDark ? Colors.white60 : Colors.grey.shade600,
-                      ),
                     ),
                   ],
-                ),
-              );
-            }
-
-            return ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: docs.length,
-              separatorBuilder: (context, index) => const SizedBox(height: 10),
-              itemBuilder: (context, index) {
-                final doc = docs[index];
-                final data = doc.data() as Map<String, dynamic>;
-                final gameId = data['gameId'] ?? 'game';
-                final accuracy = (data['accuracyPercentage'] as num?)?.toInt() ?? 0;
-                final level = (data['difficultyLevel'] as num?)?.toInt() ?? 1;
-                final durationSec = (data['completionTimeSeconds'] as num?)?.toInt() ?? 0;
-                final dateStr = _formatTimestamp(data['timestamp']);
-
-                IconData gameIcon;
-                String gameTitle;
-                if (gameId == 'memory_match') {
-                  gameIcon = Icons.psychology_rounded;
-                  gameTitle = 'Memory Match';
-                } else if (gameId == 'focus_finder') {
-                  gameIcon = Icons.center_focus_strong_rounded;
-                  gameTitle = 'Focus Finder';
-                } else if (gameId == 'pattern_path') {
-                  gameIcon = Icons.extension_rounded;
-                  gameTitle = 'Pattern Path';
-                } else if (gameId == 'memory_recall') {
-                  gameIcon = Icons.history_edu_rounded;
-                  gameTitle = 'Memory Recall';
-                } else {
-                  gameIcon = Icons.sports_esports_rounded;
-                  gameTitle = (data['gameCategory'] ?? 'Cognitive Activity').toString();
-                }
-
-                Color accColor;
-                if (accuracy >= 80) {
-                  accColor = const Color(0xFF00796B);
-                } else if (accuracy >= 50) {
-                  accColor = Colors.orange.shade800;
-                } else {
-                  accColor = Colors.red.shade700;
-                }
-
-                return Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).cardColor,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: isDark ? Colors.white12 : Colors.grey.shade200),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.03),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF00796B).withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Icon(gameIcon, color: const Color(0xFF00796B), size: 24),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    gameTitle,
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 15,
-                                      color: isDark ? Colors.white : Colors.black87,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: accColor.withValues(alpha: 0.12),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    '$accuracy% Acc',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                      color: accColor,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 6),
-                            Row(
-                              children: [
-                                Text(
-                                  'Level $level',
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: isDark ? Colors.white70 : Colors.grey.shade700,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Text('•', style: TextStyle(color: Colors.grey.shade400, fontSize: 11)),
-                                const SizedBox(width: 6),
-                                Text(
-                                  '${durationSec}s',
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    color: isDark ? Colors.white60 : Colors.grey.shade600,
-                                  ),
-                                ),
-                                const Spacer(),
-                                Text(
-                                  dateStr,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: isDark ? Colors.white38 : Colors.grey.shade500,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
+                ],
+              ),
             );
           },
-        ),
-      ],
+        );
+      },
     );
   }
 
@@ -1572,7 +1639,6 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> {
             final provider = context.read<AppProvider>();
             final isDark = Theme.of(context).brightness == Brightness.dark;
             final sheetBg = isDark ? const Color(0xFF1E1E1E) : Colors.white;
-            final cardBg = isDark ? const Color(0xFF262626) : Colors.white;
             final borderColor = isDark ? Colors.white12 : Colors.grey.shade200;
             final primaryTextColor = isDark ? Colors.white : Colors.black87;
             final secondaryTextColor = isDark ? Colors.white70 : Colors.grey.shade600;
@@ -1683,241 +1749,136 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> {
                         ),
                         const SizedBox(height: 20),
 
-                        // Section 1: Appearance (Working Persistent Dark Mode)
-                        Text(
-                          'Appearance & Theme',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: isDark ? Colors.white60 : Colors.grey.shade600, letterSpacing: 0.5),
-                        ),
-                        const SizedBox(height: 8),
-                        Container(
-                          decoration: BoxDecoration(
-                            color: cardBg,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: borderColor),
+                        const SizedBox(height: 16),
+
+                        // Flat Settings List with Clean Dividers
+                        SwitchListTile.adaptive(
+                          contentPadding: EdgeInsets.zero,
+                          value: provider.isDarkMode,
+                          activeColor: const Color(0xFF00796B),
+                          secondary: Icon(
+                            provider.isDarkMode ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
+                            color: provider.isDarkMode ? Colors.amber.shade400 : const Color(0xFF00796B),
+                            size: 22,
                           ),
-                          child: SwitchListTile.adaptive(
-                            value: provider.isDarkMode,
-                            activeColor: const Color(0xFF00796B),
-                            secondary: Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                color: provider.isDarkMode ? Colors.amber.shade900.withOpacity(0.2) : const Color(0xFF00796B).withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Icon(
-                                provider.isDarkMode ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
-                                color: provider.isDarkMode ? Colors.amber.shade400 : const Color(0xFF00796B),
-                                size: 20,
-                              ),
+                          title: Text('Dark Mode', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: primaryTextColor)),
+                          subtitle: Text(provider.isDarkMode ? 'Dark theme enabled' : 'Light theme enabled', style: TextStyle(fontSize: 12.5, color: secondaryTextColor)),
+                          onChanged: (val) {
+                            provider.setDarkMode(val);
+                            setSheetState(() {});
+                            setState(() {});
+                          },
+                        ),
+                        Divider(height: 1, color: borderColor),
+
+                        SwitchListTile.adaptive(
+                          contentPadding: EdgeInsets.zero,
+                          value: provider.dailySummaries,
+                          activeColor: const Color(0xFF00796B),
+                          secondary: const Icon(Icons.summarize_outlined, color: Color(0xFF00796B), size: 22),
+                          title: Text('Daily Summaries', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: primaryTextColor)),
+                          subtitle: Text('Receive end-of-day cognitive reports', style: TextStyle(fontSize: 12.5, color: secondaryTextColor)),
+                          onChanged: (val) {
+                            provider.setDailySummaries(val);
+                            setSheetState(() {});
+                          },
+                        ),
+                        Divider(height: 1, color: borderColor),
+
+                        SwitchListTile.adaptive(
+                          contentPadding: EdgeInsets.zero,
+                          value: provider.criticalAlerts,
+                          activeColor: const Color(0xFF00796B),
+                          secondary: const Icon(Icons.notifications_active_outlined, color: Color(0xFF00796B), size: 22),
+                          title: Text('Critical Alerts', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: primaryTextColor)),
+                          subtitle: Text('Notify immediately on significant accuracy drops', style: TextStyle(fontSize: 12.5, color: secondaryTextColor)),
+                          onChanged: (val) {
+                            provider.setCriticalAlerts(val);
+                            setSheetState(() {});
+                          },
+                        ),
+                        Divider(height: 1, color: borderColor),
+
+                        SwitchListTile.adaptive(
+                          contentPadding: EdgeInsets.zero,
+                          value: provider.inactivityReminders,
+                          activeColor: const Color(0xFF00796B),
+                          secondary: const Icon(Icons.alarm_on_rounded, color: Color(0xFF00796B), size: 22),
+                          title: Text('Inactivity Reminders', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: primaryTextColor)),
+                          subtitle: Text('Alert when patient misses daily exercises', style: TextStyle(fontSize: 12.5, color: secondaryTextColor)),
+                          onChanged: (val) {
+                            provider.setInactivityReminders(val);
+                            setSheetState(() {});
+                          },
+                        ),
+                        Divider(height: 1, color: borderColor),
+
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.info_outline_rounded, color: Color(0xFF00796B), size: 22),
+                          title: Text('About NeuroVerse', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: primaryTextColor)),
+                          subtitle: Text('Mission, clinical capabilities & Q-learning model', style: TextStyle(fontSize: 12.5, color: secondaryTextColor)),
+                          trailing: const Icon(Icons.chevron_right, size: 20, color: Colors.grey),
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            showAboutNeuroVerseDialog(context);
+                          },
+                        ),
+                        Divider(height: 1, color: borderColor),
+
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(Icons.verified_outlined, color: primaryTextColor, size: 22),
+                          title: Text('Version', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: primaryTextColor)),
+                          trailing: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF00796B).withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(8),
                             ),
-                            title: Text('Dark Mode', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: primaryTextColor)),
-                            subtitle: Text(provider.isDarkMode ? 'Dark theme enabled' : 'Light theme enabled', style: TextStyle(fontSize: 12, color: secondaryTextColor)),
-                            onChanged: (val) {
-                              provider.setDarkMode(val);
-                              setSheetState(() {});
-                              setState(() {});
-                            },
+                            child: const Text('Prototype', style: TextStyle(fontSize: 12, color: Color(0xFF00796B), fontWeight: FontWeight.bold)),
                           ),
                         ),
-                        const SizedBox(height: 20),
+                        Divider(height: 1, color: borderColor),
 
-                        // Section 2: Notifications & Alerts (Live Persistent)
-                        Text(
-                          'Notification Preferences',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: isDark ? Colors.white60 : Colors.grey.shade600, letterSpacing: 0.5),
-                        ),
-                        const SizedBox(height: 8),
-                        Container(
-                          decoration: BoxDecoration(
-                            color: cardBg,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: borderColor),
-                          ),
-                          child: Column(
-                            children: [
-                              SwitchListTile.adaptive(
-                                value: provider.dailySummaries,
-                                activeColor: const Color(0xFF00796B),
-                                title: Text('Daily Summaries', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: primaryTextColor)),
-                                subtitle: Text('Receive end-of-day cognitive reports', style: TextStyle(fontSize: 12, color: secondaryTextColor)),
-                                onChanged: (val) {
-                                  provider.setDailySummaries(val);
-                                  setSheetState(() {});
-                                },
-                              ),
-                              Divider(height: 1, color: borderColor),
-                              SwitchListTile.adaptive(
-                                value: provider.criticalAlerts,
-                                activeColor: const Color(0xFF00796B),
-                                title: Text('Critical Alerts', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: primaryTextColor)),
-                                subtitle: Text('Notify immediately on significant accuracy drops', style: TextStyle(fontSize: 12, color: secondaryTextColor)),
-                                onChanged: (val) {
-                                  provider.setCriticalAlerts(val);
-                                  setSheetState(() {});
-                                },
-                              ),
-                              Divider(height: 1, color: borderColor),
-                              SwitchListTile.adaptive(
-                                value: provider.inactivityReminders,
-                                activeColor: const Color(0xFF00796B),
-                                title: Text('Inactivity Reminders', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: primaryTextColor)),
-                                subtitle: Text('Alert when patient misses daily exercises', style: TextStyle(fontSize: 12, color: secondaryTextColor)),
-                                onChanged: (val) {
-                                  provider.setInactivityReminders(val);
-                                  setSheetState(() {});
-                                },
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-
-                        // Section 3: Telemetry & Sync
-                        Text(
-                          'Data & Cloud Sync',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: isDark ? Colors.white60 : Colors.grey.shade600, letterSpacing: 0.5),
-                        ),
-                        const SizedBox(height: 8),
-                        Container(
-                          decoration: BoxDecoration(
-                            color: cardBg,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: borderColor),
-                          ),
-                          child: Column(
-                            children: [
-                              ListTile(
-                                leading: Container(
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: BoxDecoration(color: const Color(0xFF00796B).withOpacity(0.12), borderRadius: BorderRadius.circular(8)),
-                                  child: const Icon(Icons.cloud_done_rounded, color: Color(0xFF00796B), size: 18),
-                                ),
-                                title: Text('Cloud Telemetry', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: primaryTextColor)),
-                                subtitle: Text('Real-time sync to Firestore', style: TextStyle(fontSize: 12, color: secondaryTextColor)),
-                                trailing: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                  decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(6)),
-                                  child: Text('Live 🟢', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.green.shade800)),
-                                ),
-                              ),
-                              Divider(height: 1, color: borderColor),
-                              ListTile(
-                                leading: Container(
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: BoxDecoration(color: isDark ? Colors.white10 : Colors.grey.shade100, borderRadius: BorderRadius.circular(8)),
-                                  child: Icon(Icons.refresh_rounded, color: primaryTextColor, size: 18),
-                                ),
-                                title: Text('Refresh Telemetry', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: primaryTextColor)),
-                                subtitle: Text('Force refresh all patient sessions', style: TextStyle(fontSize: 12, color: secondaryTextColor)),
-                                trailing: Icon(Icons.chevron_right, size: 18, color: isDark ? Colors.white38 : Colors.grey),
-                                onTap: () {
-                                  Navigator.pop(ctx);
-                                  setState(() {});
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Dashboard telemetry refreshed successfully! 🔄'),
-                                      duration: Duration(seconds: 2),
-                                    ),
-                                  );
-                                },
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-
-                        // Section 4: App Info & Session
-                        Text(
-                          'Application',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: isDark ? Colors.white60 : Colors.grey.shade600, letterSpacing: 0.5),
-                        ),
-                        const SizedBox(height: 8),
-                        Container(
-                          decoration: BoxDecoration(
-                            color: cardBg,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: borderColor),
-                          ),
-                          child: Column(
-                            children: [
-                              ListTile(
-                                leading: Container(
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF00796B).withOpacity(0.12),
-                                    borderRadius: BorderRadius.circular(8),
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.logout_rounded, color: Colors.red, size: 22),
+                          title: const Text('Logout', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.red)),
+                          trailing: const Icon(Icons.chevron_right, size: 20, color: Colors.red),
+                          onTap: () async {
+                            final hive = context.read<HiveService>();
+                            final nav = Navigator.of(context);
+                            final confirm = await showDialog<bool>(
+                              context: context,
+                              builder: (c) => AlertDialog(
+                                title: const Text('Logout?'),
+                                content: const Text('Are you sure you want to log out of your Caregiver account?'),
+                                actions: [
+                                  TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+                                  ElevatedButton(
+                                    onPressed: () => Navigator.pop(c, true),
+                                    style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+                                    child: const Text('Logout'),
                                   ),
-                                  child: const Icon(Icons.info_outline_rounded, color: Color(0xFF00796B), size: 18),
-                                ),
-                                title: Text('About NeuroVerse', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: primaryTextColor)),
-                                subtitle: Text('Mission, capabilities & platform info', style: TextStyle(fontSize: 12, color: secondaryTextColor)),
-                                trailing: Icon(Icons.chevron_right_rounded, size: 20, color: isDark ? Colors.white38 : Colors.grey),
-                                onTap: () {
-                                  Navigator.pop(ctx);
-                                  showAboutNeuroVerseDialog(context);
-                                },
+                                ],
                               ),
-                              Divider(height: 1, color: borderColor),
-                              ListTile(
-                                leading: Container(
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: BoxDecoration(color: isDark ? Colors.white10 : Colors.grey.shade100, borderRadius: BorderRadius.circular(8)),
-                                  child: Icon(Icons.verified_outlined, color: primaryTextColor, size: 18),
-                                ),
-                                title: Text('Version', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: primaryTextColor)),
-                                trailing: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF00796B).withOpacity(0.1),
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: const Text('1.0.0', style: TextStyle(fontSize: 12, color: Color(0xFF00796B), fontWeight: FontWeight.bold)),
-                                ),
-                              ),
-                              Divider(height: 1, color: borderColor),
-                              ListTile(
-                                leading: Container(
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: BoxDecoration(color: Colors.red.shade50, borderRadius: BorderRadius.circular(8)),
-                                  child: const Icon(Icons.logout_rounded, color: Colors.red, size: 18),
-                                ),
-                                title: const Text('Sign Out', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.red)),
-                                trailing: const Icon(Icons.chevron_right, size: 18, color: Colors.red),
-                                onTap: () async {
-                                  final hive = context.read<HiveService>();
-                                  final nav = Navigator.of(context);
-                                  final confirm = await showDialog<bool>(
-                                    context: context,
-                                    builder: (c) => AlertDialog(
-                                      title: const Text('Sign Out?'),
-                                      content: const Text('Are you sure you want to log out of your Caregiver account?'),
-                                      actions: [
-                                        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-                                        ElevatedButton(
-                                          onPressed: () => Navigator.pop(c, true),
-                                          style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
-                                          child: const Text('Sign Out'),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                  if (confirm == true) {
-                                    nav.pop();
-                                    try {
-                                      await GoogleSignIn().signOut();
-                                    } catch (_) {}
-                                    await FirebaseAuth.instance.signOut();
-                                    await hive.saveUserProfile({});
-                                    nav.pushAndRemoveUntil(
-                                      MaterialPageRoute(builder: (context) => const AuthScreen()),
-                                      (route) => false,
-                                    );
-                                  }
-                                },
-                              ),
-                            ],
-                          ),
+                            );
+                            if (confirm == true) {
+                              nav.pop();
+                              try {
+                                await GoogleSignIn().signOut();
+                              } catch (_) {}
+                              await FirebaseAuth.instance.signOut();
+                              await hive.saveUserProfile({});
+                              nav.pushAndRemoveUntil(
+                                MaterialPageRoute(builder: (context) => const AuthScreen()),
+                                (route) => false,
+                              );
+                            }
+                          },
                         ),
+                        Divider(height: 1, color: borderColor),
                         const SizedBox(height: 20),
                       ],
                     ),
@@ -2443,7 +2404,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> {
                   decoration: BoxDecoration(color: Colors.red.shade50, borderRadius: BorderRadius.circular(10)),
                   child: const Icon(Icons.logout_rounded, color: Colors.red, size: 20),
                 ),
-                title: const Text('Sign Out', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.red)),
+                title: const Text('Logout', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.red)),
                 trailing: const Icon(Icons.chevron_right, color: Colors.red),
                 onTap: () async {
                   final hive = context.read<HiveService>();
@@ -2451,14 +2412,14 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> {
                   final confirm = await showDialog<bool>(
                     context: context,
                     builder: (c) => AlertDialog(
-                      title: const Text('Sign Out?'),
+                      title: const Text('Logout?'),
                       content: const Text('Are you sure you want to log out of your Caregiver account?'),
                       actions: [
                         TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
                         ElevatedButton(
                           onPressed: () => Navigator.pop(c, true),
                           style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
-                          child: const Text('Sign Out'),
+                          child: const Text('Logout'),
                         ),
                       ],
                     ),
@@ -2698,6 +2659,114 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> {
       context: context,
       barrierDismissible: true,
       builder: (context) => const _AnimatedLinkPatientDialog(),
+    );
+  }
+
+  void _triggerForceSync() {
+    _syncController.repeat();
+    showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const _CaregiverSyncDialog(),
+    ).then((result) {
+      if (mounted) {
+        _syncController.stop();
+        _syncController.reset();
+        setState(() {});
+      }
+    });
+  }
+
+  void _showAlreadySyncedDialog(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (dialogCtx) {
+        // Auto-close after 2.3 seconds
+        Future.delayed(const Duration(milliseconds: 2300), () {
+          if (dialogCtx.mounted && Navigator.canPop(dialogCtx)) {
+            Navigator.pop(dialogCtx);
+          }
+        });
+
+        return Dialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 30, 24, 24),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF00796B).withValues(alpha: 0.12),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.cloud_done_rounded,
+                          color: Color(0xFF00796B),
+                          size: 40,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        'Data Already Synced',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                          color: isDark ? Colors.white : Colors.black87,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Everything is up to date ☁️',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: isDark ? Colors.white60 : Colors.grey.shade600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 10,
+                right: 10,
+                child: InkWell(
+                  onTap: () {
+                    if (dialogCtx.mounted && Navigator.canPop(dialogCtx)) {
+                      Navigator.pop(dialogCtx);
+                    }
+                  },
+                  borderRadius: BorderRadius.circular(20),
+                  child: Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: isDark ? Colors.white10 : Colors.grey.shade100,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.close_rounded,
+                      size: 18,
+                      color: isDark ? Colors.white70 : Colors.grey.shade700,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -3024,6 +3093,143 @@ class _AnimatedLinkPatientDialogState extends State<_AnimatedLinkPatientDialog> 
         ),
         const SizedBox(height: 14),
       ],
+    );
+  }
+}
+
+class _CaregiverSyncDialog extends StatefulWidget {
+  const _CaregiverSyncDialog();
+
+  @override
+  State<_CaregiverSyncDialog> createState() => _CaregiverSyncDialogState();
+}
+
+class _CaregiverSyncDialogState extends State<_CaregiverSyncDialog> with SingleTickerProviderStateMixin {
+  late AnimationController _spinController;
+  bool _isDone = false;
+  String _title = "Syncing with Cloud...";
+  String _subtitle = "Refreshing caregiver telemetry & patient data";
+
+  @override
+  void initState() {
+    super.initState();
+    _spinController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    )..repeat();
+    _startSync();
+  }
+
+  @override
+  void dispose() {
+    _spinController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _startSync() async {
+    final hive = context.read<HiveService>();
+    final syncService = SyncService(hive);
+    final success = await syncService.syncLocalDataToCloud();
+    if (mounted) {
+      if (success) {
+        context.read<AppProvider>().setSyncStatus(true);
+        setState(() {
+          _isDone = true;
+          _title = "Synced Successfully!";
+          _subtitle = "Caregiver data is updated and saved securely.";
+        });
+        await Future.delayed(const Duration(milliseconds: 1400));
+        if (mounted) Navigator.of(context).pop(true);
+      } else {
+        setState(() {
+          _title = "Sync Failed";
+          _subtitle = "Check your internet connection and try again.";
+        });
+        await Future.delayed(const Duration(milliseconds: 1800));
+        if (mounted) Navigator.of(context).pop(false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Dialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 30, horizontal: 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 400),
+              transitionBuilder: (Widget child, Animation<double> animation) {
+                return ScaleTransition(scale: animation, child: child);
+              },
+              child: _isDone
+                  ? Container(
+                      key: const ValueKey('done'),
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        color: Colors.green.withValues(alpha: 0.12),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.check_circle_rounded, color: Colors.green, size: 56),
+                    )
+                  : Stack(
+                      key: const ValueKey('syncing'),
+                      alignment: Alignment.center,
+                      children: [
+                        SizedBox(
+                          width: 80,
+                          height: 80,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 4,
+                            valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF00796B)),
+                            backgroundColor: const Color(0xFF00796B).withValues(alpha: 0.15),
+                          ),
+                        ),
+                        RotationTransition(
+                          turns: _spinController,
+                          child: Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF00796B).withValues(alpha: 0.1),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.sync_rounded,
+                              color: Color(0xFF00796B),
+                              size: 32,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              _title,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: isDark ? Colors.white : Colors.black87,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              _subtitle,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                color: isDark ? Colors.white60 : Colors.grey.shade600,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

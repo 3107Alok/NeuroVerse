@@ -391,9 +391,9 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
                     ),
                     const SizedBox(height: 20),
 
-                    // Hero Avatar & Identification Card (Horizontal Rectangle Card)
+                    // Hero Avatar & Identification Card (Compact & Sleek)
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: isDark
@@ -402,60 +402,60 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: const Color(0xFF00796B).withOpacity(0.2)),
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFF00796B).withOpacity(0.05),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
+                            color: const Color(0xFF00796B).withOpacity(0.04),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
                           ),
                         ],
                       ),
                       child: Row(
                         children: [
                           CircleAvatar(
-                            radius: 36,
+                            radius: 24,
                             backgroundColor: const Color(0xFF00796B),
                             child: Text(
                               name.isNotEmpty ? name[0].toUpperCase() : 'P',
-                              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.white),
+                              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white),
                             ),
                           ),
-                          const SizedBox(width: 16),
+                          const SizedBox(width: 12),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
                                   name,
-                                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87),
+                                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
-                                const SizedBox(height: 3),
+                                const SizedBox(height: 2),
                                 Text(
                                   user?.email ?? 'No email',
-                                  style: TextStyle(fontSize: 13, color: isDark ? Colors.white70 : Colors.grey.shade600),
+                                  style: TextStyle(fontSize: 12, color: isDark ? Colors.white70 : Colors.grey.shade600),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
-                                const SizedBox(height: 8),
+                                const SizedBox(height: 6),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                                   decoration: BoxDecoration(
                                     color: const Color(0xFF00796B).withOpacity(0.12),
-                                    borderRadius: BorderRadius.circular(10),
+                                    borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: const [
-                                      Icon(Icons.accessibility_new_rounded, size: 14, color: Color(0xFF00796B)),
-                                      SizedBox(width: 5),
+                                      Icon(Icons.accessibility_new_rounded, size: 12, color: Color(0xFF00796B)),
+                                      SizedBox(width: 4),
                                       Text(
                                         'Patient Account',
                                         style: TextStyle(
-                                          fontSize: 11,
+                                          fontSize: 10.5,
                                           fontWeight: FontWeight.bold,
                                           color: Color(0xFF00796B),
                                         ),
@@ -469,36 +469,37 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 12),
 
-                    // Caregiver Linked Status Card (if linked)
+                    // Caregiver Linked Status Card (Compact if linked)
                     if (autoCaregiverName != null)
                       Container(
-                        margin: const EdgeInsets.only(bottom: 16),
-                        padding: const EdgeInsets.all(16),
+                        margin: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                         decoration: BoxDecoration(
                           color: Colors.green.shade50,
-                          borderRadius: BorderRadius.circular(18),
+                          borderRadius: BorderRadius.circular(14),
                           border: Border.all(color: Colors.green.shade200),
                         ),
                         child: Row(
                           children: [
                             CircleAvatar(
+                              radius: 18,
                               backgroundColor: Colors.green.shade100,
-                              child: const Icon(Icons.volunteer_activism_rounded, color: Colors.green),
+                              child: const Icon(Icons.volunteer_activism_rounded, color: Colors.green, size: 18),
                             ),
-                            const SizedBox(width: 14),
+                            const SizedBox(width: 12),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text('Linked Caregiver', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.green)),
-                                  const SizedBox(height: 2),
-                                  Text(autoCaregiverName, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                                  const Text('Linked Caregiver', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.green)),
+                                  const SizedBox(height: 1),
+                                  Text(autoCaregiverName, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold)),
                                 ],
                               ),
                             ),
-                            const Icon(Icons.verified_rounded, color: Colors.green, size: 22),
+                            const Icon(Icons.verified_rounded, color: Colors.green, size: 20),
                           ],
                         ),
                       ),

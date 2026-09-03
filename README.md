@@ -23,20 +23,26 @@
 
 ### 👴 Patient Dashboard
 - **Game Hub** — Four dedicated cognitive mini-games that scale in difficulty using an on-device Q-Learning engine
-- **Progress Tab** — Live performance analytics: streaks, accuracy trends, per-game stats, and daily tracking
-- **Voice Mode** — Text-to-speech instructions and encouragement via `VoiceService` (TTS + STT)
-- **Profile & Settings** — Personalized profiles with dark/light mode, font size, and notification preferences
-- **Daily Reminders** — Scheduled local notifications encouraging daily game engagement
+- **Dementia-Friendly Game Onboarding** — Clear, culturally-grounded North-East Indian visual cues and structured 3-step guides
+- **In-Game Assistance (Hint Engine)** — Dementia-friendly hints across all games (distractor dimming, next-tile pathway glow, card peek, and letter clues) with hint usage analytics
+- **Celebration & Rewards** — Screen-wide 3D paper confetti celebration with performance breakdown (Accuracy, Difficulty Level, Hints Used, Time Duration)
+- **Progress Tab** — Live performance analytics: streaks, accuracy trends, active day logs, and daily telemetry
+- **Voice Mode** — Text-to-speech instructions and gentle encouragement via `VoiceService` (TTS + STT)
+- **Profile & Settings** — Personalized profiles with dark/light mode, font scaling, and cloud sync status
+- **Reliable Daily Reminders** — Dual-tier exact notifications:
+  - 🌅 **9:00 AM Morning Reminder** — Encourages daily morning cognitive training
+  - 🌙 **7:00 PM Evening Catch-Up Reminder** — Nudges if no games have been played today (auto-cancels upon playing)
 
 ### 🧑‍⚕️ Caregiver Dashboard
-- **Patient Overview** — Real-time cards showing linked patients' cognitive health score, accuracy trends, and streak status with time-aware greetings
-- **Patient Selector** — Dropdown to switch between multiple linked patients and view their session timelines
+- **Patient Overview** — Real-time telemetry cards showing linked patients' cognitive health score, accuracy trends, and streak status with time-aware greetings
+- **Multi-Patient Task Dropdown Accordion** — Tap any linked patient card to smoothly expand and reveal their real-time cognitive tasks, accuracy %, difficulty level, and duration
+- **Real-Time Cloud Sync** — Sync button with live status indicator (Green dot = synced, Orange = pending) and 2.3-second auto-closing confirmation modal
 - **Smart Alerts Engine** — Automatically analyzes last 10 sessions and surfaces alerts for:
   - 🔴 *Repeated Struggle* — accuracy repeatedly below threshold
   - 🟡 *Activity Gaps* — no gameplay for 3+ days
   - 🟠 *Unusual Decline* — significant performance drop
 - **Push Notifications** — Critical alerts trigger real-time local push notifications
-- **Secure Linking** — Patients generate a unique 6-character `Connect Code`. Caregivers enter the code to send a request; patient accepts via notification.
+- **Secure Linking** — Patients generate a unique 6-character `Connect Code`. Caregivers enter the code to send a request; patient accepts via notification drawer.
 
 ### 🔐 Admin Console
 - Platform health dashboard with aggregated stats (active users, sessions, distributions)
@@ -57,16 +63,17 @@ NeuroVerse includes a custom **Reinforcement Learning engine** (`QLearningServic
 
 ## 🎮 Cognitive Games
 
-| Game | Cognitive Domain | Difficulty Range |
-|------|-----------------|-----------------|
-| **Memory Match** | Short-term memory, visual recognition | 4–22 cards |
-| **Pattern Path** | Sequential memory, attention span | 3×3 to 6×6 grid |
-| **Focus Finder** | Sustained attention, visual discrimination | Simple to complex grids |
-| **Memory Recall** | Verbal memory, word recognition | 3–12 words with distractors |
+| Game | Cognitive Domain | North-East Theme | In-Game Hint System |
+|------|-----------------|------------------|---------------------|
+| **Memory Match** | Short-term memory, visual recognition | Kaziranga Rhino, Hornbill, Muga Silk, Bamboo | Peek Card Reveal |
+| **Pattern Path** | Sequential memory, attention span | Cherrapunji Living Root Bridges | Next-Tile Pathway Illumination |
+| **Focus Finder** | Sustained attention, visual discrimination | Tea Garden, Loktak Lake, Red Panda, Brahmaputra | Distractor Dimming (fades 60% clutter) |
+| **Memory Recall** | Verbal memory, word recall | Northeast Flora & Fauna Vocabulary | Initial Letter Prompts |
 
 All games feature:
-- Timer display during memorization phases
-- Accuracy scoring saved per session
+- Cultural theme badges & streamlined 3-step instructions
+- Accuracy, speed, and hint metrics logged directly to Firestore & Hive
+- Dynamic 3D confetti celebration on completion
 - Adaptive difficulty controlled by Q-Learning
 
 ---

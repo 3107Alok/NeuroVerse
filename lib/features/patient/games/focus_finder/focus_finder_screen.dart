@@ -32,13 +32,28 @@ class _FocusFinderScreenState extends State<FocusFinderScreen> {
   int _mistakes = 0;
   int? _wrongTileIndex;
   bool _showWrongBanner = false;
+  int _hintsUsed = 0;
+  bool _isHintActive = false;
+  Set<int> _dimmedIndices = {};
   final Stopwatch _stopwatch = Stopwatch();
 
   final List<IconData> _iconPool = [
-    Icons.apple, Icons.pets, Icons.directions_car, Icons.local_florist,
-    Icons.favorite, Icons.star, Icons.wb_sunny, Icons.music_note,
-    Icons.flight, Icons.beach_access, Icons.anchor, Icons.ac_unit,
-    Icons.cake, Icons.face, Icons.eco, Icons.home
+    Icons.eco_rounded,
+    Icons.park_rounded,
+    Icons.pets_rounded,
+    Icons.local_florist_rounded,
+    Icons.terrain_rounded,
+    Icons.wb_sunny_rounded,
+    Icons.water_drop_rounded,
+    Icons.spa_rounded,
+    Icons.local_cafe_rounded,
+    Icons.anchor_rounded,
+    Icons.wb_twilight_rounded,
+    Icons.nature_people_rounded,
+    Icons.agriculture_rounded,
+    Icons.forest_rounded,
+    Icons.yard_rounded,
+    Icons.flutter_dash_rounded,
   ];
 
   @override
@@ -69,6 +84,9 @@ class _FocusFinderScreenState extends State<FocusFinderScreen> {
     
     _targetIndex = random.nextInt(_gridSize * _gridSize);
     _mistakes = 0;
+    _hintsUsed = 0;
+    _isHintActive = false;
+    _dimmedIndices.clear();
     _wrongTileIndex = null;
     _showWrongBanner = false;
     
@@ -100,6 +118,38 @@ class _FocusFinderScreenState extends State<FocusFinderScreen> {
     }
   }
 
+  void _useHint() {
+    if (_isHintActive) return;
+
+    final totalTiles = _gridSize * _gridSize;
+    final wrongIndices = [for (int i = 0; i < totalTiles; i++) if (i != _targetIndex) i];
+    wrongIndices.shuffle();
+    final halfCount = (wrongIndices.length * 0.6).round();
+    final toDim = wrongIndices.take(halfCount).toSet();
+
+    setState(() {
+      _hintsUsed++;
+      _isHintActive = true;
+      _dimmedIndices = toDim;
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Row(
+          children: [
+            Icon(Icons.lightbulb_rounded, color: Colors.amber, size: 20),
+            SizedBox(width: 8),
+            Text("Hint: Distractions cleared to help you focus! 🔍", style: TextStyle(fontWeight: FontWeight.bold)),
+          ],
+        ),
+        duration: const Duration(seconds: 2),
+        backgroundColor: const Color(0xFF00796B),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    );
+  }
+
   Future<void> _handleGameComplete() async {
     final int completionTime = _stopwatch.elapsed.inSeconds;
     
@@ -120,7 +170,7 @@ class _FocusFinderScreenState extends State<FocusFinderScreen> {
       accuracyPercentage: accuracyInt,
       completionTimeSeconds: completionTime,
       mistakes: _mistakes,
-      hintsUsed: 0,
+      hintsUsed: _hintsUsed,
       gameCategory: 'Attention & Focus',
       reactionTimeAverageMs: avgReactionTime,
       cognitiveScore: cogScore > 0 ? cogScore : 0,
@@ -175,6 +225,20 @@ class _FocusFinderScreenState extends State<FocusFinderScreen> {
       appBar: AppBar(
         title: const Text('Focus Finder'),
         actions: [
+          Container(
+            margin: const EdgeInsets.symmetric(vertical: 8),
+            child: TextButton.icon(
+              onPressed: _useHint,
+              icon: const Icon(Icons.lightbulb_rounded, size: 18, color: Colors.amber),
+              label: const Text('Hint', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.amber)),
+              style: TextButton.styleFrom(
+                backgroundColor: Colors.amber.withValues(alpha: 0.15),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
           Container(
             margin: const EdgeInsets.only(right: 16, top: 10, bottom: 10),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -270,38 +334,41 @@ class _FocusFinderScreenState extends State<FocusFinderScreen> {
                     itemBuilder: (context, index) {
                       final bool isTarget = index == _targetIndex;
                       final bool isWrong = index == _wrongTileIndex;
+                      final bool isDimmed = _dimmedIndices.contains(index);
 
                       return GestureDetector(
-                        onTap: () => _onTileTap(index),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 150),
-                          decoration: BoxDecoration(
-                            color: isWrong
-                                ? (isDark ? Colors.red.shade900.withValues(alpha: 0.4) : Colors.red.shade100)
-                                : (isDark ? const Color(0xFF1E2829) : const Color(0xFFE0F2F1)),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
+                        onTap: isDimmed ? null : () => _onTileTap(index),
+                        child: Opacity(
+                          opacity: isDimmed ? 0.18 : 1.0,
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 150),
+                            decoration: BoxDecoration(
                               color: isWrong
-                                  ? Colors.red
-                                  : (isDark ? Colors.white12 : const Color(0xFF00796B).withValues(alpha: 0.3)),
-                              width: isWrong ? 2.5 : 1.5,
+                                  ? (isDark ? Colors.red.shade900.withValues(alpha: 0.4) : Colors.red.shade100)
+                                  : (isDark ? const Color(0xFF1E2829) : const Color(0xFFE0F2F1)),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: isWrong
+                                    ? Colors.red
+                                    : (isDark ? Colors.white12 : const Color(0xFF00796B).withValues(alpha: 0.3)),
+                                width: isWrong ? 2.5 : 1.5,
+                              ),
+                              boxShadow: isWrong
+                                  ? [
+                                      BoxShadow(
+                                        color: Colors.red.withValues(alpha: 0.3),
+                                        blurRadius: 8,
+                                        spreadRadius: 1,
+                                      ),
+                                    ]
+                                  : [
+                                      BoxShadow(
+                                        color: const Color(0xFF00796B).withValues(alpha: 0.05),
+                                        blurRadius: 4,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
                             ),
-                            boxShadow: isWrong
-                                ? [
-                                    BoxShadow(
-                                      color: Colors.red.withValues(alpha: 0.3),
-                                      blurRadius: 8,
-                                      spreadRadius: 1,
-                                    ),
-                                  ]
-                                : [
-                                    BoxShadow(
-                                      color: const Color(0xFF00796B).withValues(alpha: 0.05),
-                                      blurRadius: 4,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ],
-                          ),
                           child: Stack(
                             alignment: Alignment.center,
                             children: [
@@ -326,7 +393,8 @@ class _FocusFinderScreenState extends State<FocusFinderScreen> {
                             ],
                           ),
                         ),
-                      );
+                      ),
+                    );
                     },
                   ),
                 ),

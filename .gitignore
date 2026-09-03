@@ -49,3 +49,8 @@ google-services.json
 GoogleService-Info.plist
 firebase.json
 .env
+
+# Word documents and reports
+*.doc
+*.docx
+flutter_*.png

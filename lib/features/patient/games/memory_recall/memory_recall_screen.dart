@@ -33,10 +33,14 @@ class _MemoryRecallScreenState extends State<MemoryRecallScreen> {
   int _memorizeTotalSeconds = 5;
   int _memorizeSecondsRemaining = 5;
 
+  int _hintsUsed = 0;
+  String? _hintWord;
+
   final List<String> _wordPool = [
-    "Apple", "Dog", "House", "Car", "Tree", "Book", "Sun", "Water", 
-    "Bird", "Phone", "Chair", "Shoe", "Clock", "Pen", "Moon", "Fish",
-    "Star", "Bread", "Cup", "Hat"
+    "Majuli", "Kaziranga", "Hornbill", "Brahmaputra", "Bamboo", "Orchid", 
+    "Loktak", "Sikkim", "Cherrapunji", "Tawang", "Shillong", "Assam Tea", 
+    "Rhino", "Muga Silk", "Kamakhya", "Namdapha", "Imphal", "Kohima", 
+    "Aizawl", "Agartala", "Gangtok", "Monastery"
   ];
 
   @override
@@ -62,6 +66,8 @@ class _MemoryRecallScreenState extends State<MemoryRecallScreen> {
     _selectedWords.clear();
     _isMemorizePhase = true;
     _mistakes = 0;
+    _hintsUsed = 0;
+    _hintWord = null;
     
     // Set timer based on difficulty (5-7 seconds)
     _memorizeTotalSeconds = _targetCount >= 4 ? 6 : 5;
@@ -132,6 +138,44 @@ class _MemoryRecallScreenState extends State<MemoryRecallScreen> {
     }
   }
 
+  void _useHint() {
+    if (_isMemorizePhase) return;
+    
+    // Find an unselected target word
+    final unselected = _targetWords.where((w) => !_selectedWords.contains(w)).toList();
+    if (unselected.isEmpty) return;
+
+    final hintWord = unselected.first;
+    setState(() {
+      _hintsUsed++;
+      _hintWord = hintWord;
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            const Icon(Icons.lightbulb_rounded, color: Colors.amber, size: 20),
+            const SizedBox(width: 8),
+            Text("Hint: Think of '$hintWord'!", style: const TextStyle(fontWeight: FontWeight.bold)),
+          ],
+        ),
+        duration: const Duration(seconds: 2),
+        backgroundColor: const Color(0xFF00796B),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    );
+
+    Future.delayed(const Duration(seconds: 3), () {
+      if (mounted && _hintWord == hintWord) {
+        setState(() {
+          _hintWord = null;
+        });
+      }
+    });
+  }
+
   Future<void> _handleGameComplete() async {
     final int completionTime = _stopwatch.elapsed.inSeconds;
     
@@ -148,7 +192,7 @@ class _MemoryRecallScreenState extends State<MemoryRecallScreen> {
       accuracyPercentage: accuracyInt,
       completionTimeSeconds: completionTime,
       mistakes: _mistakes,
-      hintsUsed: 0,
+      hintsUsed: _hintsUsed,
     );
 
     final hiveService = context.read<app_hive.HiveService>();
@@ -197,6 +241,21 @@ class _MemoryRecallScreenState extends State<MemoryRecallScreen> {
       appBar: AppBar(
         title: const Text('Memory Recall'),
         actions: [
+          if (!_isMemorizePhase)
+            Container(
+              margin: const EdgeInsets.symmetric(vertical: 8),
+              child: TextButton.icon(
+                onPressed: _useHint,
+                icon: const Icon(Icons.lightbulb_rounded, size: 18, color: Colors.amber),
+                label: const Text('Hint', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.amber)),
+                style: TextButton.styleFrom(
+                  backgroundColor: Colors.amber.withValues(alpha: 0.15),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                ),
+              ),
+            ),
+          const SizedBox(width: 8),
           Container(
             margin: const EdgeInsets.only(right: 16, top: 10, bottom: 10),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -319,16 +378,30 @@ class _MemoryRecallScreenState extends State<MemoryRecallScreen> {
                   itemBuilder: (context, index) {
                     final word = _options[index];
                     final isSelected = _selectedWords.contains(word);
+                    final isHinted = _hintWord == word;
                     return ElevatedButton(
                       onPressed: () => _onWordTap(word),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: isSelected ? const Color(0xFF00796B) : (isDark ? Colors.white10 : Colors.grey.shade100),
-                        foregroundColor: isSelected ? Colors.white : (isDark ? Colors.white : Colors.black87),
-                        elevation: isSelected ? 2 : 0,
+                        backgroundColor: isSelected
+                            ? const Color(0xFF00796B)
+                            : isHinted
+                                ? Colors.amber.shade100
+                                : (isDark ? Colors.white10 : Colors.grey.shade100),
+                        foregroundColor: isSelected
+                            ? Colors.white
+                            : isHinted
+                                ? Colors.amber.shade900
+                                : (isDark ? Colors.white : Colors.black87),
+                        elevation: isSelected || isHinted ? 3 : 0,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
                           side: BorderSide(
-                            color: isSelected ? const Color(0xFF00796B) : (isDark ? Colors.white12 : Colors.grey.shade300),
+                            color: isSelected
+                                ? const Color(0xFF00796B)
+                                : isHinted
+                                    ? Colors.amber.shade700
+                                    : (isDark ? Colors.white12 : Colors.grey.shade300),
+                            width: isHinted ? 2.5 : 1,
                           ),
                         ),
                       ),

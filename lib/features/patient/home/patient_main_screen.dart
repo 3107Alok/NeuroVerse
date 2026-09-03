@@ -24,11 +24,13 @@ class PatientMainScreen extends StatefulWidget {
   State<PatientMainScreen> createState() => _PatientMainScreenState();
 }
 
-class _PatientMainScreenState extends State<PatientMainScreen> with SingleTickerProviderStateMixin {
+class _PatientMainScreenState extends State<PatientMainScreen> with TickerProviderStateMixin {
   int _currentIndex = 0;
   bool _notifications = true;
   bool _audio = true;
   late AnimationController _syncController;
+  late AnimationController _micPulseController;
+  late Animation<double> _micBorderPulse;
 
   @override
   void initState() {
@@ -37,14 +39,24 @@ class _PatientMainScreenState extends State<PatientMainScreen> with SingleTicker
       vsync: this,
       duration: const Duration(seconds: 1),
     );
+
+    _micPulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    )..repeat(reverse: true);
+
+    _micBorderPulse = Tween<double>(begin: 2.0, end: 4.5).animate(
+      CurvedAnimation(parent: _micPulseController, curve: Curves.easeInOut),
+    );
     
-    // Schedule daily reminder for patient
-    NotificationService().scheduleDailyReminder();
+    // Schedule daily morning & evening catch-up reminders for patient
+    NotificationService().scheduleDailyReminders();
   }
 
   @override
   void dispose() {
     _syncController.dispose();
+    _micPulseController.dispose();
     super.dispose();
   }
 
@@ -122,24 +134,11 @@ class _PatientMainScreenState extends State<PatientMainScreen> with SingleTicker
                     if (_syncController.isAnimating) return;
                     
                     if (isDataSynced) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('All data is already synced to cloud! ☁️')),
-                      );
+                      _showAlreadySyncedDialog(context);
                       return;
                     }
 
-                    _syncController.repeat();
-                    
-                    await showDialog<bool>(
-                      context: context,
-                      barrierDismissible: false,
-                      builder: (context) => const _SyncDialog(),
-                    );
-                    
-                    if (mounted) {
-                      _syncController.stop();
-                      _syncController.reset();
-                    }
+                    _triggerForceSync();
                   },
                 ),
               ),
@@ -216,19 +215,41 @@ class _PatientMainScreenState extends State<PatientMainScreen> with SingleTicker
       ),
       endDrawer: _buildNotificationDrawer(),
       body: _tabs[_currentIndex],
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          showModalBottomSheet(
-            context: context,
-            isScrollControlled: true,
-            useSafeArea: true,
-            builder: (context) => const VoiceModeScreen(),
+      floatingActionButton: AnimatedBuilder(
+        animation: _micPulseController,
+        builder: (context, child) {
+          final pulseVal = _micPulseController.value;
+          return Container(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: Colors.white.withOpacity(0.55 + (pulseVal * 0.45)),
+                width: _micBorderPulse.value,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.white.withOpacity(0.35 + (pulseVal * 0.35)),
+                  blurRadius: 10 + (pulseVal * 8),
+                  spreadRadius: 1 + (pulseVal * 2),
+                ),
+              ],
+            ),
+            child: FloatingActionButton(
+              onPressed: () {
+                showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  useSafeArea: true,
+                  builder: (context) => const VoiceModeScreen(),
+                );
+              },
+              backgroundColor: Theme.of(context).primaryColor,
+              shape: const CircleBorder(),
+              elevation: 4,
+              child: const Icon(Icons.mic, color: Colors.white, size: 28),
+            ),
           );
         },
-        backgroundColor: Theme.of(context).primaryColor,
-        shape: const CircleBorder(),
-        elevation: 4,
-        child: const Icon(Icons.mic, color: Colors.white, size: 28),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       bottomNavigationBar: BottomAppBar(
@@ -722,9 +743,7 @@ class _PatientMainScreenState extends State<PatientMainScreen> with SingleTicker
           builder: (context, setSheetState) {
             final provider = context.watch<AppProvider>();
             final isDark = Theme.of(context).brightness == Brightness.dark;
-            final isDataSynced = provider.isDataSynced;
             final sheetBg = isDark ? const Color(0xFF1E1E1E) : Colors.white;
-            final cardBg = isDark ? const Color(0xFF262626) : Colors.white;
             final borderColor = isDark ? Colors.white12 : Colors.grey.shade200;
             final primaryTextColor = isDark ? Colors.white : Colors.black87;
             final secondaryTextColor = isDark ? Colors.white70 : Colors.grey.shade600;
@@ -835,233 +854,89 @@ class _PatientMainScreenState extends State<PatientMainScreen> with SingleTicker
                         ),
                         const SizedBox(height: 20),
 
-                        // Section 1: Appearance & Theme
-                        Text(
-                          'Appearance & Theme',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: isDark ? Colors.white60 : Colors.grey.shade600, letterSpacing: 0.5),
-                        ),
-                        const SizedBox(height: 8),
-                        Container(
-                          decoration: BoxDecoration(
-                            color: cardBg,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: borderColor),
+                        // Flat Settings List with Clean Divider Lines
+                        SwitchListTile.adaptive(
+                          contentPadding: EdgeInsets.zero,
+                          value: provider.isDarkMode,
+                          activeColor: const Color(0xFF00796B),
+                          secondary: Icon(
+                            provider.isDarkMode ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
+                            color: provider.isDarkMode ? Colors.amber.shade400 : const Color(0xFF00796B),
+                            size: 22,
                           ),
-                          child: SwitchListTile.adaptive(
-                            value: provider.isDarkMode,
-                            activeColor: const Color(0xFF00796B),
-                            secondary: Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                color: provider.isDarkMode ? Colors.amber.shade900.withOpacity(0.2) : const Color(0xFF00796B).withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Icon(
-                                provider.isDarkMode ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
-                                color: provider.isDarkMode ? Colors.amber.shade400 : const Color(0xFF00796B),
-                                size: 20,
-                              ),
+                          title: Text('Dark Mode', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: primaryTextColor)),
+                          subtitle: Text(provider.isDarkMode ? 'Dark theme enabled' : 'Light theme enabled', style: TextStyle(fontSize: 12.5, color: secondaryTextColor)),
+                          onChanged: (val) {
+                            provider.setDarkMode(val);
+                            setSheetState(() {});
+                          },
+                        ),
+                        Divider(height: 1, color: borderColor),
+
+                        SwitchListTile.adaptive(
+                          contentPadding: EdgeInsets.zero,
+                          value: _notifications,
+                          activeColor: const Color(0xFF00796B),
+                          secondary: const Icon(Icons.notifications_active_outlined, color: Color(0xFF00796B), size: 22),
+                          title: Text('Exercise Reminders', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: primaryTextColor)),
+                          subtitle: Text('Daily notifications to complete brain games', style: TextStyle(fontSize: 12.5, color: secondaryTextColor)),
+                          onChanged: (val) {
+                            setSheetState(() => _notifications = val);
+                            setState(() => _notifications = val);
+                          },
+                        ),
+                        Divider(height: 1, color: borderColor),
+
+                        SwitchListTile.adaptive(
+                          contentPadding: EdgeInsets.zero,
+                          value: _audio,
+                          activeColor: const Color(0xFF00796B),
+                          secondary: const Icon(Icons.volume_up_outlined, color: Color(0xFF00796B), size: 22),
+                          title: Text('Sound & Audio Effects', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: primaryTextColor)),
+                          subtitle: Text('In-game sound cues and voice prompt feedback', style: TextStyle(fontSize: 12.5, color: secondaryTextColor)),
+                          onChanged: (val) {
+                            setSheetState(() => _audio = val);
+                            setState(() => _audio = val);
+                          },
+                        ),
+                        Divider(height: 1, color: borderColor),
+
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.info_outline_rounded, color: Color(0xFF00796B), size: 22),
+                          title: Text('About NeuroVerse', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: primaryTextColor)),
+                          subtitle: Text('Clinical cognitive therapy platform', style: TextStyle(fontSize: 12.5, color: secondaryTextColor)),
+                          trailing: Icon(Icons.chevron_right_rounded, size: 20, color: isDark ? Colors.white38 : Colors.grey),
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            showAboutNeuroVerseDialog(context);
+                          },
+                        ),
+                        Divider(height: 1, color: borderColor),
+
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(Icons.verified_outlined, color: isDark ? Colors.white70 : Colors.black54, size: 22),
+                          title: Text('Version', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: primaryTextColor)),
+                          trailing: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF00796B).withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(8),
                             ),
-                            title: Text('Dark Mode', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: primaryTextColor)),
-                            subtitle: Text(provider.isDarkMode ? 'Dark theme enabled' : 'Light theme enabled', style: TextStyle(fontSize: 12, color: secondaryTextColor)),
-                            onChanged: (val) {
-                              provider.setDarkMode(val);
-                              setSheetState(() {});
-                            },
+                            child: const Text('Prototype', style: TextStyle(fontSize: 12, color: Color(0xFF00796B), fontWeight: FontWeight.bold)),
                           ),
                         ),
-                        const SizedBox(height: 20),
+                        Divider(height: 1, color: borderColor),
 
-                        // Section 2: Preferences & Audio
-                        Text(
-                          'Preferences & Audio',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: isDark ? Colors.white60 : Colors.grey.shade600, letterSpacing: 0.5),
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.logout_rounded, color: Colors.red, size: 22),
+                          title: const Text('Logout', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.red)),
+                          trailing: const Icon(Icons.chevron_right, size: 20, color: Colors.red),
+                          onTap: () => _handleSignOut(ctx),
                         ),
-                        const SizedBox(height: 8),
-                        Container(
-                          decoration: BoxDecoration(
-                            color: cardBg,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: borderColor),
-                          ),
-                          child: Column(
-                            children: [
-                              SwitchListTile.adaptive(
-                                value: _notifications,
-                                activeColor: const Color(0xFF00796B),
-                                secondary: Container(
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF00796B).withOpacity(0.1),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: const Icon(Icons.notifications_active_outlined, color: Color(0xFF00796B), size: 20),
-                                ),
-                                title: Text('Exercise Reminders', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: primaryTextColor)),
-                                subtitle: Text('Daily notifications to complete brain games', style: TextStyle(fontSize: 12, color: secondaryTextColor)),
-                                onChanged: (val) {
-                                  setSheetState(() => _notifications = val);
-                                  setState(() => _notifications = val);
-                                },
-                              ),
-                              Divider(height: 1, color: borderColor),
-                              SwitchListTile.adaptive(
-                                value: _audio,
-                                activeColor: const Color(0xFF00796B),
-                                secondary: Container(
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF00796B).withOpacity(0.1),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: const Icon(Icons.volume_up_outlined, color: Color(0xFF00796B), size: 20),
-                                ),
-                                title: Text('Sound & Audio Effects', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: primaryTextColor)),
-                                subtitle: Text('In-game sound cues and voice prompt feedback', style: TextStyle(fontSize: 12, color: secondaryTextColor)),
-                                onChanged: (val) {
-                                  setSheetState(() => _audio = val);
-                                  setState(() => _audio = val);
-                                },
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-
-                        // Section 3: Data & Cloud Sync
-                        Text(
-                          'Data & Cloud Sync',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: isDark ? Colors.white60 : Colors.grey.shade600, letterSpacing: 0.5),
-                        ),
-                        const SizedBox(height: 8),
-                        Container(
-                          decoration: BoxDecoration(
-                            color: cardBg,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: borderColor),
-                          ),
-                          child: Column(
-                            children: [
-                              ListTile(
-                                leading: Container(
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: BoxDecoration(color: const Color(0xFF00796B).withOpacity(0.12), borderRadius: BorderRadius.circular(8)),
-                                  child: const Icon(Icons.cloud_done_rounded, color: Color(0xFF00796B), size: 18),
-                                ),
-                                title: Text('Cloud Sync Status', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: primaryTextColor)),
-                                subtitle: Text(isDataSynced ? 'All local sessions saved in cloud' : 'Unsynced sessions pending upload', style: TextStyle(fontSize: 12, color: secondaryTextColor)),
-                                trailing: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: isDataSynced ? Colors.green.shade50 : Colors.orange.shade50,
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: Text(
-                                    isDataSynced ? 'Synced 🟢' : 'Pending 🟠',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                      color: isDataSynced ? Colors.green.shade800 : Colors.orange.shade900,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              Divider(height: 1, color: borderColor),
-                              ListTile(
-                                leading: Container(
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: BoxDecoration(color: isDark ? Colors.white10 : Colors.grey.shade100, borderRadius: BorderRadius.circular(8)),
-                                  child: Icon(Icons.sync_rounded, color: primaryTextColor, size: 18),
-                                ),
-                                title: Text('Sync Data Now', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: primaryTextColor)),
-                                subtitle: Text('Push local games and progress to cloud', style: TextStyle(fontSize: 12, color: secondaryTextColor)),
-                                trailing: Icon(Icons.chevron_right, size: 18, color: isDark ? Colors.white38 : Colors.grey),
-                                onTap: () async {
-                                  Navigator.pop(ctx);
-                                  final hive = context.read<HiveService>();
-                                  final syncService = SyncService(hive);
-                                  _syncController.repeat();
-                                  final success = await syncService.syncLocalDataToCloud();
-                                  if (mounted) {
-                                    _syncController.stop();
-                                    _syncController.reset();
-                                    context.read<AppProvider>().setSyncStatus(true);
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(success ? 'All data synchronized successfully! ☁️' : 'Sync completed.'),
-                                        duration: const Duration(seconds: 2),
-                                      ),
-                                    );
-                                  }
-                                },
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-
-                        // Section 4: Application & Sign Out
-                        Text(
-                          'Application',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: isDark ? Colors.white60 : Colors.grey.shade600, letterSpacing: 0.5),
-                        ),
-                        const SizedBox(height: 8),
-                        Container(
-                          decoration: BoxDecoration(
-                            color: cardBg,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: borderColor),
-                          ),
-                          child: Column(
-                            children: [
-                              ListTile(
-                                leading: Container(
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF00796B).withOpacity(0.12),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: const Icon(Icons.info_outline_rounded, color: Color(0xFF00796B), size: 18),
-                                ),
-                                title: Text('About NeuroVerse', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: primaryTextColor)),
-                                subtitle: Text('Mission, capabilities & platform info', style: TextStyle(fontSize: 12, color: secondaryTextColor)),
-                                trailing: Icon(Icons.chevron_right_rounded, size: 20, color: isDark ? Colors.white38 : Colors.grey),
-                                onTap: () {
-                                  Navigator.pop(ctx);
-                                  showAboutNeuroVerseDialog(context);
-                                },
-                              ),
-                              Divider(height: 1, color: borderColor),
-                              ListTile(
-                                leading: Container(
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: BoxDecoration(color: isDark ? Colors.white10 : Colors.grey.shade100, borderRadius: BorderRadius.circular(8)),
-                                  child: Icon(Icons.verified_outlined, color: primaryTextColor, size: 18),
-                                ),
-                                title: Text('Version', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: primaryTextColor)),
-                                trailing: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF00796B).withOpacity(0.1),
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: const Text('1.0.0', style: TextStyle(fontSize: 12, color: Color(0xFF00796B), fontWeight: FontWeight.bold)),
-                                ),
-                              ),
-                              Divider(height: 1, color: borderColor),
-                              ListTile(
-                                leading: Container(
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: BoxDecoration(color: Colors.red.shade50, borderRadius: BorderRadius.circular(8)),
-                                  child: const Icon(Icons.logout_rounded, color: Colors.red, size: 18),
-                                ),
-                                title: const Text('Sign Out', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.red)),
-                                trailing: const Icon(Icons.chevron_right, size: 18, color: Colors.red),
-                                onTap: () => _handleSignOut(ctx),
-                              ),
-                            ],
-                          ),
-                        ),
+                        Divider(height: 1, color: borderColor),
                         const SizedBox(height: 20),
                       ],
                     ),
@@ -1126,14 +1001,14 @@ class _PatientMainScreenState extends State<PatientMainScreen> with SingleTicker
         context: context,
         builder: (dialogCtx) => AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Text('Sign Out?'),
+          title: const Text('Logout?'),
           content: const Text('Are you sure you want to log out of your account?'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialogCtx, false), child: const Text('Cancel')),
             ElevatedButton(
               onPressed: () => Navigator.pop(dialogCtx, true),
               style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
-              child: const Text('Sign Out'),
+              child: const Text('Logout'),
             ),
           ],
         ),
@@ -1160,24 +1035,142 @@ class _PatientMainScreenState extends State<PatientMainScreen> with SingleTicker
       );
     }
   }
+
+  Future<void> _triggerForceSync() async {
+    if (_syncController.isAnimating) return;
+    _syncController.repeat();
+    await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const _SyncDialog(),
+    );
+    if (mounted) {
+      _syncController.stop();
+      _syncController.reset();
+    }
+  }
+
+  void _showAlreadySyncedDialog(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (dialogCtx) {
+        // Auto-close after 2.3 seconds (2-3 seconds)
+        Future.delayed(const Duration(milliseconds: 2300), () {
+          if (dialogCtx.mounted && Navigator.canPop(dialogCtx)) {
+            Navigator.pop(dialogCtx);
+          }
+        });
+
+        return Dialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 30, 24, 24),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF00796B).withValues(alpha: 0.12),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.cloud_done_rounded,
+                          color: Color(0xFF00796B),
+                          size: 40,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        'Data Already Synced',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                          color: isDark ? Colors.white : Colors.black87,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Everything is up to date ☁️',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: isDark ? Colors.white60 : Colors.grey.shade600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 10,
+                right: 10,
+                child: InkWell(
+                  onTap: () {
+                    if (dialogCtx.mounted && Navigator.canPop(dialogCtx)) {
+                      Navigator.pop(dialogCtx);
+                    }
+                  },
+                  borderRadius: BorderRadius.circular(20),
+                  child: Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: isDark ? Colors.white10 : Colors.grey.shade100,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.close_rounded,
+                      size: 18,
+                      color: isDark ? Colors.white70 : Colors.grey.shade700,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 }
 
 class _SyncDialog extends StatefulWidget {
-  const _SyncDialog({Key? key}) : super(key: key);
+  const _SyncDialog();
 
   @override
   State<_SyncDialog> createState() => _SyncDialogState();
 }
 
-class _SyncDialogState extends State<_SyncDialog> {
+class _SyncDialogState extends State<_SyncDialog> with SingleTickerProviderStateMixin {
+  late AnimationController _spinController;
   bool _isDone = false;
-  String _title = "Syncing Data...";
-  String _subtitle = "Please wait while we save your progress.";
+  String _title = "Syncing with Cloud...";
+  String _subtitle = "Saving your progress & cognitive scores";
 
   @override
   void initState() {
     super.initState();
+    _spinController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    )..repeat();
     _startSync();
+  }
+
+  @override
+  void dispose() {
+    _spinController.dispose();
+    super.dispose();
   }
 
   Future<void> _startSync() async {
@@ -1190,9 +1183,9 @@ class _SyncDialogState extends State<_SyncDialog> {
         setState(() {
           _isDone = true;
           _title = "Synced Successfully!";
-          _subtitle = "Your progress is saved securely in the cloud.";
+          _subtitle = "Your progress is saved securely in cloud.";
         });
-        await Future.delayed(const Duration(milliseconds: 1200));
+        await Future.delayed(const Duration(milliseconds: 1400));
         if (mounted) Navigator.of(context).pop(true);
       } else {
         setState(() {
@@ -1207,41 +1200,82 @@ class _SyncDialogState extends State<_SyncDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      contentPadding: const EdgeInsets.symmetric(vertical: 40, horizontal: 24),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 500),
-            transitionBuilder: (Widget child, Animation<double> animation) {
-              return ScaleTransition(scale: animation, child: child);
-            },
-            child: _isDone 
-                ? const Icon(Icons.check_circle, color: Colors.green, size: 80, key: ValueKey('done'))
-                : SizedBox(
-                    key: const ValueKey('loading'),
-                    width: 60,
-                    height: 60,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 6,
-                      valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).primaryColor),
+      backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 30, horizontal: 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 400),
+              transitionBuilder: (Widget child, Animation<double> animation) {
+                return ScaleTransition(scale: animation, child: child);
+              },
+              child: _isDone
+                  ? Container(
+                      key: const ValueKey('done'),
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        color: Colors.green.withValues(alpha: 0.12),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.check_circle_rounded, color: Colors.green, size: 56),
+                    )
+                  : Stack(
+                      key: const ValueKey('syncing'),
+                      alignment: Alignment.center,
+                      children: [
+                        SizedBox(
+                          width: 80,
+                          height: 80,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 4,
+                            valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF00796B)),
+                            backgroundColor: const Color(0xFF00796B).withValues(alpha: 0.15),
+                          ),
+                        ),
+                        RotationTransition(
+                          turns: _spinController,
+                          child: Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF00796B).withValues(alpha: 0.1),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.sync_rounded,
+                              color: Color(0xFF00796B),
+                              size: 32,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-          ),
-          const SizedBox(height: 32),
-          Text(
-            _title,
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            _subtitle,
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 15, color: Colors.grey.shade600),
-          ),
-        ],
+            ),
+            const SizedBox(height: 20),
+            Text(
+              _title,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: isDark ? Colors.white : Colors.black87,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              _subtitle,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                color: isDark ? Colors.white60 : Colors.grey.shade600,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

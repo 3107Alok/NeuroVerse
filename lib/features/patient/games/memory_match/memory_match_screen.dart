@@ -36,6 +36,9 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
   // Metrics
   int _moves = 0;
   int _mistakes = 0;
+  int _hintsUsed = 0;
+  List<int> _hintCardIndices = [];
+  bool _isHintActive = false;
   final Stopwatch _stopwatch = Stopwatch();
 
   @override
@@ -48,11 +51,21 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
   void _initializeGame() {
     _totalPairs = 2 + (_currentDifficulty - 1);
     
-    // Available icons to use
+    // North-East Nature & Heritage Icons:
+    // Tea leaves, Forest, Morning Sun, River, Wildlife, Wild Orchid, Hills, Lotus, Tea Cup, Twilight, Ferry, Woods
     List<IconData> icons = [
-      Icons.pets, Icons.directions_car, Icons.local_florist, Icons.favorite,
-      Icons.star, Icons.wb_sunny, Icons.music_note, Icons.flight,
-      Icons.beach_access, Icons.anchor, Icons.ac_unit, Icons.cake
+      Icons.eco_rounded,
+      Icons.park_rounded,
+      Icons.wb_sunny_rounded,
+      Icons.water_drop_rounded,
+      Icons.pets_rounded,
+      Icons.local_florist_rounded,
+      Icons.terrain_rounded,
+      Icons.spa_rounded,
+      Icons.local_cafe_rounded,
+      Icons.wb_twilight_rounded,
+      Icons.anchor_rounded,
+      Icons.nature_people_rounded,
     ];
     
     // Pick enough icons for pairs
@@ -67,6 +80,9 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
     
     _moves = 0;
     _mistakes = 0;
+    _hintsUsed = 0;
+    _hintCardIndices = [];
+    _isHintActive = false;
     _previousIndex = -1;
     _flipProcessing = false;
     
@@ -117,6 +133,68 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
     }
   }
 
+  void _useHint() {
+    if (_flipProcessing || _isHintActive) return;
+
+    // Find first unmatched pair
+    int firstIdx = -1;
+    int secondIdx = -1;
+
+    for (int i = 0; i < _cards.length; i++) {
+      if (!_cardMatches[i]) {
+        for (int j = i + 1; j < _cards.length; j++) {
+          if (!_cardMatches[j] && _cards[i] == _cards[j]) {
+            firstIdx = i;
+            secondIdx = j;
+            break;
+          }
+        }
+        if (firstIdx != -1) break;
+      }
+    }
+
+    if (firstIdx == -1 || secondIdx == -1) return;
+
+    setState(() {
+      _hintsUsed++;
+      _isHintActive = true;
+      _hintCardIndices = [firstIdx, secondIdx];
+      _cardFlips[firstIdx] = true;
+      _cardFlips[secondIdx] = true;
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Row(
+          children: [
+            Icon(Icons.lightbulb_rounded, color: Colors.amber, size: 20),
+            SizedBox(width: 8),
+            Text("Hint: Here is a matching pair! ✨", style: TextStyle(fontWeight: FontWeight.bold)),
+          ],
+        ),
+        duration: const Duration(milliseconds: 1600),
+        backgroundColor: const Color(0xFF00796B),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    );
+
+    Future.delayed(const Duration(milliseconds: 1800), () {
+      if (mounted && _isHintActive) {
+        setState(() {
+          if (!_cardMatches[firstIdx] && _previousIndex != firstIdx) {
+            _cardFlips[firstIdx] = false;
+          }
+          if (!_cardMatches[secondIdx] && _previousIndex != secondIdx) {
+            _cardFlips[secondIdx] = false;
+          }
+          _hintCardIndices.clear();
+          _isHintActive = false;
+        });
+      }
+    });
+  }
+
   void _checkWinCondition() {
     if (!_cardMatches.contains(false)) {
       _stopwatch.stop();
@@ -150,7 +228,7 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
       accuracyPercentage: accuracyInt,
       completionTimeSeconds: completionTime,
       mistakes: _mistakes,
-      hintsUsed: 0,
+      hintsUsed: _hintsUsed,
       gameCategory: 'Memory & Recognition',
       reactionTimeAverageMs: avgReactionTime,
       cognitiveScore: cogScore > 0 ? cogScore : 0,
@@ -221,24 +299,38 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
         title: const Text('Memory Match'),
         actions: [
           Container(
+            margin: const EdgeInsets.symmetric(vertical: 8),
+            child: TextButton.icon(
+              onPressed: _useHint,
+              icon: const Icon(Icons.lightbulb_rounded, size: 18, color: Colors.amber),
+              label: const Text('Hint', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.amber)),
+              style: TextButton.styleFrom(
+                backgroundColor: Colors.amber.withValues(alpha: 0.15),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
             margin: const EdgeInsets.only(right: 16, top: 10, bottom: 10),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             decoration: BoxDecoration(
-              color: Colors.purple.shade50,
+              color: const Color(0xFF00796B).withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.purple.shade200),
+              border: Border.all(color: const Color(0xFF00796B).withValues(alpha: 0.3)),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.stars, size: 16, color: Colors.purple),
+                const Icon(Icons.stars, size: 16, color: Color(0xFF00796B)),
                 const SizedBox(width: 4),
                 Text(
                   'Level $_currentDifficulty',
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
-                    color: Colors.purple,
+                    color: Color(0xFF00796B),
                   ),
                 ),
               ],
@@ -266,24 +358,51 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
                 ),
                 itemCount: _cards.length,
                 itemBuilder: (context, index) {
-                  bool isFlipped = _cardFlips[index] || _cardMatches[index];
+                  final bool isFlipped = _cardFlips[index] || _cardMatches[index];
+                  final bool isHinted = _hintCardIndices.contains(index);
+                  final isDark = Theme.of(context).brightness == Brightness.dark;
+
                   return GestureDetector(
                     onTap: () => _onCardTap(index),
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 300),
                       decoration: BoxDecoration(
-                        color: isFlipped ? Colors.white : Colors.purple[300],
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.purple, width: 2),
+                        color: isFlipped
+                            ? (isHinted
+                                ? Colors.amber.shade50
+                                : (_cardMatches[index]
+                                    ? const Color(0xFFE0F2F1)
+                                    : (isDark ? const Color(0xFF1E2829) : Colors.white)))
+                            : (isDark ? const Color(0xFF004D40) : const Color(0xFF00796B)),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: isHinted
+                              ? Colors.amber.shade700
+                              : (_cardMatches[index]
+                                  ? const Color(0xFF00796B)
+                                  : (isFlipped
+                                      ? const Color(0xFF00796B).withValues(alpha: 0.4)
+                                      : const Color(0xFF004D40))),
+                          width: isHinted ? 3 : 2,
+                        ),
                         boxShadow: [
-                          if (!isFlipped)
-                            const BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(2, 2))
-                        ]
+                          BoxShadow(
+                            color: isHinted
+                                ? Colors.amber.withValues(alpha: 0.3)
+                                : const Color(0xFF00796B).withValues(alpha: 0.15),
+                            blurRadius: isHinted ? 10 : 6,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
                       ),
                       child: Center(
                         child: isFlipped
-                            ? Icon(_cards[index], size: 48, color: Colors.purple)
-                            : const Icon(Icons.help_outline, size: 48, color: Colors.white70),
+                            ? Icon(
+                                _cards[index],
+                                size: 42,
+                                color: isHinted ? Colors.amber.shade800 : const Color(0xFF00796B),
+                              )
+                            : const Icon(Icons.eco_rounded, size: 36, color: Colors.white70),
                       ),
                     ),
                   );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../providers/app_provider.dart';
 import '../../../../data/local/hive_service.dart' as app_hive;
+import '../../../../core/widgets/active_days_dialog.dart';
 import '../games/common/game_intro_screen.dart';
 import '../games/memory_match/memory_match_screen.dart';
 import '../games/pattern_path/pattern_path_screen.dart';
@@ -36,19 +37,6 @@ class PatientHomeTab extends StatelessWidget {
     }
   }
 
-  String _getGreetingEmoji() {
-    final hour = DateTime.now().hour;
-    if (hour >= 5 && hour < 12) {
-      return '🌅';
-    } else if (hour >= 12 && hour < 17) {
-      return '☀️';
-    } else if (hour >= 17 && hour < 21) {
-      return '🌇';
-    } else {
-      return '🌙';
-    }
-  }
-
   String _getGreetingSubtitle() {
     final hour = DateTime.now().hour;
     if (hour >= 5 && hour < 12) {
@@ -64,8 +52,8 @@ class PatientHomeTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Get colors from theme
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
 
     final hiveService = context.read<app_hive.HiveService>();
     final mmLevel = hiveService.getGameDifficulty('memory_match');
@@ -80,91 +68,283 @@ class PatientHomeTab extends StatelessWidget {
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Dynamic Time-Based Greeting Card (Emerald Gradient matching Caregiver Overview)
-            Consumer<AppProvider>(
-              builder: (context, appProvider, child) {
-                final name = (appProvider.userName != null && appProvider.userName!.trim().isNotEmpty)
-                    ? appProvider.userName!.trim()
-                    : 'Champion';
-                final greeting = _getGreeting();
-                final icon = _getGreetingIcon();
-                final emoji = _getGreetingEmoji();
-                final subtitle = _getGreetingSubtitle();
+          child: Consumer<AppProvider>(
+            builder: (context, appProvider, child) {
+              final name = (appProvider.userName != null && appProvider.userName!.trim().isNotEmpty)
+                  ? appProvider.userName!.trim()
+                  : 'Champion';
+              final greeting = _getGreeting();
+              final icon = _getGreetingIcon();
+              final subtitle = _getGreetingSubtitle();
 
-                return Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF00695C), Color(0xFF00897B)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(22),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF00695C).withValues(alpha: 0.25),
-                        blurRadius: 14,
-                        offset: const Offset(0, 5),
+              final now = DateTime.now();
+              final todaySessions = appProvider.gameHistory.where((s) =>
+                s.timestamp.year == now.year && s.timestamp.month == now.month && s.timestamp.day == now.day
+              ).toList();
+
+              final mmDone = todaySessions.any((s) => s.gameId == 'memory_match');
+              final ffDone = todaySessions.any((s) => s.gameId == 'focus_finder');
+              final ppDone = todaySessions.any((s) => s.gameId == 'pattern_path');
+              final completedTasks = (mmDone ? 1 : 0) + (ffDone ? 1 : 0) + (ppDone ? 1 : 0);
+              final streak = calculateTrainingStreak(appProvider.gameHistory);
+
+              int todayAvgAcc = 0;
+              if (todaySessions.isNotEmpty) {
+                final totalAcc = todaySessions.fold<num>(0, (sum, s) => sum + s.accuracyPercentage);
+                todayAvgAcc = (totalAcc / todaySessions.length).round();
+              }
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Dynamic Time-Based Greeting Card (No emojis, clinical & motivating)
+                  Container(
+                    padding: const EdgeInsets.all(18),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF00695C), Color(0xFF00897B)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
                       ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.18),
-                          shape: BoxShape.circle,
+                      borderRadius: BorderRadius.circular(22),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF00695C).withValues(alpha: 0.25),
+                          blurRadius: 14,
+                          offset: const Offset(0, 5),
                         ),
-                        child: Icon(icon, color: Colors.white, size: 28),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                      ],
+                    ),
+                    child: Column(
+                      children: [
+                        Row(
                           children: [
-                            Text(
-                              '$greeting, $name! $emoji',
-                              style: const TextStyle(
-                                fontSize: 19,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                                letterSpacing: 0.2,
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.18),
+                                shape: BoxShape.circle,
                               ),
+                              child: Icon(icon, color: Colors.white, size: 28),
                             ),
-                            const SizedBox(height: 4),
-                            Text(
-                              subtitle,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: Colors.white70,
-                                height: 1.3,
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '$greeting, $name!',
+                                    style: const TextStyle(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white,
+                                      letterSpacing: 0.2,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    subtitle,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      color: Colors.white70,
+                                      height: 1.3,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
                         ),
+                        const SizedBox(height: 14),
+                        // Goal progress inside card
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withOpacity(0.12),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        const Text(
+                                          'Daily Workout Target',
+                                          style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                                        ),
+                                        Text(
+                                          '$completedTasks / 3 Completed',
+                                          style: const TextStyle(color: Color(0xFF80CBC4), fontSize: 12, fontWeight: FontWeight.bold),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 6),
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(6),
+                                      child: LinearProgressIndicator(
+                                        value: completedTasks / 3.0,
+                                        backgroundColor: Colors.white.withOpacity(0.2),
+                                        valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF80CBC4)),
+                                        minHeight: 5,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // Quick Stats Glance (Streak with tap to open active days dialog)
+                  Row(
+                    children: [
+                      // Streak Tile (Clickable)
+                      Expanded(
+                        child: InkWell(
+                          onTap: () => showActiveDaysDialog(context, streak, appProvider.gameHistory),
+                          borderRadius: BorderRadius.circular(16),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                            decoration: BoxDecoration(
+                              color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: Colors.orange.withOpacity(0.3)),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.orange.withOpacity(0.06),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(7),
+                                  decoration: BoxDecoration(
+                                    color: Colors.orange.withOpacity(0.12),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(Icons.local_fire_department_rounded, color: Colors.orange, size: 18),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        '$streak Days',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 14,
+                                          color: isDark ? Colors.white : Colors.black87,
+                                        ),
+                                      ),
+                                      Text(
+                                        'Streak 🔥',
+                                        style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+
+                      // Today's Accuracy Tile
+                      Expanded(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                          decoration: BoxDecoration(
+                            color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: const Color(0xFF00796B).withOpacity(0.2)),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.teal.withOpacity(0.04),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(7),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF00796B).withOpacity(0.1),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(Icons.check_circle_outline_rounded, color: Color(0xFF00796B), size: 18),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      todaySessions.isNotEmpty ? '$todayAvgAcc%' : '---',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 14,
+                                        color: isDark ? Colors.white : Colors.black87,
+                                      ),
+                                    ),
+                                    Text(
+                                      'Today Acc',
+                                      style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ],
                   ),
-                );
-              },
-            ),
-            
-            const SizedBox(height: 24),
-            
-            // Daily Tasks Header
-            Text(
-              'TODAY\'S TASKS',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.bold, 
-                letterSpacing: 1.2,
-                fontSize: 14,
-              ),
-            ),
-            const SizedBox(height: 16),
+
+                  const SizedBox(height: 20),
+
+                  // Daily Tasks Header
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'TODAY\'S EXERCISES',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.bold, 
+                          letterSpacing: 1.1,
+                          fontSize: 13.5,
+                          color: isDark ? Colors.white70 : Colors.black87,
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF00796B).withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          '$completedTasks/3 Active',
+                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF00796B)),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
             
             // Task Card 1: Memory Game
             InkWell(
@@ -172,10 +352,11 @@ class PatientHomeTab extends StatelessWidget {
                 Navigator.of(context).push(
                   MaterialPageRoute(
                     builder: (context) => GameIntroScreen(
-                      title: 'Memory Game',
-                      description: 'Remember the objects\nand answer the questions.',
-                      challengeCount: 10,
+                      title: 'Memory Match',
+                      description: 'Match pairs of nature & tea garden symbols hidden behind tiles.',
+                      challengeCount: 2 + (mmLevel - 1),
                       icon: Icons.psychology_rounded,
+                      themeTag: '🌿 Assam Tea Estates Edition',
                       gameWidget: MemoryMatchScreen(difficulty: mmLevel),
                     ),
                   ),
@@ -195,7 +376,7 @@ class PatientHomeTab extends StatelessWidget {
                   return _buildTaskCard(
                     context: context,
                     icon: Icons.psychology_rounded,
-                    title: 'Memory Game',
+                    title: 'Memory Match',
                     subtitle: 'Match all pairs • Level $mmLevel',
                     statusWidget: isStarted 
                       ? Row(
@@ -229,9 +410,10 @@ class PatientHomeTab extends StatelessWidget {
                   MaterialPageRoute(
                     builder: (context) => GameIntroScreen(
                       title: 'Focus Finder',
-                      description: 'Spot the odd one out\nas fast as you can.',
+                      description: 'Spot the unique wildlife symbol amidst the Kaziranga grassland.',
                       challengeCount: 1,
                       icon: Icons.center_focus_strong_rounded,
+                      themeTag: '🦏 Kaziranga Safari Focus',
                       gameWidget: FocusFinderScreen(difficulty: ffLevel),
                     ),
                   ),
@@ -285,9 +467,10 @@ class PatientHomeTab extends StatelessWidget {
                   MaterialPageRoute(
                     builder: (context) => GameIntroScreen(
                       title: 'Pattern Path',
-                      description: 'Memorize the path\nand repeat it.',
-                      challengeCount: 1,
+                      description: 'Memorize the stones and trace the sacred root bridge trail.',
+                      challengeCount: 2 + ppLevel,
                       icon: Icons.extension_rounded,
+                      themeTag: '🌱 Living Root Bridge Trail (Meghalaya)',
                       gameWidget: PatternPathScreen(difficulty: ppLevel),
                     ),
                   ),
@@ -328,14 +511,16 @@ class PatientHomeTab extends StatelessWidget {
                           child: Text('Not started', style: TextStyle(fontSize: 12, color: Colors.grey.shade600, fontWeight: FontWeight.w600)),
                         ),
                   );
-                }
+                },
               ),
             ),
           ],
-        ),
-      ),
-      ),
-    );
+        );
+      },
+    ),
+  ),
+),
+);
   }
 
   Widget _buildTaskCard({
