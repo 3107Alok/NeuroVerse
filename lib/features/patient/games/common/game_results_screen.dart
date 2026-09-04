@@ -149,6 +149,13 @@ class _GameResultsScreenState extends State<GameResultsScreen> with TickerProvid
     super.dispose();
   }
 
+  double get _normalizedAccuracy {
+    if (widget.accuracy > 1.0) {
+      return (widget.accuracy / 100.0).clamp(0.0, 1.0);
+    }
+    return widget.accuracy.clamp(0.0, 1.0);
+  }
+
   String _getPerformanceRating(double acc) {
     if (acc >= 0.85) return '⭐⭐⭐ Excellent!';
     if (acc >= 0.65) return '⭐⭐ Good Job!';
@@ -182,242 +189,266 @@ class _GameResultsScreenState extends State<GameResultsScreen> with TickerProvid
       body: Stack(
         children: [
           SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 12.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Spacer(flex: 1),
-
-                  // Celebratory Trophy
-                  Center(
-                    child: ScaleTransition(
-                      scale: _scaleAnimation,
-                      child: GestureDetector(
-                        onTap: _triggerPartyPopper,
-                        child: Stack(
-                          alignment: Alignment.center,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                return SingleChildScrollView(
+                  physics: const ClampingScrollPhysics(),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 12.0),
+                      child: IntrinsicHeight(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            // Soft background glow circle
-                            AnimatedBuilder(
-                              animation: _pulseAnimation,
-                              builder: (context, child) {
-                                return Transform.scale(
-                                  scale: _pulseAnimation.value,
-                                  child: Container(
-                                    width: 110,
-                                    height: 110,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: Colors.amber.withValues(alpha: 0.15),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: Colors.amber.withValues(alpha: 0.25),
-                                          blurRadius: 28,
-                                          spreadRadius: 4,
+                            const Spacer(flex: 1),
+
+                            // Celebratory Trophy
+                            Center(
+                              child: ScaleTransition(
+                                scale: _scaleAnimation,
+                                child: GestureDetector(
+                                  onTap: _triggerPartyPopper,
+                                  child: Stack(
+                                    alignment: Alignment.center,
+                                    children: [
+                                      // Soft background glow circle
+                                      AnimatedBuilder(
+                                        animation: _pulseAnimation,
+                                        builder: (context, child) {
+                                          return Transform.scale(
+                                            scale: _pulseAnimation.value,
+                                            child: Container(
+                                              width: 110,
+                                              height: 110,
+                                              decoration: BoxDecoration(
+                                                shape: BoxShape.circle,
+                                                color: Colors.amber.withValues(alpha: 0.15),
+                                                boxShadow: [
+                                                  BoxShadow(
+                                                    color: Colors.amber.withValues(alpha: 0.25),
+                                                    blurRadius: 28,
+                                                    spreadRadius: 4,
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                      // Trophy Icon with layered shine
+                                      Container(
+                                        width: 86,
+                                        height: 86,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          gradient: const LinearGradient(
+                                            colors: [Color(0xFFFFD54F), Color(0xFFFFB300)],
+                                            begin: Alignment.topLeft,
+                                            end: Alignment.bottomRight,
+                                          ),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: Colors.amber.shade800.withValues(alpha: 0.35),
+                                              blurRadius: 14,
+                                              offset: const Offset(0, 5),
+                                            ),
+                                          ],
                                         ),
+                                        child: const Center(
+                                          child: Icon(
+                                            Icons.emoji_events_rounded,
+                                            size: 52,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+
+                            const SizedBox(height: 16),
+
+                            // Title & Subtitle
+                            Text(
+                              'Great Work!',
+                              style: theme.textTheme.displayLarge?.copyWith(fontSize: 26, fontWeight: FontWeight.bold),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              'Session recorded successfully',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: isDark ? Colors.white60 : Colors.grey.shade600,
+                                fontSize: 14,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+
+                            const SizedBox(height: 20),
+
+                            // Adaptive Q-Learning Level Transition Card
+                            if (isLevelUp || isCalibrated) ...[
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                decoration: BoxDecoration(
+                                  color: isLevelUp 
+                                    ? (isDark ? Colors.green.shade900.withValues(alpha: 0.3) : Colors.green.shade50)
+                                    : (isDark ? Colors.blue.shade900.withValues(alpha: 0.3) : Colors.blue.shade50),
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                    color: isLevelUp ? Colors.green.shade300 : Colors.blue.shade300,
+                                    width: 1.5,
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      isLevelUp ? Icons.arrow_upward_rounded : Icons.tune_rounded,
+                                      color: isLevelUp ? Colors.green.shade700 : Colors.blue.shade700,
+                                      size: 28,
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            isLevelUp ? 'Level Advanced! 🚀' : 'Difficulty Calibrated 🎯',
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 14,
+                                              color: isLevelUp ? Colors.green.shade800 : Colors.blue.shade800,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            isLevelUp 
+                                              ? 'NeuroVerse adjusted your level to Level ${widget.nextLevel} based on strong performance.'
+                                              : 'Adjusted to Level ${widget.nextLevel} to maintain ideal cognitive comfort.',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              color: isDark ? Colors.white70 : Colors.grey.shade700,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                            ],
+
+                            // Modern Clean Stats Card
+                            Container(
+                              padding: const EdgeInsets.all(18),
+                              decoration: BoxDecoration(
+                                color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+                                borderRadius: BorderRadius.circular(18),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.04),
+                                    blurRadius: 16,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ],
+                                border: Border.all(color: isDark ? Colors.white12 : Colors.grey.shade100),
+                              ),
+                              child: Column(
+                                children: [
+                                  if (widget.currentLevel != null) ...[
+                                    _buildStatRow(
+                                      icon: Icons.military_tech_outlined,
+                                      iconColor: const Color(0xFF00796B),
+                                      label: 'Current Level',
+                                      value: 'Level ${widget.currentLevel}',
+                                    ),
+                                    const Divider(height: 22),
+                                  ],
+                                  _buildStatRow(
+                                    icon: Icons.track_changes_rounded,
+                                    iconColor: _getAccuracyColor(_normalizedAccuracy),
+                                    label: 'Accuracy',
+                                    value: '${(_normalizedAccuracy * 100).toInt()}%',
+                                    valueColor: _getAccuracyColor(_normalizedAccuracy),
+                                  ),
+                                  const Divider(height: 22),
+                                  _buildStatRow(
+                                    icon: Icons.star_outline_rounded,
+                                    iconColor: Colors.amber.shade700,
+                                    label: 'Performance',
+                                    value: _getPerformanceRating(_normalizedAccuracy),
+                                  ),
+                                  if (widget.nextLevel != null) ...[
+                                    const Divider(height: 22),
+                                    _buildStatRow(
+                                      icon: Icons.next_plan_outlined,
+                                      iconColor: const Color(0xFF00796B),
+                                      label: 'Next Target',
+                                      value: 'Level ${widget.nextLevel}',
+                                      valueColor: const Color(0xFF00796B),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+
+                            const Spacer(flex: 2),
+
+                            // Navigation Buttons
+                            Row(
+                              children: [
+                                // Home Button
+                                Expanded(
+                                  child: OutlinedButton(
+                                    onPressed: () => Navigator.of(context).pop(),
+                                    style: OutlinedButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(vertical: 14),
+                                      side: BorderSide(color: isDark ? Colors.white24 : Colors.grey.shade300),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                    ),
+                                    child: const Text('Back to Home', style: TextStyle(fontWeight: FontWeight.bold)),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                // Play Next Level Button
+                                Expanded(
+                                  child: ElevatedButton(
+                                    onPressed: () {
+                                      Navigator.of(context).pushReplacement(
+                                        MaterialPageRoute(builder: (context) => widget.nextLevelWidget),
+                                      );
+                                    },
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: const Color(0xFF00796B),
+                                      foregroundColor: Colors.white,
+                                      padding: const EdgeInsets.symmetric(vertical: 14),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                      elevation: 2,
+                                    ),
+                                    child: const Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Text('Play Next', style: TextStyle(fontWeight: FontWeight.bold)),
+                                        SizedBox(width: 6),
+                                        Icon(Icons.arrow_forward_rounded, size: 18),
                                       ],
                                     ),
                                   ),
-                                );
-                              },
+                                ),
+                              ],
                             ),
-                            // Trophy Icon with circle border
-                            Container(
-                              width: 86,
-                              height: 86,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: Colors.amber.shade50,
-                                border: Border.all(color: Colors.amber.shade300, width: 2),
-                              ),
-                              child: const Icon(
-                                Icons.emoji_events_rounded,
-                                size: 50,
-                                color: Colors.amber,
-                              ),
-                            ),
+                            const SizedBox(height: 12),
                           ],
                         ),
                       ),
                     ),
                   ),
-
-                  const SizedBox(height: 16),
-
-                  // Title & Subtitle
-                  Text(
-                    'Great Work!',
-                    style: theme.textTheme.displayLarge?.copyWith(fontSize: 26, fontWeight: FontWeight.bold),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Session recorded successfully',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: isDark ? Colors.white60 : Colors.grey.shade600,
-                      fontSize: 14,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-
-                  const SizedBox(height: 20),
-
-                  // Adaptive Q-Learning Level Transition Card
-                  if (isLevelUp || isCalibrated) ...[
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                      decoration: BoxDecoration(
-                        color: isLevelUp 
-                          ? (isDark ? Colors.green.shade900.withValues(alpha: 0.3) : Colors.green.shade50)
-                          : (isDark ? Colors.blue.shade900.withValues(alpha: 0.3) : Colors.blue.shade50),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: isLevelUp ? Colors.green.shade300 : Colors.blue.shade300,
-                          width: 1.5,
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            isLevelUp ? Icons.arrow_upward_rounded : Icons.tune_rounded,
-                            color: isLevelUp ? Colors.green.shade700 : Colors.blue.shade700,
-                            size: 28,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  isLevelUp ? 'Level Advanced! 🚀' : 'Difficulty Calibrated 🎯',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 14,
-                                    color: isLevelUp ? Colors.green.shade800 : Colors.blue.shade800,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  isLevelUp 
-                                    ? 'NeuroVerse adjusted your level to Level ${widget.nextLevel} based on strong performance.'
-                                    : 'Adjusted to Level ${widget.nextLevel} to maintain ideal cognitive comfort.',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: isDark ? Colors.white70 : Colors.grey.shade700,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                  ],
-
-                  // Modern Clean Stats Card
-                  Container(
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-                      borderRadius: BorderRadius.circular(18),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.04),
-                          blurRadius: 16,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                      border: Border.all(color: isDark ? Colors.white12 : Colors.grey.shade100),
-                    ),
-                    child: Column(
-                      children: [
-                        if (widget.currentLevel != null) ...[
-                          _buildStatRow(
-                            icon: Icons.military_tech_outlined,
-                            iconColor: const Color(0xFF00796B),
-                            label: 'Current Level',
-                            value: 'Level ${widget.currentLevel}',
-                          ),
-                          const Divider(height: 22),
-                        ],
-                        _buildStatRow(
-                          icon: Icons.track_changes_rounded,
-                          iconColor: _getAccuracyColor(widget.accuracy),
-                          label: 'Accuracy',
-                          value: '${(widget.accuracy * 100).toInt()}%',
-                          valueColor: _getAccuracyColor(widget.accuracy),
-                        ),
-                        const Divider(height: 22),
-                        _buildStatRow(
-                          icon: Icons.star_outline_rounded,
-                          iconColor: Colors.amber.shade700,
-                          label: 'Performance',
-                          value: _getPerformanceRating(widget.accuracy),
-                        ),
-                        if (widget.nextLevel != null) ...[
-                          const Divider(height: 22),
-                          _buildStatRow(
-                            icon: Icons.next_plan_outlined,
-                            iconColor: const Color(0xFF00796B),
-                            label: 'Next Target',
-                            value: 'Level ${widget.nextLevel}',
-                            valueColor: const Color(0xFF00796B),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-
-                  const Spacer(flex: 2),
-
-                  // Navigation Buttons
-                  Row(
-                    children: [
-                      // Home Button
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: () => Navigator.of(context).pop(),
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            side: BorderSide(color: isDark ? Colors.white24 : Colors.grey.shade300),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                          ),
-                          child: const Text('Back to Home', style: TextStyle(fontWeight: FontWeight.bold)),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      // Play Next Level Button
-                      Expanded(
-                        child: ElevatedButton(
-                          onPressed: () {
-                            Navigator.of(context).pushReplacement(
-                              MaterialPageRoute(builder: (context) => widget.nextLevelWidget),
-                            );
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF00796B),
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                            elevation: 2,
-                          ),
-                          child: const Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text('Play Next', style: TextStyle(fontWeight: FontWeight.bold)),
-                              SizedBox(width: 6),
-                              Icon(Icons.arrow_forward_rounded, size: 18),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                ],
-              ),
+                );
+              },
             ),
           ),
 

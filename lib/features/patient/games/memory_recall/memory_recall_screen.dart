@@ -210,12 +210,14 @@ class _MemoryRecallScreenState extends State<MemoryRecallScreen> {
     });
 
     if (mounted) {
+      context.read<AppProvider>().loadProgress();
+      final double accuracyScore = accuracyInt / 100.0;
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
           builder: (context) => GameResultsScreen(
             totalChallenges: _targetCount, 
             completedChallenges: _targetCount,
-            accuracy: accuracy,
+            accuracy: accuracyScore,
             currentLevel: _currentDifficulty,
             nextLevel: nextDifficulty,
             nextLevelWidget: MemoryRecallScreen(difficulty: nextDifficulty),

@@ -4,7 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/services.dart';
 import '../../../../providers/app_provider.dart';
-import '../../../../data/local/hive_service.dart' as app_hive;
+import 'edit_profile_screen.dart';
 
 class PatientProfileTab extends StatefulWidget {
   const PatientProfileTab({super.key});
@@ -14,290 +14,19 @@ class PatientProfileTab extends StatefulWidget {
 }
 
 class _PatientProfileTabState extends State<PatientProfileTab> {
-  void _openEditProfileSheet(BuildContext context, {String? linkedCaregiverName, Map<String, dynamic>? currentFirestoreData}) {
-    final provider = context.read<AppProvider>();
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    final initialName = (provider.userName != null && provider.userName!.trim().isNotEmpty)
-        ? provider.userName!
-        : (currentFirestoreData?['name']?.toString() ?? '');
-
-    final initialAge = (provider.userAge != null && provider.userAge!.trim().isNotEmpty)
-        ? provider.userAge!
-        : (currentFirestoreData?['age']?.toString() ?? '');
-
-    final initialCaretaker = (provider.caretakerName != null && provider.caretakerName!.trim().isNotEmpty)
-        ? provider.caretakerName!
-        : (currentFirestoreData?['caretakerName']?.toString() ?? '');
-
-    final rawGender = (provider.userGender != null && provider.userGender!.trim().isNotEmpty)
-        ? provider.userGender!.trim()
-        : (currentFirestoreData?['gender']?.toString().trim() ?? 'Male');
-
-    // Strict normalization to avoid DropdownButton assertion crash
-    String selectedGender = 'Male';
-    if (rawGender.toLowerCase() == 'female') {
-      selectedGender = 'Female';
-    } else if (rawGender.toLowerCase() == 'other') {
-      selectedGender = 'Other';
-    } else {
-      selectedGender = 'Male';
-    }
-
-    final nameController = TextEditingController(text: initialName);
-    final ageController = TextEditingController(text: initialAge);
-    final caretakerController = TextEditingController(text: initialCaretaker);
-    final formKey = GlobalKey<FormState>();
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (context, setModalState) {
-            return Container(
-              padding: EdgeInsets.only(
-                left: 24,
-                right: 24,
-                top: 20,
-                bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
-              ),
-              decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-              ),
-              child: SingleChildScrollView(
-                child: Form(
-                  key: formKey,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Drag Handle
-                      Center(
-                        child: Container(
-                          width: 44,
-                          height: 5,
-                          decoration: BoxDecoration(
-                            color: isDark ? Colors.white24 : Colors.grey.shade300,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                      
-                      // Header
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'Edit Profile',
-                            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87),
-                          ),
-                          IconButton(
-                            icon: Icon(Icons.close, color: isDark ? Colors.white70 : Colors.grey),
-                            onPressed: () => Navigator.pop(ctx),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Name Field
-                      Text('Full Name', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: isDark ? Colors.white70 : Colors.black54)),
-                      const SizedBox(height: 6),
-                      TextFormField(
-                        controller: nameController,
-                        style: TextStyle(color: isDark ? Colors.white : Colors.black87),
-                        decoration: InputDecoration(
-                          hintText: 'Enter full name',
-                          hintStyle: TextStyle(color: isDark ? Colors.white38 : Colors.grey.shade500),
-                          prefixIcon: const Icon(Icons.person_outline),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-                          filled: true,
-                          fillColor: isDark ? Colors.white10 : Colors.grey.shade50,
-                        ),
-                        validator: (v) => v == null || v.trim().isEmpty ? 'Please enter your name' : null,
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Age Field
-                      Text('Age', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: isDark ? Colors.white70 : Colors.black54)),
-                      const SizedBox(height: 6),
-                      TextFormField(
-                        controller: ageController,
-                        keyboardType: TextInputType.number,
-                        style: TextStyle(color: isDark ? Colors.white : Colors.black87),
-                        decoration: InputDecoration(
-                          hintText: 'Enter age',
-                          hintStyle: TextStyle(color: isDark ? Colors.white38 : Colors.grey.shade500),
-                          prefixIcon: const Icon(Icons.cake_outlined),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-                          filled: true,
-                          fillColor: isDark ? Colors.white10 : Colors.grey.shade50,
-                        ),
-                        validator: (v) => v == null || v.trim().isEmpty ? 'Please enter age' : null,
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Gender Field
-                      Text('Gender', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: isDark ? Colors.white70 : Colors.black54)),
-                      const SizedBox(height: 6),
-                      DropdownButtonFormField<String>(
-                        value: ['Male', 'Female', 'Other'].contains(selectedGender) ? selectedGender : 'Male',
-                        dropdownColor: isDark ? const Color(0xFF262626) : Colors.white,
-                        style: TextStyle(fontSize: 15, color: isDark ? Colors.white : Colors.black87),
-                        items: ['Male', 'Female', 'Other'].map((String v) {
-                          return DropdownMenuItem<String>(
-                            value: v,
-                            child: Text(v, style: TextStyle(color: isDark ? Colors.white : Colors.black87)),
-                          );
-                        }).toList(),
-                        onChanged: (newVal) {
-                          if (newVal != null) {
-                            setModalState(() => selectedGender = newVal);
-                          }
-                        },
-                        decoration: InputDecoration(
-                          prefixIcon: const Icon(Icons.people_outline),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-                          filled: true,
-                          fillColor: isDark ? Colors.white10 : Colors.grey.shade50,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Caretaker Field (Auto-fetched if linked, else editable)
-                      if (linkedCaregiverName != null && linkedCaregiverName.isNotEmpty) ...[
-                        Text('Caretaker', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: isDark ? Colors.white70 : Colors.black54)),
-                        const SizedBox(height: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                          decoration: BoxDecoration(
-                            color: Colors.green.shade50,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: Colors.green.shade200),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(Icons.verified_rounded, color: Colors.green, size: 22),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(linkedCaregiverName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.black87)),
-                                    const Text('Auto-synced from linked caregiver account', style: TextStyle(fontSize: 11, color: Colors.green, fontWeight: FontWeight.w600)),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                      ] else ...[
-                        Text('Caretaker', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: isDark ? Colors.white70 : Colors.black54)),
-                        const SizedBox(height: 6),
-                        TextFormField(
-                          controller: caretakerController,
-                          style: TextStyle(color: isDark ? Colors.white : Colors.black87),
-                          decoration: InputDecoration(
-                            hintText: 'Enter caretaker name',
-                            hintStyle: TextStyle(color: isDark ? Colors.white38 : Colors.grey.shade500),
-                            prefixIcon: const Icon(Icons.shield_outlined),
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-                            filled: true,
-                            fillColor: isDark ? Colors.white10 : Colors.grey.shade50,
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                      ],
-
-                      // Save Button
-                      SizedBox(
-                        width: double.infinity,
-                        height: 50,
-                        child: ElevatedButton(
-                          onPressed: () async {
-                            if (formKey.currentState!.validate()) {
-                              final updatedName = nameController.text.trim();
-                              final updatedAge = ageController.text.trim();
-                              final updatedCaretaker = (linkedCaregiverName != null && linkedCaregiverName.isNotEmpty)
-                                  ? linkedCaregiverName
-                                  : caretakerController.text.trim();
-
-                              provider.setUserProfile(
-                                updatedName,
-                                updatedAge,
-                                selectedGender,
-                                provider.userLanguage ?? 'English',
-                                caretakerName: updatedCaretaker,
-                              );
-
-                              // Save locally to Hive safely
-                              try {
-                                final hive = context.read<app_hive.HiveService>();
-                                await hive.saveUserProfile({
-                                  'name': updatedName,
-                                  'age': updatedAge,
-                                  'gender': selectedGender,
-                                  'language': provider.userLanguage ?? 'English',
-                                  'role': 'patient',
-                                  'caretakerName': updatedCaretaker,
-                                });
-                              } catch (e) {
-                                debugPrint("Error saving to Hive: $e");
-                              }
-
-                              // Sync to Firestore safely
-                              try {
-                                final uid = FirebaseAuth.instance.currentUser?.uid;
-                                if (uid != null) {
-                                  await FirebaseFirestore.instance.collection('users').doc(uid).set({
-                                    'name': updatedName,
-                                    'age': updatedAge,
-                                    'gender': selectedGender,
-                                    'caretakerName': updatedCaretaker,
-                                  }, SetOptions(merge: true));
-                                }
-                              } catch (e) {
-                                debugPrint("Error saving to Firestore: $e");
-                              }
-
-                              if (ctx.mounted) {
-                                Navigator.pop(ctx);
-                              }
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('Profile updated successfully! ✨'),
-                                    backgroundColor: Color(0xFF00796B),
-                                  ),
-                                );
-                              }
-                            }
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF00796B),
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                          ),
-                          child: const Text('Save Changes', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          },
-        );
-      },
+  void _openEditProfile(BuildContext context, {String? linkedCaregiverName, Map<String, dynamic>? currentFirestoreData}) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => EditProfileScreen(
+          linkedCaregiverName: linkedCaregiverName,
+          currentFirestoreData: currentFirestoreData,
+        ),
+      ),
     );
+  }
+
+  void _openEditProfileSheet(BuildContext context, {String? linkedCaregiverName, Map<String, dynamic>? currentFirestoreData}) {
+    _openEditProfile(context, linkedCaregiverName: linkedCaregiverName, currentFirestoreData: currentFirestoreData);
   }
 
   @override
@@ -364,100 +93,242 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
             }
 
             return SafeArea(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(20.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Top Header
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 540),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(
-                          'Profile',
-                          style: theme.textTheme.displayLarge?.copyWith(fontSize: 26, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87),
-                        ),
-                        TextButton.icon(
-                          onPressed: () => _openEditProfileSheet(context, linkedCaregiverName: autoCaregiverName, currentFirestoreData: userData),
-                          icon: const Icon(Icons.edit, size: 18, color: Color(0xFF00796B)),
-                          label: const Text('Edit', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF00796B))),
-                          style: TextButton.styleFrom(
-                            backgroundColor: const Color(0xFF00796B).withOpacity(0.12),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-
-                    // Hero Avatar & Identification Card (Compact & Sleek)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: isDark
-                              ? [const Color(0xFF1B2A2B), const Color(0xFF1E1E1E)]
-                              : [const Color(0xFF00796B).withOpacity(0.08), Colors.white],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: const Color(0xFF00796B).withOpacity(0.2)),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF00796B).withOpacity(0.04),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        children: [
-                          CircleAvatar(
-                            radius: 24,
-                            backgroundColor: const Color(0xFF00796B),
-                            child: Text(
-                              name.isNotEmpty ? name[0].toUpperCase() : 'P',
-                              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
+                        // Top Header: Warm title and refined Edit button
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  name,
-                                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                                  'My Profile',
+                                  style: theme.textTheme.displayLarge?.copyWith(
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.bold,
+                                    color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                                    letterSpacing: -0.2,
+                                  ),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  user?.email ?? 'No email',
-                                  style: TextStyle(fontSize: 12, color: isDark ? Colors.white70 : Colors.grey.shade600),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                const SizedBox(height: 6),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF00796B).withOpacity(0.12),
-                                    borderRadius: BorderRadius.circular(8),
+                                  'Personal details & care connection',
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    color: isDark ? Colors.white60 : const Color(0xFF4A6B63),
                                   ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: const [
-                                      Icon(Icons.accessibility_new_rounded, size: 12, color: Color(0xFF00796B)),
-                                      SizedBox(width: 4),
+                                ),
+                              ],
+                            ),
+                            TextButton.icon(
+                              onPressed: () => _openEditProfileSheet(
+                                context,
+                                linkedCaregiverName: autoCaregiverName,
+                                currentFirestoreData: userData,
+                              ),
+                              icon: const Icon(Icons.mode_edit_outline_rounded, size: 16, color: Color(0xFF00796B)),
+                              label: const Text(
+                                'Edit Profile',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13.5,
+                                  color: Color(0xFF00796B),
+                                ),
+                              ),
+                              style: TextButton.styleFrom(
+                                backgroundColor: const Color(0xFF00796B).withValues(alpha: 0.08),
+                                side: BorderSide(
+                                  color: const Color(0xFF00796B).withValues(alpha: 0.25),
+                                  width: 1.2,
+                                ),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 18),
+
+                        // Hero Avatar & Identification Card (Modern, calm, elderly-friendly)
+                        Container(
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(
+                            color: isDark ? const Color(0xFF1B2422) : Colors.white,
+                            borderRadius: BorderRadius.circular(22),
+                            border: Border.all(
+                              color: isDark ? const Color(0xFF2B3A36) : const Color(0xFFE2ECE8),
+                              width: 1.2,
+                            ),
+                            boxShadow: isDark
+                                ? null
+                                : [
+                                    BoxShadow(
+                                      color: const Color(0xFF00796B).withValues(alpha: 0.05),
+                                      blurRadius: 16,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ],
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 62,
+                                height: 62,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  gradient: const LinearGradient(
+                                    colors: [Color(0xFF00796B), Color(0xFF004D40)],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: const Color(0xFF00796B).withValues(alpha: 0.25),
+                                      blurRadius: 12,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ],
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    name.isNotEmpty ? name[0].toUpperCase() : 'P',
+                                    style: const TextStyle(
+                                      fontSize: 26,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      name,
+                                      style: TextStyle(
+                                        fontSize: 18.5,
+                                        fontWeight: FontWeight.bold,
+                                        color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      user?.email ?? 'No email associated',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        color: isDark ? Colors.white70 : const Color(0xFF4A6B63),
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF00796B).withValues(alpha: 0.1),
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(
+                                          color: const Color(0xFF00796B).withValues(alpha: 0.18),
+                                          width: 1,
+                                        ),
+                                      ),
+                                      child: const Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(Icons.verified_user_rounded, size: 12.5, color: Color(0xFF00796B)),
+                                          SizedBox(width: 5),
+                                          Text(
+                                            'Active Patient Account',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.bold,
+                                              color: Color(0xFF00796B),
+                                              letterSpacing: 0.2,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+
+                        // Caregiver Linked Status Card (Highlights verified link)
+                        if (autoCaregiverName != null)
+                          Container(
+                            margin: const EdgeInsets.only(bottom: 14),
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                            decoration: BoxDecoration(
+                              color: isDark ? const Color(0xFF13261C) : const Color(0xFFF0FDF4),
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(
+                                color: isDark ? const Color(0xFF1E4631) : const Color(0xFFBBF7D0),
+                                width: 1.2,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    color: isDark ? const Color(0xFF1E4631) : const Color(0xFFDCFCE7),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.volunteer_activism_rounded,
+                                    color: Color(0xFF16A34A),
+                                    size: 20,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      const Row(
+                                        children: [
+                                          Text(
+                                            'Linked Caregiver',
+                                            style: TextStyle(
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.bold,
+                                              color: Color(0xFF16A34A),
+                                            ),
+                                          ),
+                                          SizedBox(width: 4),
+                                          Icon(Icons.check_circle_rounded, color: Color(0xFF16A34A), size: 13),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 2),
                                       Text(
-                                        'Patient Account',
+                                        autoCaregiverName,
                                         style: TextStyle(
-                                          fontSize: 10.5,
+                                          fontSize: 15.5,
                                           fontWeight: FontWeight.bold,
-                                          color: Color(0xFF00796B),
+                                          color: isDark ? Colors.white : const Color(0xFF14532D),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 1),
+                                      Text(
+                                        'Daily activity & cognitive wellness actively syncing.',
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          color: isDark ? Colors.white60 : const Color(0xFF166534),
                                         ),
                                       ),
                                     ],
@@ -466,226 +337,322 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
                               ],
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
 
-                    // Caregiver Linked Status Card (Compact if linked)
-                    if (autoCaregiverName != null)
-                      Container(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                        decoration: BoxDecoration(
-                          color: Colors.green.shade50,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: Colors.green.shade200),
-                        ),
-                        child: Row(
-                          children: [
-                            CircleAvatar(
-                              radius: 18,
-                              backgroundColor: Colors.green.shade100,
-                              child: const Icon(Icons.volunteer_activism_rounded, color: Colors.green, size: 18),
+                        // Connect Code Card
+                        Container(
+                          margin: const EdgeInsets.only(bottom: 16),
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(
+                            color: isDark ? const Color(0xFF1B2422) : Colors.white,
+                            borderRadius: BorderRadius.circular(22),
+                            border: Border.all(
+                              color: isDark ? const Color(0xFF2B3A36) : const Color(0xFFE2ECE8),
+                              width: 1.2,
                             ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text('Linked Caregiver', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.green)),
-                                  const SizedBox(height: 1),
-                                  Text(autoCaregiverName, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold)),
-                                ],
-                              ),
-                            ),
-                            const Icon(Icons.verified_rounded, color: Colors.green, size: 20),
-                          ],
-                        ),
-                      ),
-
-                    // Connect Code Box
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 18),
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: theme.cardColor,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: isDark ? Colors.white12 : Colors.grey.shade200),
-                        boxShadow: [
-                          BoxShadow(color: Colors.grey.withOpacity(0.06), blurRadius: 10, offset: const Offset(0, 3)),
-                        ],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Icon(Icons.qr_code_rounded, size: 20, color: const Color(0xFF00796B)),
-                              const SizedBox(width: 8),
-                              Text('Connect Code', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: isDark ? Colors.white : Colors.black87)),
-                              const Spacer(),
-                              Text(
-                                'Share with Caregiver',
-                                style: TextStyle(fontSize: 11, color: isDark ? Colors.white60 : Colors.grey.shade500, fontWeight: FontWeight.w500),
-                              ),
-                            ],
+                            boxShadow: isDark
+                                ? null
+                                : [
+                                    BoxShadow(
+                                      color: const Color(0xFF00796B).withValues(alpha: 0.04),
+                                      blurRadius: 14,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ],
                           ),
-                          const SizedBox(height: 12),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                            decoration: BoxDecoration(
-                              color: isDark ? Colors.white10 : Colors.grey.shade50,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: isDark ? Colors.white12 : Colors.grey.shade200),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  shareCode,
-                                  style: const TextStyle(
-                                    fontFamily: 'monospace',
-                                    color: Color(0xFF00796B),
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                    letterSpacing: 2,
-                                  ),
-                                ),
-                                InkWell(
-                                  onTap: () {
-                                    Clipboard.setData(ClipboardData(text: shareCode));
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(content: Text('Code copied to clipboard! 📋')),
-                                    );
-                                  },
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(6),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF00796B).withOpacity(0.1),
+                                      color: const Color(0xFF00796B).withValues(alpha: 0.1),
                                       borderRadius: BorderRadius.circular(8),
                                     ),
-                                    child: Row(
-                                      children: const [
-                                        Icon(Icons.copy_rounded, size: 14, color: Color(0xFF00796B)),
-                                        SizedBox(width: 4),
-                                        Text('Copy', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF00796B))),
-                                      ],
+                                    child: const Icon(Icons.qr_code_2_rounded, size: 19, color: Color(0xFF00796B)),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Text(
+                                    'Caregiver Connect Code',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 15,
+                                      color: isDark ? Colors.white : const Color(0xFF1B3B36),
                                     ),
                                   ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                'Share this code with your family member or caregiver so they can monitor your progress from their app.',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: isDark ? Colors.white60 : const Color(0xFF4A6B63),
+                                  height: 1.35,
                                 ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    // Aesthetic Personal Details Card
-                    Container(
-                      padding: const EdgeInsets.all(18),
-                      decoration: BoxDecoration(
-                        color: theme.cardColor,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: isDark ? Colors.white12 : Colors.grey.shade200),
-                        boxShadow: [
-                          BoxShadow(color: Colors.grey.withOpacity(0.06), blurRadius: 10, offset: const Offset(0, 3)),
-                        ],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Personal Details',
-                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87),
-                          ),
-                          const SizedBox(height: 16),
-                          _buildDetailRow(
-                            icon: Icons.email_outlined,
-                            iconColor: Colors.indigo,
-                            label: 'Email',
-                            value: user?.email ?? 'Not set',
-                          ),
-                          const Divider(height: 24),
-                          _buildDetailRow(
-                            icon: Icons.cake_outlined,
-                            iconColor: Colors.pink,
-                            label: 'Age',
-                            value: age.isNotEmpty && age != 'Not set' ? '$age years' : 'Not set',
-                          ),
-                          const Divider(height: 24),
-                          _buildDetailRow(
-                            icon: Icons.people_outline,
-                            iconColor: Colors.blue,
-                            label: 'Gender',
-                            value: gender,
-                          ),
-                          const Divider(height: 24),
-                          _buildDetailRow(
-                            icon: Icons.language_rounded,
-                            iconColor: Colors.teal,
-                            label: 'Language',
-                            value: language,
-                          ),
-                          const Divider(height: 24),
-                          _buildDetailRow(
-                            icon: Icons.shield_outlined,
-                            iconColor: autoCaregiverName != null ? Colors.green : Colors.amber.shade800,
-                            label: 'Caretaker',
-                            value: effectiveCaretaker,
-                            valueColor: autoCaregiverName != null ? Colors.green.shade700 : (isDark ? Colors.white : Colors.black87),
-                            trailing: autoCaregiverName != null
-                                ? Container(
-                                    margin: const EdgeInsets.only(left: 6),
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: Colors.green.shade100,
-                                      borderRadius: BorderRadius.circular(6),
+                              ),
+                              const SizedBox(height: 12),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                decoration: BoxDecoration(
+                                  color: isDark ? const Color(0xFF141C1A) : const Color(0xFFF4F8F6),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: const Color(0xFF00796B).withValues(alpha: 0.22),
+                                    width: 1.2,
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      shareCode,
+                                      style: const TextStyle(
+                                        fontFamily: 'monospace',
+                                        color: Color(0xFF00796B),
+                                        fontSize: 19,
+                                        fontWeight: FontWeight.bold,
+                                        letterSpacing: 3,
+                                      ),
                                     ),
-                                    child: const Text('Linked 🟢', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.green)),
-                                  )
-                                : null,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-
-                    // Clear Progress Button
-                    OutlinedButton.icon(
-                      onPressed: () async {
-                        final appProvider = context.read<AppProvider>();
-                        final messenger = ScaffoldMessenger.of(context);
-                        final confirm = await showDialog<bool>(
-                          context: context,
-                          builder: (context) => AlertDialog(
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                            title: const Text('Clear Progress Data?'),
-                            content: const Text('This will delete all your local game history from this device.'),
-                            actions: [
-                              TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-                              TextButton(
-                                onPressed: () => Navigator.pop(context, true),
-                                child: const Text('Clear', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
+                                    InkWell(
+                                      borderRadius: BorderRadius.circular(10),
+                                      onTap: () {
+                                        Clipboard.setData(ClipboardData(text: shareCode));
+                                        HapticFeedback.lightImpact();
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(
+                                            content: const Row(
+                                              children: [
+                                                Icon(Icons.check_circle_rounded, color: Colors.white, size: 18),
+                                                SizedBox(width: 8),
+                                                Text('Connect code copied to clipboard! 📋'),
+                                              ],
+                                            ),
+                                            backgroundColor: const Color(0xFF00796B),
+                                            behavior: SnackBarBehavior.floating,
+                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                          ),
+                                        );
+                                      },
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF00796B).withValues(alpha: 0.12),
+                                          borderRadius: BorderRadius.circular(10),
+                                          border: Border.all(
+                                            color: const Color(0xFF00796B).withValues(alpha: 0.25),
+                                            width: 1,
+                                          ),
+                                        ),
+                                        child: const Row(
+                                          children: [
+                                            Icon(Icons.copy_rounded, size: 14, color: Color(0xFF00796B)),
+                                            SizedBox(width: 5),
+                                            Text(
+                                              'Copy Code',
+                                              style: TextStyle(
+                                                fontSize: 12.5,
+                                                fontWeight: FontWeight.bold,
+                                                color: Color(0xFF00796B),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ],
                           ),
-                        );
-                        if (confirm == true) {
-                          await appProvider.clearProgress();
-                          messenger.showSnackBar(const SnackBar(content: Text('Local progress cleared.')));
-                        }
-                      },
-                      icon: const Icon(Icons.delete_outline, color: Colors.red, size: 20),
-                      label: const Text('Clear Local Progress', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(double.infinity, 48),
-                        side: BorderSide(color: Colors.red.shade200),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      ),
+                        ),
+
+                        // Aesthetic Personal Details Card
+                        Container(
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(
+                            color: isDark ? const Color(0xFF1B2422) : Colors.white,
+                            borderRadius: BorderRadius.circular(22),
+                            border: Border.all(
+                              color: isDark ? const Color(0xFF2B3A36) : const Color(0xFFE2ECE8),
+                              width: 1.2,
+                            ),
+                            boxShadow: isDark
+                                ? null
+                                : [
+                                    BoxShadow(
+                                      color: const Color(0xFF00796B).withValues(alpha: 0.04),
+                                      blurRadius: 14,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ],
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(6),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF00796B).withValues(alpha: 0.1),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: const Icon(Icons.badge_outlined, size: 19, color: Color(0xFF00796B)),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Text(
+                                    'Personal Details',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                      color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 16),
+                              _buildDetailRow(
+                                icon: Icons.email_outlined,
+                                iconColor: const Color(0xFF4F46E5),
+                                label: 'Email',
+                                value: user?.email ?? 'Not set',
+                              ),
+                              const Divider(height: 22),
+                              _buildDetailRow(
+                                icon: Icons.cake_outlined,
+                                iconColor: const Color(0xFFE11D48),
+                                label: 'Age',
+                                value: age.isNotEmpty && age != 'Not set' ? '$age years' : 'Not set',
+                              ),
+                              const Divider(height: 22),
+                              _buildDetailRow(
+                                icon: Icons.people_outline_rounded,
+                                iconColor: const Color(0xFF0284C7),
+                                label: 'Gender',
+                                value: gender,
+                              ),
+                              const Divider(height: 22),
+                              _buildDetailRow(
+                                icon: Icons.translate_rounded,
+                                iconColor: const Color(0xFF059669),
+                                label: 'Language',
+                                value: language,
+                              ),
+                              const Divider(height: 22),
+                              _buildDetailRow(
+                                icon: Icons.shield_outlined,
+                                iconColor: autoCaregiverName != null ? const Color(0xFF16A34A) : const Color(0xFFD97706),
+                                label: 'Caretaker',
+                                value: effectiveCaretaker,
+                                valueColor: autoCaregiverName != null
+                                    ? const Color(0xFF16A34A)
+                                    : (isDark ? Colors.white : const Color(0xFF1B3B36)),
+                                trailing: autoCaregiverName != null
+                                    ? Container(
+                                        margin: const EdgeInsets.only(left: 6),
+                                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                        decoration: BoxDecoration(
+                                          color: isDark ? const Color(0xFF1E4631) : const Color(0xFFDCFCE7),
+                                          borderRadius: BorderRadius.circular(6),
+                                        ),
+                                        child: const Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(
+                                              'Linked',
+                                              style: TextStyle(
+                                                fontSize: 10.5,
+                                                fontWeight: FontWeight.bold,
+                                                color: Color(0xFF16A34A),
+                                              ),
+                                            ),
+                                            SizedBox(width: 3),
+                                            Icon(Icons.check_circle_rounded, size: 11, color: Color(0xFF16A34A)),
+                                          ],
+                                        ),
+                                      )
+                                    : null,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+
+                        // Clear Progress Data Button
+                        OutlinedButton.icon(
+                          onPressed: () async {
+                            final appProvider = context.read<AppProvider>();
+                            final messenger = ScaffoldMessenger.of(context);
+                            final confirm = await showDialog<bool>(
+                              context: context,
+                              builder: (context) => AlertDialog(
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                                title: const Row(
+                                  children: [
+                                    Icon(Icons.warning_amber_rounded, color: Color(0xFFDC2626), size: 24),
+                                    SizedBox(width: 8),
+                                    Text('Clear Progress?'),
+                                  ],
+                                ),
+                                content: const Text(
+                                  'This will delete your local game score history stored on this device. Your account and caregiver connection will remain safe.',
+                                  style: TextStyle(fontSize: 14, height: 1.35),
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(context, false),
+                                    child: const Text('Cancel', style: TextStyle(fontWeight: FontWeight.w600)),
+                                  ),
+                                  ElevatedButton(
+                                    onPressed: () => Navigator.pop(context, true),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: const Color(0xFFDC2626),
+                                      foregroundColor: Colors.white,
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                    ),
+                                    child: const Text('Clear', style: TextStyle(fontWeight: FontWeight.bold)),
+                                  ),
+                                ],
+                              ),
+                            );
+                            if (confirm == true) {
+                              await appProvider.clearProgress();
+                              messenger.showSnackBar(
+                                SnackBar(
+                                  content: const Text('Local progress data cleared successfully.'),
+                                  backgroundColor: const Color(0xFF00796B),
+                                  behavior: SnackBarBehavior.floating,
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                ),
+                              );
+                            }
+                          },
+                          icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFDC2626), size: 19),
+                          label: const Text(
+                            'Clear Local Progress',
+                            style: TextStyle(
+                              color: Color(0xFFDC2626),
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                            ),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(double.infinity, 48),
+                            backgroundColor: isDark ? const Color(0xFF1F1414) : const Color(0xFFFEF2F2),
+                            side: BorderSide(
+                              color: isDark ? const Color(0xFF5A2525) : const Color(0xFFFECACA),
+                              width: 1.2,
+                            ),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                      ],
                     ),
-                    const SizedBox(height: 24),
-                  ],
+                  ),
                 ),
               ),
             );
@@ -709,20 +676,32 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
         Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: iconColor.withOpacity(0.1),
+            color: iconColor.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(10),
           ),
           child: Icon(icon, color: iconColor, size: 20),
         ),
         const SizedBox(width: 14),
-        Text(label, style: TextStyle(fontSize: 14, color: isDark ? Colors.white70 : Colors.grey.shade600, fontWeight: FontWeight.w500)),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 14,
+            color: isDark ? Colors.white70 : const Color(0xFF4A6B63),
+            fontWeight: FontWeight.w500,
+          ),
+        ),
         const Spacer(),
         Text(
           value,
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: valueColor ?? (isDark ? Colors.white : Colors.black87)),
+          style: TextStyle(
+            fontSize: 14.5,
+            fontWeight: FontWeight.bold,
+            color: valueColor ?? (isDark ? Colors.white : const Color(0xFF1B3B36)),
+          ),
         ),
-        if (trailing != null) trailing,
+        ?trailing,
       ],
     );
   }
 }
+
