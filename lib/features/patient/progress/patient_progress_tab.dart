@@ -10,39 +10,94 @@ class PatientProgressTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
     return Consumer<AppProvider>(
       builder: (context, provider, child) {
         final history = provider.gameHistory;
-        
+
+        // Empty state when no games have been played yet
         if (history.isEmpty) {
           return RefreshIndicator(
+            color: const Color(0xFF00796B),
             onRefresh: () async {
               context.read<AppProvider>().loadProgress();
             },
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(24.0),
-              children: [
-                Text('Analytics', style: Theme.of(context).textTheme.displayLarge),
-                const SizedBox(height: 48),
-                Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
+            child: SafeArea(
+              top: false,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 580),
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
                     children: [
-                      Icon(Icons.insert_chart_outlined, size: 80, color: Colors.grey.shade300),
-                      const SizedBox(height: 16),
-                      Text('No Progress Yet', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.grey.shade700)),
-                      const SizedBox(height: 8),
-                      Text('Play some games to see your analytics!', style: TextStyle(fontSize: 16, color: Colors.grey.shade500)),
+                      _buildHeader(context, isDark),
+                      const SizedBox(height: 48),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 36),
+                        decoration: BoxDecoration(
+                          color: isDark ? const Color(0xFF1A2422) : Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFE2E8F0),
+                            width: 1.2,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
+                              blurRadius: 12,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(18),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF00796B).withValues(alpha: isDark ? 0.2 : 0.1),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.bar_chart_rounded,
+                                size: 54,
+                                color: Color(0xFF00796B),
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+                            Text(
+                              'No Analytics Yet',
+                              style: TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.bold,
+                                color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Play your first cognitive game to start tracking your daily streaks, level progression, and accuracy!',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: isDark ? Colors.white60 : const Color(0xFF64748B),
+                                height: 1.45,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
-              ],
+              ),
             ),
           );
         }
 
-        // --- Aggregation Logic ---
+        // --- Aggregation Logic (strictly preserved) ---
         int totalGames = history.length;
         double overallAccuracy = history.map((s) => s.accuracyPercentage).reduce((a, b) => a + b) / totalGames;
         double overallCogScore = 0;
@@ -74,71 +129,144 @@ class PatientProgressTab extends StatelessWidget {
         final streakCount = calculateTrainingStreak(history);
 
         return RefreshIndicator(
+          color: const Color(0xFF00796B),
           onRefresh: () async {
             context.read<AppProvider>().loadProgress();
           },
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(24.0),
-            children: [
-              Text('Analytics', style: Theme.of(context).textTheme.displayLarge),
-              const SizedBox(height: 18),
+          child: SafeArea(
+            top: false,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 580),
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
+                  children: [
+                    // Header
+                    _buildHeader(context, isDark),
+                    const SizedBox(height: 18),
 
-              // 1. Streak Card (Clickable to view active days)
-              _buildStreakCard(context, streakCount, history),
-              const SizedBox(height: 20),
-              
-              // 2. Overall Summary Cards
-              _buildOverallSummary(context, totalGames, overallAccuracy, overallCogScore),
-              const SizedBox(height: 32),
-              
-              // 3. Daily Level & Game Tracking
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text('Daily Level Tracking', style: Theme.of(context).textTheme.titleLarge),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).primaryColor.withOpacity(0.08),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      'Daily Reset Active',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Theme.of(context).primaryColor),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Track which levels you conquered each day.',
-                style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
-              ),
-              const SizedBox(height: 16),
-              ...dailyMap.entries.take(7).map((entry) => _buildDailyTrackingCard(context, entry.key, entry.value)),
-              
-              const SizedBox(height: 24),
+                    // 1. Softer, Calmer Streak Card (Clickable to view active days)
+                    _buildStreakCard(context, streakCount, history, isDark),
+                    const SizedBox(height: 18),
 
-              // 4. Game-wise Analytics
-              Text('Game Performance', style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 16),
-              ...gameMap.entries.map((entry) => _buildGameAnalyticsCard(context, entry.key, entry.value)),
-              const SizedBox(height: 24),
-            ],
+                    // 2. High-Readability Overall Summary Cards
+                    _buildOverallSummary(context, totalGames, overallAccuracy, overallCogScore, isDark),
+                    const SizedBox(height: 28),
+
+                    // 3. Daily Level & Game Tracking
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Daily Level Tracking',
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.bold,
+                              color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                              letterSpacing: -0.2,
+                            ),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF00796B).withValues(alpha: isDark ? 0.2 : 0.09),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: const Color(0xFF00796B).withValues(alpha: 0.22),
+                              width: 1,
+                            ),
+                          ),
+                          child: const Text(
+                            'Daily Reset Active',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF00796B),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Track which levels you conquered each day.',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: isDark ? Colors.white60 : const Color(0xFF64748B),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    ...dailyMap.entries.take(7).map((entry) => _buildDailyTrackingCard(context, entry.key, entry.value, isDark)),
+
+                    const SizedBox(height: 24),
+
+                    // 4. Game-wise Analytics
+                    Text(
+                      'Game Performance',
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                        color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Overall statistics and accuracy by exercise.',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: isDark ? Colors.white60 : const Color(0xFF64748B),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    ...gameMap.entries.map((entry) => _buildGameAnalyticsCard(context, entry.key, entry.value, isDark)),
+                    const SizedBox(height: 24),
+                  ],
+                ),
+              ),
+            ),
           ),
         );
       },
     );
   }
 
-  Widget _buildDailyTrackingCard(BuildContext context, String dateKey, List<GameSession> daySessions) {
+  Widget _buildHeader(BuildContext context, bool isDark) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Analytics',
+          style: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+            color: isDark ? Colors.white : const Color(0xFF1B3B36),
+            letterSpacing: -0.3,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          'Track your cognitive journey & daily milestones',
+          style: TextStyle(
+            fontSize: 13.5,
+            color: isDark ? Colors.white60 : const Color(0xFF4A6B63),
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDailyTrackingCard(BuildContext context, String dateKey, List<GameSession> daySessions, bool isDark) {
     final firstDate = daySessions.first.timestamp;
     final now = DateTime.now();
     final isToday = firstDate.year == now.year && firstDate.month == now.month && firstDate.day == now.day;
     final isYesterday = firstDate.year == now.year && firstDate.month == now.month && firstDate.day == (now.day - 1);
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
 
     String displayDate;
     if (isToday) {
@@ -155,27 +283,37 @@ class PatientProgressTab extends StatelessWidget {
       gameInDay.putIfAbsent(s.gameId, () => []).add(s);
     }
 
+    final cardColor = isDark ? const Color(0xFF1A2422) : Colors.white;
+    final borderColor = isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFE2E8F0);
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: isDark
-            ? null
-            : [
-                BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 8, offset: const Offset(0, 2)),
-              ],
-        border: Border.all(color: isDark ? Colors.white12 : Colors.grey.shade200),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
-      child: Theme(
-        data: theme.copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          initiallyExpanded: isToday,
+      child: Material(
+        color: cardColor,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: borderColor, width: 1.2),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Theme(
+          data: theme.copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            initiallyExpanded: isToday,
           tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           leading: Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: const Color(0xFF00796B).withOpacity(0.1),
+              color: const Color(0xFF00796B).withValues(alpha: isDark ? 0.2 : 0.1),
               borderRadius: BorderRadius.circular(10),
             ),
             child: const Icon(Icons.calendar_today_rounded, size: 18, color: Color(0xFF00796B)),
@@ -185,35 +323,35 @@ class PatientProgressTab extends StatelessWidget {
             style: TextStyle(
               fontWeight: FontWeight.bold,
               fontSize: 14.5,
-              color: isToday ? const Color(0xFF00796B) : (isDark ? Colors.white : Colors.black87),
+              color: isToday ? const Color(0xFF00796B) : (isDark ? Colors.white : const Color(0xFF1B3B36)),
             ),
           ),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF00796B).withOpacity(0.12),
+                  color: const Color(0xFF00796B).withValues(alpha: isDark ? 0.2 : 0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
                   '${daySessions.length} ${daySessions.length == 1 ? "Play" : "Plays"}',
                   style: const TextStyle(
-                    fontSize: 11,
+                    fontSize: 11.5,
                     fontWeight: FontWeight.bold,
                     color: Color(0xFF00796B),
                   ),
                 ),
               ),
               const SizedBox(width: 6),
-              const Icon(Icons.expand_more_rounded, size: 22, color: Colors.grey),
+              Icon(Icons.expand_more_rounded, size: 22, color: isDark ? Colors.white60 : const Color(0xFF94A3B8)),
             ],
           ),
           children: [
-            const Divider(height: 1),
+            Divider(height: 1, color: isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFE2E8F0)),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
               child: Column(
                 children: gameInDay.entries.map((entry) {
                   final gId = entry.key;
@@ -222,12 +360,25 @@ class PatientProgressTab extends StatelessWidget {
                   final bestAcc = gSessions.map((s) => s.accuracyPercentage).reduce((a, b) => a > b ? a : b);
 
                   String gName = 'Game';
-                  IconData gIcon = Icons.gamepad;
-                  Color gColor = Colors.orange;
-                  if (gId.contains('memory_match')) { gName = 'Memory Match'; gIcon = Icons.psychology; gColor = Colors.purple; }
-                  else if (gId.contains('pattern')) { gName = 'Pattern Path'; gIcon = Icons.extension; gColor = Colors.orange; }
-                  else if (gId.contains('focus')) { gName = 'Focus Finder'; gIcon = Icons.center_focus_strong; gColor = Colors.red; }
-                  else if (gId.contains('recall')) { gName = 'Memory Recall'; gIcon = Icons.psychology_alt; gColor = Colors.teal; }
+                  IconData gIcon = Icons.sports_esports_rounded;
+                  Color gColor = const Color(0xFFD97706);
+                  if (gId.contains('memory_match')) {
+                    gName = 'Memory Match';
+                    gIcon = Icons.psychology_rounded;
+                    gColor = const Color(0xFF9333EA);
+                  } else if (gId.contains('pattern')) {
+                    gName = 'Pattern Path';
+                    gIcon = Icons.route_rounded;
+                    gColor = const Color(0xFF16A34A);
+                  } else if (gId.contains('focus')) {
+                    gName = 'Focus Finder';
+                    gIcon = Icons.center_focus_strong_rounded;
+                    gColor = const Color(0xFFD97706);
+                  } else if (gId.contains('recall')) {
+                    gName = 'Memory Recall';
+                    gIcon = Icons.psychology_alt_rounded;
+                    gColor = const Color(0xFF00796B);
+                  }
 
                   return Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),
@@ -236,7 +387,7 @@ class PatientProgressTab extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: gColor.withOpacity(0.1),
+                            color: gColor.withValues(alpha: isDark ? 0.2 : 0.12),
                             shape: BoxShape.circle,
                           ),
                           child: Icon(gIcon, size: 18, color: gColor),
@@ -246,29 +397,39 @@ class PatientProgressTab extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(gName, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: isDark ? Colors.white : Colors.black87)),
+                              Text(
+                                gName,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14.5,
+                                  color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                                ),
+                              ),
                               const SizedBox(height: 2),
                               Text(
                                 'Best Accuracy: $bestAcc% • Plays: ${gSessions.length}',
-                                style: TextStyle(fontSize: 12, color: isDark ? Colors.white60 : Colors.grey.shade600),
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: isDark ? Colors.white60 : const Color(0xFF64748B),
+                                ),
                               ),
                             ],
                           ),
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                           decoration: BoxDecoration(
-                            color: gColor.withOpacity(0.1),
+                            color: gColor.withValues(alpha: isDark ? 0.18 : 0.09),
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: gColor.withOpacity(0.3)),
+                            border: Border.all(color: gColor.withValues(alpha: 0.3)),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.military_tech, size: 15, color: gColor),
+                              Icon(Icons.star_rounded, size: 15, color: gColor),
                               const SizedBox(width: 3),
                               Text(
-                                'Max Lvl $maxLevel',
+                                'Lvl $maxLevel',
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.bold,
@@ -287,69 +448,156 @@ class PatientProgressTab extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
-  Widget _buildOverallSummary(BuildContext context, int total, double avgAcc, double avgCog) {
+  Widget _buildOverallSummary(BuildContext context, int total, double avgAcc, double avgCog, bool isDark) {
     return Row(
       children: [
         Expanded(
-          child: _buildSummaryBox(context, 'Total Games', total.toString(), Icons.videogame_asset, Colors.blue),
+          child: _buildSummaryBox(
+            context,
+            'Total Games',
+            total.toString(),
+            Icons.sports_esports_rounded,
+            const Color(0xFF0284C7),
+            isDark,
+          ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 10),
         Expanded(
-          child: _buildSummaryBox(context, 'Avg Accuracy', '${avgAcc.toStringAsFixed(0)}%', Icons.check_circle, Colors.green),
+          child: _buildSummaryBox(
+            context,
+            'Avg Accuracy',
+            '${avgAcc.toStringAsFixed(0)}%',
+            Icons.check_circle_rounded,
+            const Color(0xFF16A34A),
+            isDark,
+          ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 10),
         Expanded(
-          child: _buildSummaryBox(context, 'Cognitive Score', avgCog.toStringAsFixed(1), Icons.psychology, Colors.purple),
+          child: _buildSummaryBox(
+            context,
+            'Cognitive Score',
+            avgCog.toStringAsFixed(1),
+            Icons.psychology_rounded,
+            const Color(0xFF7C3AED),
+            isDark,
+          ),
         ),
       ],
     );
   }
 
-  Widget _buildSummaryBox(BuildContext context, String title, String value, IconData icon, Color color) {
+  Widget _buildSummaryBox(
+    BuildContext context,
+    String title,
+    String value,
+    IconData icon,
+    Color color,
+    bool isDark,
+  ) {
+    final cardColor = isDark ? const Color(0xFF1A2422) : Colors.white;
+    final borderColor = isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFE2E8F0);
+
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withOpacity(0.3)),
+        color: cardColor,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: borderColor, width: 1.2),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
       child: Column(
         children: [
-          Icon(icon, color: color, size: 28),
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: isDark ? 0.2 : 0.12),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, color: color, size: 20),
+          ),
           const SizedBox(height: 8),
-          Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: color)),
-          const SizedBox(height: 4),
-          Text(title, textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Colors.black87, fontWeight: FontWeight.w600)),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: isDark ? Colors.white : const Color(0xFF1B3B36),
+              letterSpacing: -0.3,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              color: isDark ? Colors.white70 : const Color(0xFF4A6B63),
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildGameAnalyticsCard(BuildContext context, String gameId, List<GameSession> sessions) {
+  Widget _buildGameAnalyticsCard(BuildContext context, String gameId, List<GameSession> sessions, bool isDark) {
     double avgAcc = sessions.map((s) => s.accuracyPercentage).reduce((a, b) => a + b) / sessions.length;
     double avgTime = sessions.map((s) => s.completionTimeSeconds).reduce((a, b) => a + b) / sessions.length;
     int maxLevel = sessions.map((s) => s.difficultyLevel).reduce((a, b) => a > b ? a : b);
-    
+
     String gameName = 'Game';
-    IconData gameIcon = Icons.gamepad;
-    Color color = Colors.orange;
-    
-    if (gameId.contains('memory_match')) { gameName = 'Memory Match'; gameIcon = Icons.psychology; color = Colors.purple; }
-    else if (gameId.contains('pattern')) { gameName = 'Pattern Path'; gameIcon = Icons.extension; color = Colors.orange; }
-    else if (gameId.contains('focus')) { gameName = 'Focus Finder'; gameIcon = Icons.center_focus_strong; color = Colors.red; }
-    else if (gameId.contains('recall')) { gameName = 'Memory Recall'; gameIcon = Icons.psychology_alt; color = Colors.teal; }
+    IconData gameIcon = Icons.sports_esports_rounded;
+    Color color = const Color(0xFFD97706);
+
+    if (gameId.contains('memory_match')) {
+      gameName = 'Memory Match';
+      gameIcon = Icons.psychology_rounded;
+      color = const Color(0xFF9333EA);
+    } else if (gameId.contains('pattern')) {
+      gameName = 'Pattern Path';
+      gameIcon = Icons.route_rounded;
+      color = const Color(0xFF16A34A);
+    } else if (gameId.contains('focus')) {
+      gameName = 'Focus Finder';
+      gameIcon = Icons.center_focus_strong_rounded;
+      color = const Color(0xFFD97706);
+    } else if (gameId.contains('recall')) {
+      gameName = 'Memory Recall';
+      gameIcon = Icons.psychology_alt_rounded;
+      color = const Color(0xFF00796B);
+    }
+
+    final cardColor = isDark ? const Color(0xFF1A2422) : Colors.white;
+    final borderColor = isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFE2E8F0);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        color: cardColor,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: borderColor, width: 1.2),
         boxShadow: [
-          BoxShadow(color: Colors.grey.withOpacity(0.1), blurRadius: 10, offset: const Offset(0, 4)),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
         ],
       ),
       child: Column(
@@ -357,146 +605,223 @@ class PatientProgressTab extends StatelessWidget {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(12)),
-                child: Icon(gameIcon, color: color),
+                padding: const EdgeInsets.all(9),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: isDark ? 0.2 : 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(gameIcon, color: color, size: 22),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: Text(gameName, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                child: Text(
+                  gameName,
+                  style: TextStyle(
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.bold,
+                    color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                  ),
+                ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.12),
+                  color: color.withValues(alpha: isDark ? 0.18 : 0.09),
                   borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: color.withValues(alpha: 0.3)),
                 ),
-                child: Text(
-                  'Best: Lvl $maxLevel',
-                  style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 12),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.military_tech_rounded, size: 16, color: color),
+                    const SizedBox(width: 3),
+                    Text(
+                      'Best: Lvl $maxLevel',
+                      style: TextStyle(
+                        color: color,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12.5,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 18),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _buildMetric('Avg Accuracy', '${avgAcc.toStringAsFixed(0)}%'),
-              Container(width: 1, height: 30, color: Colors.grey.shade300),
-              _buildMetric('Avg Time', '${avgTime.toStringAsFixed(1)}s'),
-              Container(width: 1, height: 30, color: Colors.grey.shade300),
-              _buildMetric('Total Plays', '${sessions.length}'),
+              _buildMetric('Avg Accuracy', '${avgAcc.toStringAsFixed(0)}%', isDark),
+              Container(width: 1, height: 28, color: isDark ? Colors.white12 : const Color(0xFFE2E8F0)),
+              _buildMetric('Avg Time', '${avgTime.toStringAsFixed(1)}s', isDark),
+              Container(width: 1, height: 28, color: isDark ? Colors.white12 : const Color(0xFFE2E8F0)),
+              _buildMetric('Total Plays', '${sessions.length}', isDark),
             ],
           ),
           const SizedBox(height: 16),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: avgAcc / 100.0,
-              backgroundColor: Colors.grey.shade200,
-              valueColor: AlwaysStoppedAnimation<Color>(color),
-              minHeight: 6,
-            ),
-          )
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Accuracy Level',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: isDark ? Colors.white60 : const Color(0xFF64748B),
+                    ),
+                  ),
+                  Text(
+                    '${avgAcc.toStringAsFixed(0)}%',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.bold,
+                      color: color,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: LinearProgressIndicator(
+                  value: (avgAcc / 100.0).clamp(0.0, 1.0),
+                  backgroundColor: isDark ? Colors.white12 : const Color(0xFFF1F5F9),
+                  valueColor: AlwaysStoppedAnimation<Color>(color),
+                  minHeight: 7,
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildMetric(String label, String value) {
+  Widget _buildMetric(String label, String value, bool isDark) {
     return Column(
       children: [
-        Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87)),
-        const SizedBox(height: 4),
-        Text(label, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: isDark ? Colors.white : const Color(0xFF1B3B36),
+          ),
+        ),
+        const SizedBox(height: 3),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+            color: isDark ? Colors.white60 : const Color(0xFF64748B),
+          ),
+        ),
       ],
     );
   }
 
-  Widget _buildStreakCard(BuildContext context, int streak, List<GameSession> history) {
+  Widget _buildStreakCard(BuildContext context, int streak, List<GameSession> history, bool isDark) {
+    final streakBg = isDark ? const Color(0xFF261C14) : const Color(0xFFFFF7ED);
+    final streakBorder = isDark ? const Color(0xFF5A3816) : const Color(0xFFFED7AA);
+    final iconBg = isDark ? const Color(0xFF3B2412) : const Color(0xFFFFEDD5);
+    final titleColor = isDark ? const Color(0xFFFDBA74) : const Color(0xFF9A3412);
+    final subtitleColor = isDark ? const Color(0xFFFED7AA) : const Color(0xFFC2410C);
+    final pillBg = isDark ? const Color(0xFF3B2412) : Colors.white;
+    final pillBorder = isDark ? const Color(0xFF5A3816) : const Color(0xFFFED7AA);
+    final flameColor = const Color(0xFFEA580C);
+
     return InkWell(
       onTap: () => showActiveDaysDialog(context, streak, history),
       borderRadius: BorderRadius.circular(18),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFFFF6F00), Color(0xFFFF8F00), Color(0xFFFFB300)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
+          color: streakBg,
           borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: streakBorder, width: 1.2),
           boxShadow: [
             BoxShadow(
-              color: Colors.orange.withOpacity(0.3),
-              blurRadius: 14,
-              offset: const Offset(0, 5),
+              color: Colors.orange.withValues(alpha: isDark ? 0.1 : 0.05),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
             ),
           ],
         ),
         child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.all(9),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.25),
+                color: iconBg,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.local_fire_department_rounded, color: Colors.white, size: 28),
+              child: Icon(Icons.local_fire_department_rounded, color: flameColor, size: 26),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Text(
-                        '$streak Day${streak == 1 ? "" : "s"} Streak!',
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                      Flexible(
+                        child: Text(
+                          '$streak Day${streak == 1 ? "" : "s"} Streak!',
+                          style: TextStyle(
+                            fontSize: 16.5,
+                            fontWeight: FontWeight.bold,
+                            color: titleColor,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      const SizedBox(width: 6),
-                      const Text('🔥', style: TextStyle(fontSize: 18)),
+                      const SizedBox(width: 4),
+                      const Text('🔥', style: TextStyle(fontSize: 16)),
                     ],
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    streak > 0 
-                        ? 'Tap to view active days & calendar' 
+                    streak > 0
+                        ? 'Tap to view active days & calendar'
                         : 'Tap to see active days • Play today to start!',
                     style: TextStyle(
                       fontSize: 12,
-                      color: Colors.white.withOpacity(0.92),
+                      color: subtitleColor,
                       fontWeight: FontWeight.w500,
                     ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
             ),
+            const SizedBox(width: 8),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: pillBg,
                 borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: pillBorder, width: 1),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     '$streak 🔥',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                      color: Color(0xFFFF6F00),
+                      fontSize: 13.5,
+                      color: flameColor,
                     ),
                   ),
                   const SizedBox(width: 2),
-                  const Icon(Icons.chevron_right_rounded, size: 16, color: Color(0xFFFF6F00)),
+                  Icon(Icons.chevron_right_rounded, size: 16, color: flameColor),
                 ],
               ),
             ),
