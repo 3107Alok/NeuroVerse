@@ -270,9 +270,9 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
               Expanded(child: _buildNavItem(icon: Icons.home_outlined, activeIcon: Icons.home, label: 'Home', index: 0)),
-              Expanded(child: _buildNavItem(icon: Icons.assignment_outlined, activeIcon: Icons.assignment, label: 'Games', index: 1)),
+              Expanded(child: _buildNavItem(icon: Icons.sports_esports_outlined, activeIcon: Icons.sports_esports, label: 'Games', index: 1)),
               const SizedBox(width: 48), // Empty space for FAB
-              Expanded(child: _buildNavItem(icon: Icons.insert_chart_outlined, activeIcon: Icons.insert_chart, label: 'Progress', index: 2)),
+              Expanded(child: _buildNavItem(icon: Icons.bar_chart_rounded, activeIcon: Icons.bar_chart_rounded, label: 'Progress', index: 2)),
               Expanded(child: _buildNavItem(icon: Icons.person_outline, activeIcon: Icons.person, label: 'Profile', index: 3)),
             ],
           ),

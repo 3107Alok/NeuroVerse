@@ -15,6 +15,7 @@ enum NerItem {
   riverBoat,
   lotus,
   morningSun,
+  traditionalBasket,
 }
 
 /// Metadata and styling properties for each NER theme item
@@ -45,6 +46,8 @@ extension NerItemDetails on NerItem {
         return 'Lotus';
       case NerItem.morningSun:
         return 'Dawn Sun';
+      case NerItem.traditionalBasket:
+        return 'Basket';
     }
   }
 
@@ -74,6 +77,8 @@ extension NerItemDetails on NerItem {
         return const Color(0xFFD81B60); // Lotus rose pink
       case NerItem.morningSun:
         return const Color(0xFFF57F17); // Dawn gold
+      case NerItem.traditionalBasket:
+        return const Color(0xFFB03A2E); // Terracotta tribal red
     }
   }
 
@@ -104,6 +109,8 @@ extension NerItemDetails on NerItem {
           return const Color(0xFF2A101A);
         case NerItem.morningSun:
           return const Color(0xFF2A240A);
+        case NerItem.traditionalBasket:
+          return const Color(0xFF1E1E2E);
       }
     } else {
       switch (this) {
@@ -131,6 +138,8 @@ extension NerItemDetails on NerItem {
           return const Color(0xFFFCE4EC);
         case NerItem.morningSun:
           return const Color(0xFFFFFDE7);
+        case NerItem.traditionalBasket:
+          return const Color(0xFFF0F3FA);
       }
     }
   }
@@ -247,6 +256,9 @@ class _NerItemPainter extends CustomPainter {
         break;
       case NerItem.morningSun:
         _drawMorningSun(canvas, w, h, fillPaint, strokePaint, accentPaint);
+        break;
+      case NerItem.traditionalBasket:
+        _drawTraditionalBasket(canvas, w, h, fillPaint, strokePaint, accentPaint);
         break;
     }
   }
@@ -738,10 +750,263 @@ class _NerItemPainter extends CustomPainter {
     canvas.drawPath(hillRight, hillPaint2);
   }
 
+  // 13. Traditional North-Eastern Woven Cane Basket (for Memory Recall)
+  void _drawTraditionalBasket(Canvas canvas, double w, double h, Paint fill, Paint stroke, Paint accent) {
+    final basketBase = Path()
+      ..moveTo(w * 0.28, h * 0.88)
+      ..lineTo(w * 0.72, h * 0.88)
+      ..cubicTo(w * 0.82, h * 0.60, w * 0.84, h * 0.35, w * 0.78, h * 0.22)
+      ..lineTo(w * 0.22, h * 0.22)
+      ..cubicTo(w * 0.16, h * 0.35, w * 0.18, h * 0.60, w * 0.28, h * 0.88)
+      ..close();
+    
+    // Woven cane base
+    final canePaint = Paint()
+      ..color = const Color(0xFFD4AC0D)
+      ..style = PaintingStyle.fill;
+    canvas.drawPath(basketBase, canePaint);
+
+    // Subtle cane horizontal weave lines
+    final weavePaint = Paint()
+      ..color = const Color(0xFFB7950B).withValues(alpha: 0.5)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    for (double y = 0.28; y <= 0.84; y += 0.08) {
+      canvas.drawLine(Offset(w * 0.22, h * y), Offset(w * 0.78, h * y), weavePaint);
+    }
+
+    // Ethnic woven band across the middle (red & black geometric motifs)
+    final bandRect = Rect.fromLTRB(w * 0.20, h * 0.40, w * 0.80, h * 0.68);
+    final bandPaint = Paint()
+      ..color = const Color(0xFF922B21)
+      ..style = PaintingStyle.fill;
+    canvas.drawRRect(RRect.fromRectAndRadius(bandRect, const Radius.circular(2)), bandPaint);
+
+    // Diamond / chevron ethnic patterns in band
+    final ethnicPatternPaint = Paint()
+      ..color = const Color(0xFFF9E79F)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0;
+    final blackYarn = Paint()
+      ..color = const Color(0xFF1B2631)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0;
+
+    for (int i = 0; i < 4; i++) {
+      final double cx = w * (0.28 + i * 0.14);
+      final diamond = Path()
+        ..moveTo(cx, h * 0.43)
+        ..lineTo(cx + w * 0.06, h * 0.54)
+        ..lineTo(cx, h * 0.65)
+        ..lineTo(cx - w * 0.06, h * 0.54)
+        ..close();
+      canvas.drawPath(diamond, ethnicPatternPaint);
+      canvas.drawCircle(Offset(cx, h * 0.54), w * 0.02, blackYarn);
+    }
+
+    // Top woven rim
+    final rimRect = Rect.fromCenter(center: Offset(w * 0.50, h * 0.22), width: w * 0.60, height: h * 0.09);
+    final rimPaint = Paint()
+      ..color = const Color(0xFF6E2C00)
+      ..style = PaintingStyle.fill;
+    canvas.drawOval(rimRect, rimPaint);
+
+    // Decorative side woven strap / cloth overhang
+    final strap = Path()
+      ..moveTo(w * 0.72, h * 0.22)
+      ..lineTo(w * 0.80, h * 0.24)
+      ..lineTo(w * 0.84, h * 0.65)
+      ..lineTo(w * 0.76, h * 0.62)
+      ..close();
+    final strapPaint = Paint()
+      ..color = const Color(0xFFB03A2E)
+      ..style = PaintingStyle.fill;
+    canvas.drawPath(strap, strapPaint);
+  }
+
   @override
   bool shouldRepaint(covariant _NerItemPainter oldDelegate) {
     return oldDelegate.item != item || oldDelegate.primaryColor != primaryColor;
   }
+}
+
+/// Cultural motivational script badge (e.g. "Small Steps Brighter Days ❤️")
+class NerScriptBadge extends StatelessWidget {
+  final String text;
+  final bool hasHeart;
+
+  const NerScriptBadge({
+    super.key,
+    required this.text,
+    this.hasHeart = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: const Color(0xFFE8F5E9).withValues(alpha: 0.85),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFC8E6C9), width: 1),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            text,
+            style: const TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              fontStyle: FontStyle.italic,
+              color: Color(0xFF2E7D32),
+              height: 1.25,
+            ),
+            textAlign: TextAlign.right,
+          ),
+          if (hasHeart) ...[
+            const SizedBox(width: 4),
+            const Text('❤️', style: TextStyle(fontSize: 10)),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// A serene landscape banner showing misty blue-green mountains, river, and stilt cottage
+class NerLandscapeBanner extends StatelessWidget {
+  final double height;
+  final String? overlayText;
+
+  const NerLandscapeBanner({
+    super.key,
+    this.height = 70,
+    this.overlayText,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        height: height,
+        decoration: BoxDecoration(
+          color: const Color(0xFFEDF7F4),
+          border: Border.all(color: const Color(0xFFB2DFDB).withValues(alpha: 0.6)),
+        ),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: CustomPaint(
+                painter: _NerLandscapePainter(),
+              ),
+            ),
+            if (overlayText != null)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.eco_rounded, size: 20, color: Color(0xFF2E7D32)),
+                      const SizedBox(width: 8),
+                      Text(
+                        overlayText!,
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.bold,
+                          fontStyle: FontStyle.italic,
+                          color: Color(0xFF1B3B36),
+                          letterSpacing: 0.2,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Text('❤️', style: TextStyle(fontSize: 11)),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NerLandscapePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    // Distant soft blue-grey mountains
+    final distantMountains = Path()
+      ..moveTo(0, h * 0.70)
+      ..lineTo(w * 0.22, h * 0.22)
+      ..lineTo(w * 0.50, h * 0.65)
+      ..lineTo(w * 0.75, h * 0.18)
+      ..lineTo(w, h * 0.50)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    final distantPaint = Paint()
+      ..color = const Color(0xFFB2DFDB).withValues(alpha: 0.50)
+      ..style = PaintingStyle.fill;
+    canvas.drawPath(distantMountains, distantPaint);
+
+    // Midground rolling green hills
+    final midHills = Path()
+      ..moveTo(0, h * 0.80)
+      ..quadraticBezierTo(w * 0.28, h * 0.45, w * 0.58, h * 0.72)
+      ..quadraticBezierTo(w * 0.82, h * 0.48, w, h * 0.68)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    final midPaint = Paint()
+      ..color = const Color(0xFF80CBC4).withValues(alpha: 0.70)
+      ..style = PaintingStyle.fill;
+    canvas.drawPath(midHills, midPaint);
+
+    // Foreground river
+    final river = Path()
+      ..moveTo(0, h * 0.90)
+      ..quadraticBezierTo(w * 0.38, h * 0.78, w * 0.72, h * 0.90)
+      ..lineTo(w, h * 0.85)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    final riverPaint = Paint()
+      ..color = const Color(0xFFE0F2F1)
+      ..style = PaintingStyle.fill;
+    canvas.drawPath(river, riverPaint);
+
+    // Traditional stilt cottage on right bank
+    final double hx = w * 0.90;
+    final double hy = h * 0.62;
+    final hutRoof = Path()
+      ..moveTo(hx - 15, hy)
+      ..lineTo(hx, hy - 12)
+      ..lineTo(hx + 15, hy)
+      ..close();
+    final roofPaint = Paint()
+      ..color = const Color(0xFF8D6E63)
+      ..style = PaintingStyle.fill;
+    canvas.drawPath(hutRoof, roofPaint);
+
+    final hutWall = Rect.fromLTRB(hx - 11, hy, hx + 11, hy + 10);
+    canvas.drawRect(hutWall, Paint()..color = const Color(0xFFD7CCC8));
+
+    // Stilt legs
+    final stiltPaint = Paint()
+      ..color = const Color(0xFF5D4037)
+      ..strokeWidth = 1.5;
+    canvas.drawLine(Offset(hx - 8, hy + 10), Offset(hx - 8, hy + 18), stiltPaint);
+    canvas.drawLine(Offset(hx + 8, hy + 10), Offset(hx + 8, hy + 18), stiltPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 /// A tactile traditional card-back widget featuring an embossed golden Jaapi/floral mandala
@@ -769,3 +1034,517 @@ class NerCardBack extends StatelessWidget {
     );
   }
 }
+
+/// The 4 cognitive exercise types for clear, elderly-friendly game visual representation
+enum GameHubVisual {
+  memoryMatch,
+  patternPath,
+  focusFinder,
+  memoryRecall,
+}
+
+/// A dedicated, high-clarity vector illustration widget for each of the 4 cognitive games,
+/// pairing intuitive game mechanics visuals with authentic North-Eastern cultural touches.
+class GameHubIllustration extends StatelessWidget {
+  final GameHubVisual visual;
+  final double size;
+
+  const GameHubIllustration({
+    super.key,
+    required this.visual,
+    this.size = 52,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(
+        size: Size(size, size),
+        painter: _GameHubPainter(visual: visual),
+      ),
+    );
+  }
+}
+
+class _GameHubPainter extends CustomPainter {
+  final GameHubVisual visual;
+  const _GameHubPainter({required this.visual});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    switch (visual) {
+      case GameHubVisual.memoryMatch:
+        _drawMemoryMatch(canvas, size);
+        break;
+      case GameHubVisual.patternPath:
+        _drawPatternPath(canvas, size);
+        break;
+      case GameHubVisual.focusFinder:
+        _drawFocusFinder(canvas, size);
+        break;
+      case GameHubVisual.memoryRecall:
+        _drawMemoryRecall(canvas, size);
+        break;
+    }
+  }
+
+  // 1. Memory Match: Clear matching-pairs / cards visual with Kopou Orchid motif & golden sparkle
+  void _drawMemoryMatch(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    // Back card (tilted ~-10 degrees, peeking behind from the left)
+    canvas.save();
+    canvas.translate(w * 0.32, h * 0.46);
+    canvas.rotate(-0.18);
+    final backCardRect = Rect.fromCenter(center: Offset.zero, width: w * 0.48, height: h * 0.64);
+    final backCardRRect = RRect.fromRectAndRadius(backCardRect, Radius.circular(w * 0.08));
+
+    // Back card shadow
+    canvas.drawRRect(
+      backCardRRect.shift(Offset(w * 0.02, h * 0.02)),
+      Paint()..color = const Color(0x20000000),
+    );
+    // Back card fill (Rich coral/rose)
+    canvas.drawRRect(
+      backCardRRect,
+      Paint()..color = const Color(0xFFF06292),
+    );
+    // Back card border
+    canvas.drawRRect(
+      backCardRRect,
+      Paint()
+        ..color = const Color(0xFFC2185B)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = w * 0.035,
+    );
+    // Back card decorative diamond/mandala
+    final backDeco = Path()
+      ..moveTo(0, -h * 0.16)
+      ..lineTo(w * 0.12, 0)
+      ..lineTo(0, h * 0.16)
+      ..lineTo(-w * 0.12, 0)
+      ..close();
+    canvas.drawPath(
+      backDeco,
+      Paint()..color = const Color(0xFFFFD54F),
+    );
+    canvas.drawCircle(Offset.zero, w * 0.04, Paint()..color = Colors.white);
+    canvas.restore();
+
+    // Front card (upright, prominent on the right)
+    canvas.save();
+    canvas.translate(w * 0.58, h * 0.54);
+    canvas.rotate(0.06);
+    final frontCardRect = Rect.fromCenter(center: Offset.zero, width: w * 0.50, height: h * 0.66);
+    final frontCardRRect = RRect.fromRectAndRadius(frontCardRect, Radius.circular(w * 0.08));
+
+    // Front card shadow
+    canvas.drawRRect(
+      frontCardRRect.shift(Offset(w * 0.025, h * 0.03)),
+      Paint()..color = const Color(0x30000000),
+    );
+    // Front card body (bright white)
+    canvas.drawRRect(
+      frontCardRRect,
+      Paint()..color = Colors.white,
+    );
+    // Front card border (vibrant magenta rose)
+    canvas.drawRRect(
+      frontCardRRect,
+      Paint()
+        ..color = const Color(0xFFD81B60)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = w * 0.04,
+    );
+
+    // Front card motif: Authentic North-East Kopou Orchid
+    // Stem
+    final stemPath = Path()
+      ..moveTo(0, h * 0.22)
+      ..quadraticBezierTo(-w * 0.05, h * 0.05, 0, -h * 0.05);
+    canvas.drawPath(
+      stemPath,
+      Paint()
+        ..color = const Color(0xFF2E7D32)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = w * 0.04
+        ..strokeCap = StrokeCap.round,
+    );
+    // Leaf
+    final leaf = Path()
+      ..moveTo(-w * 0.02, h * 0.10)
+      ..quadraticBezierTo(-w * 0.15, h * 0.06, -w * 0.12, h * 0.18)
+      ..close();
+    canvas.drawPath(leaf, Paint()..color = const Color(0xFF43A047));
+
+    // 3 Blossom Petals (Orchid cluster)
+    final petalPaint = Paint()..color = const Color(0xFFE91E63);
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(0, -h * 0.12), width: w * 0.18, height: h * 0.12),
+      petalPaint,
+    );
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(-w * 0.08, -h * 0.05), width: w * 0.15, height: h * 0.12),
+      petalPaint,
+    );
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(w * 0.08, -h * 0.05), width: w * 0.15, height: h * 0.12),
+      petalPaint,
+    );
+    // Orchid golden center
+    canvas.drawCircle(Offset(0, -h * 0.07), w * 0.04, Paint()..color = const Color(0xFFFFD54F));
+    canvas.restore();
+
+    // Golden "Match" Sparkle at top right
+    _drawSparkle(canvas, Offset(w * 0.85, h * 0.18), w * 0.10, const Color(0xFFFFB300));
+  }
+
+  // 2. Pattern Path: Clear path / stepping-stones visual with bamboo trail motif
+  void _drawPatternPath(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    // Winding stone path / river trail
+    final trailPath = Path()
+      ..moveTo(w * 0.20, h * 0.82)
+      ..cubicTo(w * 0.35, h * 0.82, w * 0.25, h * 0.50, w * 0.45, h * 0.48)
+      ..cubicTo(w * 0.65, h * 0.46, w * 0.60, h * 0.20, w * 0.80, h * 0.20);
+
+    // Soft river-trail background ribbon
+    canvas.drawPath(
+      trailPath,
+      Paint()
+        ..color = const Color(0xFFC8E6C9)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = w * 0.18
+        ..strokeCap = StrokeCap.round,
+    );
+
+    // Meghalaya Living Root Bridge intertwined roots flanking the trail
+    final rootUpper = Path()
+      ..moveTo(w * 0.12, h * 0.74)
+      ..cubicTo(w * 0.28, h * 0.74, w * 0.18, h * 0.44, w * 0.38, h * 0.42)
+      ..cubicTo(w * 0.58, h * 0.40, w * 0.54, h * 0.14, w * 0.74, h * 0.14);
+    canvas.drawPath(
+      rootUpper,
+      Paint()
+        ..color = const Color(0xFF5D4037)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = w * 0.05
+        ..strokeCap = StrokeCap.round,
+    );
+
+    final rootLower = Path()
+      ..moveTo(w * 0.28, h * 0.90)
+      ..cubicTo(w * 0.42, h * 0.90, w * 0.32, h * 0.56, w * 0.52, h * 0.54)
+      ..cubicTo(w * 0.72, h * 0.52, w * 0.66, h * 0.26, w * 0.88, h * 0.26);
+    canvas.drawPath(
+      rootLower,
+      Paint()
+        ..color = const Color(0xFF4E342E)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = w * 0.045
+        ..strokeCap = StrokeCap.round,
+    );
+
+    // Root bridge vertical tendril ties connecting the boundary roots
+    final tiePaint = Paint()
+      ..color = const Color(0xFF3E2723).withValues(alpha: 0.6)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * 0.02
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(w * 0.18, h * 0.79), Offset(w * 0.26, h * 0.87), tiePaint);
+    canvas.drawLine(Offset(w * 0.36, h * 0.54), Offset(w * 0.44, h * 0.62), tiePaint);
+    canvas.drawLine(Offset(w * 0.56, h * 0.36), Offset(w * 0.64, h * 0.44), tiePaint);
+
+    // Stepping trail guide line
+    final stepPaint = Paint()
+      ..color = const Color(0xFF2E7D32)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * 0.04
+      ..strokeCap = StrokeCap.round;
+    canvas.drawPath(trailPath, stepPaint);
+
+    // 4 Tactile circular Stepping Stones:
+    final stones = [
+      Offset(w * 0.20, h * 0.80),
+      Offset(w * 0.38, h * 0.58),
+      Offset(w * 0.58, h * 0.40),
+      Offset(w * 0.80, h * 0.22),
+    ];
+
+    for (int i = 0; i < stones.length; i++) {
+      final pos = stones[i];
+      final r = w * 0.12;
+
+      // Stone shadow
+      canvas.drawCircle(pos.translate(0, h * 0.025), r, Paint()..color = const Color(0x33000000));
+
+      // Stone body (Lush emerald green stone / Golden target stone)
+      final isTarget = (i == stones.length - 1);
+      canvas.drawCircle(
+        pos,
+        r,
+        Paint()..color = isTarget ? const Color(0xFFFFB300) : const Color(0xFF43A047),
+      );
+
+      // Stone border
+      canvas.drawCircle(
+        pos,
+        r,
+        Paint()
+          ..color = isTarget ? const Color(0xFFFF6F00) : const Color(0xFF1B5E20)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = w * 0.03,
+      );
+
+      // Stone highlight
+      canvas.drawCircle(
+        pos.translate(-r * 0.28, -r * 0.28),
+        r * 0.32,
+        Paint()..color = Colors.white.withValues(alpha: 0.45),
+      );
+
+      // Step indicator (Dots for steps 1-3, Star for final target step)
+      if (isTarget) {
+        _drawStar(canvas, pos, r * 0.55, Colors.white);
+      } else {
+        canvas.drawCircle(pos, r * 0.30, Paint()..color = Colors.white);
+        canvas.drawCircle(pos, r * 0.16, Paint()..color = const Color(0xFF1B5E20));
+      }
+    }
+
+    // Subtle Living Root Bridge / Bamboo stalk accent at bottom right
+    final bamboo = Path()
+      ..moveTo(w * 0.88, h * 0.95)
+      ..quadraticBezierTo(w * 0.92, h * 0.65, w * 0.86, h * 0.50);
+    canvas.drawPath(
+      bamboo,
+      Paint()
+        ..color = const Color(0xFF2E7D32)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = w * 0.05
+        ..strokeCap = StrokeCap.round,
+    );
+    final bLeaf = Path()
+      ..moveTo(w * 0.87, h * 0.68)
+      ..quadraticBezierTo(w * 0.72, h * 0.65, w * 0.70, h * 0.74)
+      ..close();
+    canvas.drawPath(bLeaf, Paint()..color = const Color(0xFF66BB6A));
+  }
+
+  // 3. Focus Finder: Clear magnifying glass & target crosshairs focusing on Kaziranga Rhino
+  void _drawFocusFinder(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    // Background context: 2 faint, subtle unfocused shapes in the periphery
+    final faintPaint = Paint()..color = const Color(0xFFB0BEC5).withValues(alpha: 0.45);
+    canvas.drawCircle(Offset(w * 0.16, h * 0.26), w * 0.07, faintPaint);
+    canvas.drawCircle(Offset(w * 0.82, h * 0.74), w * 0.07, faintPaint);
+
+    // Large Magnifying Glass center & radius
+    final lensCenter = Offset(w * 0.42, h * 0.42);
+    final lensRadius = w * 0.30;
+
+    // Handle (Tilted diagonally down to bottom-right)
+    final handleStart = lensCenter + Offset(lensRadius * 0.70, lensRadius * 0.70);
+    final handleEnd = Offset(w * 0.88, h * 0.88);
+    canvas.drawLine(
+      handleStart,
+      handleEnd,
+      Paint()
+        ..color = const Color(0xFF5D4037)
+        ..strokeWidth = w * 0.12
+        ..strokeCap = StrokeCap.round,
+    );
+    // Handle golden ferrule collar
+    canvas.drawLine(
+      handleStart,
+      handleStart + Offset(w * 0.08, h * 0.08),
+      Paint()
+        ..color = const Color(0xFFFFB300)
+        ..strokeWidth = w * 0.13
+        ..strokeCap = StrokeCap.round,
+    );
+
+    // Glass shadow
+    canvas.drawCircle(
+      lensCenter.translate(w * 0.02, h * 0.03),
+      lensRadius,
+      Paint()..color = const Color(0x33000000),
+    );
+
+    // Glass lens background (Bright luminous amber-ivory)
+    canvas.drawCircle(
+      lensCenter,
+      lensRadius,
+      Paint()..color = const Color(0xFFFFFDE7),
+    );
+
+    // Crosshair / focus target rings
+    final crosshairPaint = Paint()
+      ..color = const Color(0xFFFF9800)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * 0.025;
+    canvas.drawCircle(lensCenter, lensRadius * 0.70, crosshairPaint);
+    // Target tick marks
+    canvas.drawLine(lensCenter - Offset(lensRadius * 0.85, 0), lensCenter - Offset(lensRadius * 0.50, 0), crosshairPaint);
+    canvas.drawLine(lensCenter + Offset(lensRadius * 0.50, 0), lensCenter + Offset(lensRadius * 0.85, 0), crosshairPaint);
+    canvas.drawLine(lensCenter - Offset(0, lensRadius * 0.85), lensCenter - Offset(0, lensRadius * 0.50), crosshairPaint);
+    canvas.drawLine(lensCenter + Offset(0, lensRadius * 0.50), lensCenter + Offset(0, lensRadius * 0.85), crosshairPaint);
+
+    // Focused Target Symbol inside: Kaziranga Rhino profile
+    final rhinoPath = Path()
+      ..moveTo(lensCenter.dx - w * 0.14, lensCenter.dy + h * 0.08)
+      ..lineTo(lensCenter.dx + w * 0.08, lensCenter.dy + h * 0.08)
+      ..lineTo(lensCenter.dx + w * 0.12, lensCenter.dy - h * 0.02)
+      ..lineTo(lensCenter.dx + w * 0.06, lensCenter.dy - h * 0.12)
+      ..lineTo(lensCenter.dx - w * 0.06, lensCenter.dy - h * 0.12)
+      ..lineTo(lensCenter.dx - w * 0.12, lensCenter.dy - h * 0.02)
+      ..close();
+    canvas.drawPath(rhinoPath, Paint()..color = const Color(0xFF37474F));
+
+    // Golden Horn
+    final horn = Path()
+      ..moveTo(lensCenter.dx + w * 0.07, lensCenter.dy - h * 0.04)
+      ..lineTo(lensCenter.dx + w * 0.16, lensCenter.dy - h * 0.14)
+      ..lineTo(lensCenter.dx + w * 0.05, lensCenter.dy - h * 0.09)
+      ..close();
+    canvas.drawPath(horn, Paint()..color = const Color(0xFFFFB300));
+
+    // Rhino Eye
+    canvas.drawCircle(lensCenter + Offset(-w * 0.02, -h * 0.04), w * 0.025, Paint()..color = Colors.white);
+    canvas.drawCircle(lensCenter + Offset(-w * 0.02, -h * 0.04), w * 0.012, Paint()..color = Colors.black);
+
+    // Outer Glass Rim (Bold warm amber-gold frame)
+    canvas.drawCircle(
+      lensCenter,
+      lensRadius,
+      Paint()
+        ..color = const Color(0xFFFF8F00)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = w * 0.055,
+    );
+
+    // Glass reflection glare (Curved arc in top-left)
+    final glarePath = Path()
+      ..addArc(
+        Rect.fromCircle(center: lensCenter, radius: lensRadius * 0.80),
+        -2.4,
+        1.1,
+      );
+    canvas.drawPath(
+      glarePath,
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.65)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = w * 0.04
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  // 4. Memory Recall: Mindful head profile recalling a luminous Jaapi memory spark
+  void _drawMemoryRecall(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    // Gentle thought/recall radiant waves (concentric arcs on top-right)
+    final wavePaint = Paint()
+      ..color = const Color(0xFF42A5F5)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * 0.03
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(Rect.fromCircle(center: Offset(w * 0.60, h * 0.35), radius: w * 0.22), -1.2, 1.4, false, wavePaint);
+    canvas.drawArc(Rect.fromCircle(center: Offset(w * 0.60, h * 0.35), radius: w * 0.32), -1.2, 1.4, false, wavePaint..color = const Color(0xFF90CAF9));
+
+    // Mind profile head silhouette:
+    final headPath = Path()
+      ..moveTo(w * 0.20, h * 0.88)
+      ..lineTo(w * 0.38, h * 0.88)
+      ..quadraticBezierTo(w * 0.40, h * 0.76, w * 0.46, h * 0.72) // neck
+      ..quadraticBezierTo(w * 0.54, h * 0.72, w * 0.52, h * 0.62) // chin
+      ..lineTo(w * 0.46, h * 0.56) // lips
+      ..lineTo(w * 0.50, h * 0.48) // nose tip
+      ..quadraticBezierTo(w * 0.42, h * 0.44, w * 0.44, h * 0.34) // forehead
+      ..cubicTo(w * 0.38, h * 0.16, w * 0.16, h * 0.16, w * 0.16, h * 0.42) // cranium
+      ..quadraticBezierTo(w * 0.12, h * 0.65, w * 0.20, h * 0.88) // back of head
+      ..close();
+
+    // Head shadow
+    canvas.drawPath(headPath.shift(Offset(w * 0.02, h * 0.02)), Paint()..color = const Color(0x22000000));
+    // Head body (Calm serene cobalt blue)
+    canvas.drawPath(headPath, Paint()..color = const Color(0xFF1E88E5));
+
+    // Mind spark / lightbulb memory spark inside the mind
+    final sparkCenter = Offset(w * 0.60, h * 0.34);
+
+    // Luminous memory spark circle
+    canvas.drawCircle(
+      sparkCenter,
+      w * 0.24,
+      Paint()..color = const Color(0xFFFFD54F).withValues(alpha: 0.30),
+    );
+    canvas.drawCircle(
+      sparkCenter,
+      w * 0.17,
+      Paint()..color = const Color(0xFFFFE082),
+    );
+
+    // Subtle NER cultural motif inside the spark: Golden Jaapi sunhat
+    final jaapiCone = Path()
+      ..moveTo(sparkCenter.dx, sparkCenter.dy - h * 0.12)
+      ..lineTo(sparkCenter.dx - w * 0.12, sparkCenter.dy + h * 0.06)
+      ..lineTo(sparkCenter.dx + w * 0.12, sparkCenter.dy + h * 0.06)
+      ..close();
+    canvas.drawPath(jaapiCone, Paint()..color = const Color(0xFFC2185B));
+
+    final jaapiInner = Path()
+      ..moveTo(sparkCenter.dx, sparkCenter.dy - h * 0.09)
+      ..lineTo(sparkCenter.dx - w * 0.09, sparkCenter.dy + h * 0.04)
+      ..lineTo(sparkCenter.dx + w * 0.09, sparkCenter.dy + h * 0.04)
+      ..close();
+    canvas.drawPath(jaapiInner, Paint()..color = const Color(0xFFFFD54F));
+
+    // Central red peak dot
+    canvas.drawCircle(sparkCenter.translate(0, -h * 0.03), w * 0.025, Paint()..color = const Color(0xFFD32F2F));
+
+    // Radiating golden recall sparks
+    _drawSparkle(canvas, sparkCenter.translate(w * 0.22, -h * 0.15), w * 0.06, const Color(0xFFFFB300));
+    _drawSparkle(canvas, sparkCenter.translate(-w * 0.18, -h * 0.16), w * 0.05, const Color(0xFFFFB300));
+  }
+
+  void _drawSparkle(Canvas canvas, Offset center, double radius, Color color) {
+    final path = Path()
+      ..moveTo(center.dx, center.dy - radius)
+      ..quadraticBezierTo(center.dx, center.dy, center.dx + radius, center.dy)
+      ..quadraticBezierTo(center.dx, center.dy, center.dx, center.dy + radius)
+      ..quadraticBezierTo(center.dx, center.dy, center.dx - radius, center.dy)
+      ..quadraticBezierTo(center.dx, center.dy, center.dx, center.dy - radius)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  void _drawStar(Canvas canvas, Offset center, double radius, Color color) {
+    final path = Path();
+    for (int i = 0; i < 5; i++) {
+      final double angle = -math.pi / 2 + i * 4 * math.pi / 5;
+      final double x = center.dx + radius * math.cos(angle);
+      final double y = center.dy + radius * math.sin(angle);
+      if (i == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
+    }
+    path.close();
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(covariant _GameHubPainter oldDelegate) => oldDelegate.visual != visual;
+}
+
