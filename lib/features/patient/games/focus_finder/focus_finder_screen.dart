@@ -11,6 +11,7 @@ import '../../../../data/local/hive_service.dart' as app_hive;
 import '../../../../core/services/adaptive_intelligence_service.dart';
 import '../../../../core/services/sync_service.dart';
 import '../common/game_results_screen.dart';
+import '../common/ner_illustrations.dart';
 import '../../../../providers/app_provider.dart';
 
 class FocusFinderScreen extends StatefulWidget {
@@ -25,8 +26,8 @@ class _FocusFinderScreenState extends State<FocusFinderScreen> {
   int _currentDifficulty = 1;
   late int _gridSize;
   
-  late IconData _majorityIcon;
-  late IconData _targetIcon;
+  late NerItem _majorityItem;
+  late NerItem _targetItem;
   late int _targetIndex;
   
   int _mistakes = 0;
@@ -37,24 +38,7 @@ class _FocusFinderScreenState extends State<FocusFinderScreen> {
   Set<int> _dimmedIndices = {};
   final Stopwatch _stopwatch = Stopwatch();
 
-  final List<IconData> _iconPool = [
-    Icons.eco_rounded,
-    Icons.park_rounded,
-    Icons.pets_rounded,
-    Icons.local_florist_rounded,
-    Icons.terrain_rounded,
-    Icons.wb_sunny_rounded,
-    Icons.water_drop_rounded,
-    Icons.spa_rounded,
-    Icons.local_cafe_rounded,
-    Icons.anchor_rounded,
-    Icons.wb_twilight_rounded,
-    Icons.nature_people_rounded,
-    Icons.agriculture_rounded,
-    Icons.forest_rounded,
-    Icons.yard_rounded,
-    Icons.flutter_dash_rounded,
-  ];
+  final List<NerItem> _nerPool = List.from(NerItem.values);
 
   @override
   void initState() {
@@ -77,10 +61,10 @@ class _FocusFinderScreenState extends State<FocusFinderScreen> {
 
     final random = Random();
     
-    // Select two random distinct icons
-    _iconPool.shuffle();
-    _majorityIcon = _iconPool[0];
-    _targetIcon = _iconPool[1];
+    // Select two random distinct NER items
+    _nerPool.shuffle();
+    _majorityItem = _nerPool[0];
+    _targetItem = _nerPool[1];
     
     _targetIndex = random.nextInt(_gridSize * _gridSize);
     _mistakes = 0;
@@ -336,6 +320,10 @@ class _FocusFinderScreenState extends State<FocusFinderScreen> {
                       final bool isWrong = index == _wrongTileIndex;
                       final bool isDimmed = _dimmedIndices.contains(index);
 
+                      final double illustrationSize = _gridSize == 3
+                          ? 62.0
+                          : (_gridSize == 4 ? 48.0 : (_gridSize == 5 ? 38.0 : 30.0));
+
                       return GestureDetector(
                         onTap: isDimmed ? null : () => _onTileTap(index),
                         child: Opacity(
@@ -345,13 +333,13 @@ class _FocusFinderScreenState extends State<FocusFinderScreen> {
                             decoration: BoxDecoration(
                               color: isWrong
                                   ? (isDark ? Colors.red.shade900.withValues(alpha: 0.4) : Colors.red.shade100)
-                                  : (isDark ? const Color(0xFF1E2829) : const Color(0xFFE0F2F1)),
-                              borderRadius: BorderRadius.circular(14),
+                                  : (isDark ? const Color(0xFF182726) : const Color(0xFFF2F9F7)),
+                              borderRadius: BorderRadius.circular(_gridSize >= 5 ? 12 : 16),
                               border: Border.all(
                                 color: isWrong
                                     ? Colors.red
                                     : (isDark ? Colors.white12 : const Color(0xFF00796B).withValues(alpha: 0.3)),
-                                width: isWrong ? 2.5 : 1.5,
+                                width: isWrong ? 2.5 : 2.0,
                               ),
                               boxShadow: isWrong
                                   ? [
@@ -369,32 +357,35 @@ class _FocusFinderScreenState extends State<FocusFinderScreen> {
                                       ),
                                     ],
                             ),
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              Icon(
-                                isTarget ? _targetIcon : _majorityIcon,
-                                size: _gridSize >= 5 ? 26 : 34,
-                                color: isWrong ? Colors.red : const Color(0xFF00695C),
-                              ),
-                              if (isWrong)
-                                Positioned(
-                                  top: 4,
-                                  right: 4,
-                                  child: Container(
-                                    padding: const EdgeInsets.all(2),
-                                    decoration: const BoxDecoration(
-                                      color: Colors.red,
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: const Icon(Icons.close, size: 10, color: Colors.white),
+                            child: Padding(
+                              padding: const EdgeInsets.all(4.0),
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  NerIllustration(
+                                    item: isTarget ? _targetItem : _majorityItem,
+                                    size: illustrationSize,
+                                    color: isWrong ? Colors.red : null,
                                   ),
-                                ),
-                            ],
+                                  if (isWrong)
+                                    Positioned(
+                                      top: 2,
+                                      right: 2,
+                                      child: Container(
+                                        padding: const EdgeInsets.all(2),
+                                        decoration: const BoxDecoration(
+                                          color: Colors.red,
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: const Icon(Icons.close, size: 10, color: Colors.white),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
-                      ),
-                    );
+                      );
                     },
                   ),
                 ),

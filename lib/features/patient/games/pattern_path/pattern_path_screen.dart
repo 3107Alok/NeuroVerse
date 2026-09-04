@@ -27,7 +27,7 @@ class _PatternPathScreenState extends State<PatternPathScreen> {
   late int _gridSize; // 2 for 2x2, 3 for 3x3, etc.
   late int _sequenceLength;
   
-  List<int> _sequence = [];
+  final List<int> _sequence = [];
   int _userStep = 0;
   
   int _activeTile = -1;
@@ -257,6 +257,7 @@ class _PatternPathScreenState extends State<PatternPathScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Pattern Path'),
@@ -307,11 +308,38 @@ class _PatternPathScreenState extends State<PatternPathScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16.0),
-              child: Text(
-                _isPlayingSequence ? "Watch the pattern..." : "Repeat the pattern!",
-                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-                textAlign: TextAlign.center,
+              padding: const EdgeInsets.symmetric(vertical: 12.0),
+              child: Column(
+                children: [
+                  Text(
+                    _isPlayingSequence ? "Watch the pattern..." : "Repeat the pattern!",
+                    style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF00796B).withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.touch_app_rounded, size: 16, color: Color(0xFF00796B)),
+                        const SizedBox(width: 6),
+                        Text(
+                          _isPlayingSequence ? "Memorize the sequence of glowing stones" : "Tap the stones in the exact order shown",
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: isDark ? Colors.white70 : Colors.black87,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
             Expanded(
@@ -322,14 +350,13 @@ class _PatternPathScreenState extends State<PatternPathScreen> {
                     physics: const NeverScrollableScrollPhysics(),
                     gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: _gridSize,
-                      crossAxisSpacing: 16,
-                      mainAxisSpacing: 16,
+                      crossAxisSpacing: 14,
+                      mainAxisSpacing: 14,
                     ),
                     itemCount: _gridSize * _gridSize,
                     itemBuilder: (context, index) {
                       final bool isActive = index == _activeTile;
                       final bool isHinted = index == _hintTile;
-                      final isDark = Theme.of(context).brightness == Brightness.dark;
 
                       return GestureDetector(
                         onTap: () => _onTileTap(index),
@@ -337,40 +364,46 @@ class _PatternPathScreenState extends State<PatternPathScreen> {
                           duration: const Duration(milliseconds: 150),
                           decoration: BoxDecoration(
                             color: isActive
-                                ? const Color(0xFF00796B)
+                                ? const Color(0xFF00897B)
                                 : isHinted
                                     ? Colors.amber.shade300
-                                    : (isDark ? const Color(0xFF1E2829) : const Color(0xFFE0F2F1)),
-                            borderRadius: BorderRadius.circular(18),
+                                    : (isDark ? const Color(0xFF162524) : const Color(0xFFE0F2F1)),
+                            borderRadius: BorderRadius.circular(20),
                             border: Border.all(
                               color: isHinted
                                   ? Colors.amber.shade800
                                   : (isActive
                                       ? const Color(0xFF004D40)
-                                      : const Color(0xFF00796B).withValues(alpha: 0.3)),
-                              width: isActive || isHinted ? 4 : 2,
+                                      : const Color(0xFF00796B).withValues(alpha: 0.35)),
+                              width: isActive || isHinted ? 4 : 2.5,
                             ),
                             boxShadow: [
                               if (isActive)
                                 BoxShadow(
-                                  color: const Color(0xFF00796B).withValues(alpha: 0.5),
-                                  blurRadius: 14,
-                                  spreadRadius: 2,
+                                  color: const Color(0xFF00897B).withValues(alpha: 0.6),
+                                  blurRadius: 16,
+                                  spreadRadius: 3,
                                 ),
                               if (isHinted)
                                 BoxShadow(
                                   color: Colors.amber.withValues(alpha: 0.6),
-                                  blurRadius: 14,
-                                  spreadRadius: 2,
+                                  blurRadius: 16,
+                                  spreadRadius: 3,
+                                ),
+                              if (!isActive && !isHinted)
+                                BoxShadow(
+                                  color: const Color(0xFF00796B).withValues(alpha: 0.08),
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 2),
                                 ),
                             ],
                           ),
                           child: Center(
                             child: isHinted
-                                ? const Icon(Icons.lightbulb_rounded, size: 32, color: Colors.amber)
+                                ? const Icon(Icons.lightbulb_rounded, size: 36, color: Colors.amber)
                                 : (isActive
-                                    ? const Icon(Icons.check_circle_rounded, size: 32, color: Colors.white)
-                                    : const Icon(Icons.spa_rounded, size: 24, color: Color(0xFF00796B))),
+                                    ? const Icon(Icons.check_circle_rounded, size: 36, color: Colors.white)
+                                    : const Icon(Icons.spa_rounded, size: 30, color: Color(0xFF00796B))),
                           ),
                         ),
                       );
