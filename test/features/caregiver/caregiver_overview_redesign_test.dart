@@ -6,7 +6,19 @@ import 'package:neuroverse_app/data/local/hive_service.dart';
 import 'package:neuroverse_app/features/patient/games/common/ner_illustrations.dart';
 import 'package:neuroverse_app/features/caregiver/overview/caregiver_main_screen.dart';
 
-class FakeHiveService extends HiveService {}
+class FakeHiveService extends HiveService {
+  final Map<String, dynamic> _profile = {};
+
+  @override
+  Future<void> saveUserProfile(Map<String, dynamic> profileData) async {
+    _profile.addAll(profileData);
+  }
+
+  @override
+  Map<String, dynamic>? getUserProfile() {
+    return _profile.isEmpty ? null : _profile;
+  }
+}
 
 void main() {
   Widget createTestWidget({
@@ -637,5 +649,269 @@ void main() {
       tester.view.resetPhysicalSize();
       tester.view.resetPadding();
     });
+
+    testWidgets('Caregiver Profile tab renders header, hero avatar, personal details, settings options, and logout button', (tester) async {
+      final appProvider = AppProvider()..setUserProfile('Jane Doe', '34', 'Female', 'English');
+
+      await tester.pumpWidget(createTestWidget(
+        child: const CaregiverMainScreen(initialTabIndex: 3),
+        appProvider: appProvider,
+      ));
+      await tester.pumpAndSettle();
+
+      // Header
+      expect(find.text('My Profile'), findsOneWidget);
+      expect(find.text('Account details & care connection'), findsOneWidget);
+      expect(find.text('Edit Profile'), findsOneWidget);
+
+      // Hero Avatar Card
+      expect(find.text('Jane Doe'), findsAtLeastNWidgets(1));
+      expect(find.text('JD'), findsOneWidget);
+      expect(find.text('Verified Caregiver Account'), findsOneWidget);
+
+      // Personal Details Card
+      expect(find.text('Personal Details'), findsOneWidget);
+      expect(find.text('34 years'), findsOneWidget);
+      expect(find.text('Female'), findsOneWidget);
+      expect(find.text('Role'), findsOneWidget);
+      expect(find.text('Primary Caregiver'), findsOneWidget);
+      expect(find.text('Active'), findsOneWidget);
+      expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
+
+      // Settings & Care Management Card
+      expect(find.text('Settings & Care Management'), findsOneWidget);
+      expect(find.text('Connect Patient'), findsOneWidget);
+      expect(find.text('Settings & Preferences'), findsOneWidget);
+
+      // Logout Button
+      expect(find.text('Log Out of Caregiver Account'), findsOneWidget);
+    });
+
+    testWidgets('Tapping Edit Profile opens redesigned sheet with caregiver fields and saving updates AppProvider', (tester) async {
+      final appProvider = AppProvider()..setUserProfile('Jane Doe', '34', 'Female', 'English');
+
+      await tester.pumpWidget(createTestWidget(
+        child: const CaregiverMainScreen(initialTabIndex: 3),
+        appProvider: appProvider,
+      ));
+      await tester.pumpAndSettle();
+
+      // Tap Edit Profile button
+      await tester.tap(find.text('Edit Profile'));
+      await tester.pumpAndSettle();
+
+      // Check modal sheet content
+      expect(find.text('Edit Caregiver Profile'), findsOneWidget);
+      expect(find.text('Update your personal information'), findsOneWidget);
+      expect(find.text('Full Name'), findsOneWidget);
+      expect(find.text('Age'), findsAtLeastNWidgets(1));
+      expect(find.text('Gender'), findsAtLeastNWidgets(1));
+      expect(find.text('Cancel'), findsOneWidget);
+      expect(find.text('Save Changes'), findsOneWidget);
+
+      // Verify initial values in controllers
+      expect(find.widgetWithText(TextFormField, 'Jane Doe'), findsOneWidget);
+      expect(find.widgetWithText(TextFormField, '34'), findsOneWidget);
+
+      // Edit name and age
+      await tester.enterText(find.widgetWithText(TextFormField, 'Jane Doe'), 'Jane Smith');
+      await tester.enterText(find.widgetWithText(TextFormField, '34'), '35');
+      await tester.pumpAndSettle();
+
+      // Tap Save Changes
+      await tester.tap(find.text('Save Changes'));
+      await tester.pumpAndSettle();
+
+      // Provider updated
+      expect(appProvider.userName, 'Jane Smith');
+      expect(appProvider.userAge, '35');
+
+      // Sheet dismissed, Profile tab shows updated values
+      expect(find.text('Jane Smith'), findsAtLeastNWidgets(1));
+      expect(find.text('35 years'), findsOneWidget);
+      expect(find.text('Caregiver profile updated! ✨'), findsOneWidget);
+    });
+
+    testWidgets('Caregiver Profile tab responsive test across 320x568, 360x640, 375x667, 412x915 viewports with zero RenderFlex overflow', (tester) async {
+      const viewports = [
+        Size(320, 568),
+        Size(360, 640),
+        Size(375, 667),
+        Size(412, 915),
+      ];
+
+      for (final size in viewports) {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1.0;
+        tester.view.padding = FakeViewPadding(bottom: 34);
+
+        final appProvider = AppProvider()..setUserProfile('Jane Doe', '34', 'Female', 'English');
+
+        await tester.pumpWidget(createTestWidget(
+          child: const CaregiverMainScreen(initialTabIndex: 3),
+          appProvider: appProvider,
+        ));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull, reason: 'Failed at viewport $size');
+        expect(find.text('My Profile'), findsOneWidget);
+        expect(find.text('Verified Caregiver Account'), findsOneWidget);
+      }
+
+      tester.view.resetPhysicalSize();
+      tester.view.resetPadding();
+    });
+
+    testWidgets('Edit Profile sheet action bar (Save Changes & Cancel) is pinned and always visible across all phone sizes', (tester) async {
+      const viewports = [
+        Size(320, 568),
+        Size(360, 640),
+        Size(375, 667),
+        Size(412, 915),
+      ];
+
+      for (final size in viewports) {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1.0;
+        tester.view.padding = FakeViewPadding(bottom: 34);
+
+        final appProvider = AppProvider()..setUserProfile('Jane Doe', '34', 'Female', 'English');
+
+        await tester.pumpWidget(createTestWidget(
+          child: const CaregiverMainScreen(initialTabIndex: 3),
+          appProvider: appProvider,
+        ));
+        await tester.pumpAndSettle();
+
+        // Tap Edit Profile
+        await tester.tap(find.text('Edit Profile'));
+        await tester.pumpAndSettle();
+
+        // Save Changes and Cancel buttons must be visible immediately on-screen without scrolling
+        expect(find.text('Save Changes'), findsOneWidget);
+        expect(find.text('Cancel'), findsOneWidget);
+        expect(tester.takeException(), isNull, reason: 'Failed at viewport $size');
+
+        // Close the sheet
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+      }
+
+      tester.view.resetPhysicalSize();
+      tester.view.resetPadding();
+    });
+
+    testWidgets('Edit Profile sheet handles keyboard viewInsets and bottom padding cleanly with no overflow', (tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.viewInsets = FakeViewPadding(bottom: 260); // Keyboard open
+      tester.view.padding = FakeViewPadding(bottom: 34);     // Home indicator
+
+      final appProvider = AppProvider()..setUserProfile('Jane Doe', '34', 'Female', 'English');
+
+      await tester.pumpWidget(createTestWidget(
+        child: const CaregiverMainScreen(initialTabIndex: 3),
+        appProvider: appProvider,
+      ));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Edit Profile'));
+      await tester.pumpAndSettle();
+
+      // Pinned bar remains accessible
+      expect(find.text('Save Changes'), findsOneWidget);
+      expect(find.text('Cancel'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      tester.view.resetPhysicalSize();
+      tester.view.resetViewInsets();
+      tester.view.resetPadding();
+    });
+
+    testWidgets('Caregiver Profile tab does not have a divider directly below Settings & Care Management heading', (tester) async {
+      final appProvider = AppProvider()..setUserProfile('Jane Doe', '34', 'Female', 'English');
+
+      await tester.pumpWidget(createTestWidget(
+        child: const CaregiverMainScreen(initialTabIndex: 3),
+        appProvider: appProvider,
+      ));
+      await tester.pumpAndSettle();
+
+      // Find Settings & Care Management card
+      final headingFinder = find.text('Settings & Care Management');
+      expect(headingFinder, findsOneWidget);
+
+      // Verify that Settings & Care Management card contains only 1 Divider (between the 2 ListTiles), not 2
+      final settingsCardFinder = find.ancestor(
+        of: headingFinder,
+        matching: find.byType(Container),
+      );
+      expect(settingsCardFinder, findsWidgets);
+
+      // In the whole profile tab, dividers exist between detail rows (3) and between the 2 settings tiles (1), total 4 dividers
+      expect(find.byType(Divider), findsNWidgets(4));
+    });
+
+    testWidgets('Edit Profile sheet renders Personal Information heading with fontSize 16 and FontWeight.bold', (tester) async {
+      final appProvider = AppProvider()..setUserProfile('Jane Doe', '34', 'Female', 'English');
+
+      await tester.pumpWidget(createTestWidget(
+        child: const CaregiverMainScreen(initialTabIndex: 3),
+        appProvider: appProvider,
+      ));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Edit Profile'));
+      await tester.pumpAndSettle();
+
+      // Check Personal Information heading is present
+      final personalInfoFinder = find.text('Personal Information');
+      expect(personalInfoFinder, findsOneWidget);
+
+      final textWidget = tester.widget<Text>(personalInfoFinder);
+      expect(textWidget.style?.fontSize, 16);
+      expect(textWidget.style?.fontWeight, FontWeight.bold);
+
+      // Verify the badge icon next to Personal Information
+      expect(find.byIcon(Icons.badge_outlined), findsWidgets);
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('Edit Profile sheet sits flush at the bottom of the viewport with zero empty gap below', (tester) async {
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1.0;
+
+      final appProvider = AppProvider()..setUserProfile('Jane Doe', '34', 'Female', 'English');
+
+      await tester.pumpWidget(createTestWidget(
+        child: const CaregiverMainScreen(initialTabIndex: 3),
+        appProvider: appProvider,
+      ));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Edit Profile'));
+      await tester.pumpAndSettle();
+
+      // Find the Save Changes button
+      final saveBtnFinder = find.text('Save Changes');
+      expect(saveBtnFinder, findsOneWidget);
+
+      // Verify the sheet extends all the way to the bottom edge of the screen (915.0)
+      // The Cancel button's bottom should be close to 915 (within the 14px bottom padding)
+      final cancelRect = tester.getRect(find.text('Cancel'));
+      expect(cancelRect.bottom, greaterThan(860.0));
+      expect(cancelRect.bottom, lessThanOrEqualTo(915.0));
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      tester.view.resetPhysicalSize();
+    });
   });
 }
+

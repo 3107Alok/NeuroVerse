@@ -3556,7 +3556,14 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
     return all;
   }
 
-  // 4. PROFILE TAB
+  String _getCaregiverInitials(String name) {
+    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return 'C';
+    if (parts.length == 1) return parts[0][0].toUpperCase();
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  }
+
+  // 4. PROFILE TAB (Caregiver Account Details & Settings)
   Widget _buildProfileTab() {
     User? user;
     try {
@@ -3566,251 +3573,538 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
     }
     final appProvider = context.watch<AppProvider>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final name = appProvider.userName ?? 'Caregiver';
-    final age = appProvider.userAge ?? 'Not set';
-    final gender = appProvider.userGender ?? 'Not set';
+    final bottomInset = MediaQuery.of(context).viewPadding.bottom;
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isSmall = screenWidth < 360;
 
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        // Top Bar
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'Profile',
-              style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87),
-            ),
-            TextButton.icon(
-              onPressed: _openCaregiverEditProfileSheet,
-              icon: const Icon(Icons.edit, size: 18, color: Color(0xFF00796B)),
-              label: const Text('Edit', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF00796B))),
-              style: TextButton.styleFrom(
-                backgroundColor: const Color(0xFF00796B).withOpacity(0.12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 20),
+    final name = appProvider.userName?.trim().isNotEmpty == true
+        ? appProvider.userName!.trim()
+        : 'Caregiver';
+    final age = appProvider.userAge?.trim().isNotEmpty == true
+        ? appProvider.userAge!.trim()
+        : 'Not set';
+    final rawGender = appProvider.userGender?.trim() ?? '';
+    final gender = rawGender.isNotEmpty
+        ? (rawGender[0].toUpperCase() + rawGender.substring(1).toLowerCase())
+        : 'Not set';
 
-        // Hero Avatar & Identification Card (Horizontal Rectangle Card)
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: isDark
-                  ? [const Color(0xFF1E2D2F), const Color(0xFF1E1E1E)]
-                  : [Colors.teal.shade50, Colors.white],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: isDark ? const Color(0xFF00796B).withOpacity(0.3) : Colors.teal.shade100),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.teal.withOpacity(0.08),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-            ],
+    const primaryColor = Color(0xFF00796B);
+    final titleColor = isDark ? Colors.white : const Color(0xFF1B3B36);
+    final subtitleColor = isDark ? Colors.white60 : const Color(0xFF4A6B63);
+    final cardBg = isDark ? const Color(0xFF1B2422) : Colors.white;
+    final cardBorder = isDark ? const Color(0xFF2B3A36) : const Color(0xFFE2ECE8);
+
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 540),
+        child: ListView(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            16,
+            20,
+            28.0 + bottomInset,
           ),
-          child: Row(
-            children: [
-              CircleAvatar(
-                radius: 36,
-                backgroundColor: const Color(0xFF00796B),
-                child: Text(
-                  name.isNotEmpty ? name[0].toUpperCase() : 'C',
-                  style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.white),
+          children: [
+            // 1. Top Header: Title, subtitle & Edit Profile button
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'My Profile',
+                        style: TextStyle(
+                          fontSize: isSmall ? 21 : 24,
+                          fontWeight: FontWeight.bold,
+                          color: titleColor,
+                          letterSpacing: -0.2,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Account details & care connection',
+                        style: TextStyle(
+                          fontSize: isSmall ? 12 : 13.5,
+                          color: subtitleColor,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
+                TextButton.icon(
+                  onPressed: _openCaregiverEditProfileSheet,
+                  icon: const Icon(
+                    Icons.mode_edit_outline_rounded,
+                    size: 16,
+                    color: Color(0xFF00796B),
+                  ),
+                  label: const Text(
+                    'Edit Profile',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13.5,
+                      color: Color(0xFF00796B),
+                    ),
+                  ),
+                  style: TextButton.styleFrom(
+                    backgroundColor: primaryColor.withValues(alpha: 0.08),
+                    side: BorderSide(
+                      color: primaryColor.withValues(alpha: 0.25),
+                      width: 1.2,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+
+            // 2. Hero Avatar & Identification Card
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: cardBg,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(
+                  color: cardBorder,
+                  width: 1.2,
+                ),
+                boxShadow: isDark
+                    ? null
+                    : [
+                        BoxShadow(
+                          color: primaryColor.withValues(alpha: 0.05),
+                          blurRadius: 16,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
               ),
-              const SizedBox(width: 16),
-              Expanded(
+              child: Row(
+                children: [
+                  Container(
+                    width: isSmall ? 54 : 62,
+                    height: isSmall ? 54 : 62,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF00796B), Color(0xFF004D40)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: primaryColor.withValues(alpha: 0.25),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      _getCaregiverInitials(name),
+                      style: TextStyle(
+                        fontSize: isSmall ? 20 : 24,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name,
+                          style: TextStyle(
+                            fontSize: isSmall ? 16.5 : 18.5,
+                            fontWeight: FontWeight.bold,
+                            color: titleColor,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          user?.email ?? 'No email associated',
+                          style: TextStyle(
+                            fontSize: isSmall ? 11.5 : 13,
+                            color: subtitleColor,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
+                          decoration: BoxDecoration(
+                            color: primaryColor.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: primaryColor.withValues(alpha: 0.18),
+                              width: 1,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.verified_user_rounded,
+                                size: 12.5,
+                                color: Color(0xFF00796B),
+                              ),
+                              const SizedBox(width: 5),
+                              Flexible(
+                                child: Text(
+                                  'Verified Caregiver Account',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFF00796B),
+                                    letterSpacing: 0.2,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // 3. Personal Details Card
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: cardBg,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(
+                  color: cardBorder,
+                  width: 1.2,
+                ),
+                boxShadow: isDark
+                    ? null
+                    : [
+                        BoxShadow(
+                          color: primaryColor.withValues(alpha: 0.04),
+                          blurRadius: 14,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: primaryColor.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Icon(
+                          Icons.badge_outlined,
+                          size: 19,
+                          color: Color(0xFF00796B),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Personal Details',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: titleColor,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  _buildCaregiverDetailRow(
+                    icon: Icons.email_outlined,
+                    iconColor: const Color(0xFF4F46E5),
+                    label: 'Email',
+                    value: user?.email ?? 'Not set',
+                  ),
+                  const Divider(height: 22),
+                  _buildCaregiverDetailRow(
+                    icon: Icons.cake_outlined,
+                    iconColor: const Color(0xFFE11D48),
+                    label: 'Age',
+                    value: age.isNotEmpty && age != 'Not set' ? '$age years' : 'Not set',
+                  ),
+                  const Divider(height: 22),
+                  _buildCaregiverDetailRow(
+                    icon: Icons.people_outline_rounded,
+                    iconColor: const Color(0xFF0284C7),
+                    label: 'Gender',
+                    value: gender,
+                  ),
+                  const Divider(height: 22),
+                  _buildCaregiverDetailRow(
+                    icon: Icons.shield_outlined,
+                    iconColor: const Color(0xFF00796B),
+                    label: 'Role',
+                    value: 'Primary Caregiver',
+                    trailing: Container(
+                      margin: const EdgeInsets.only(left: 6),
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: isDark ? const Color(0xFF1E4631) : const Color(0xFFDCFCE7),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Active',
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF16A34A),
+                            ),
+                          ),
+                          SizedBox(width: 3),
+                          Icon(Icons.check_circle_rounded, size: 11, color: Color(0xFF16A34A)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // 4. Settings & Care Management Card
+            Container(
+              decoration: BoxDecoration(
+                color: cardBg,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(
+                  color: cardBorder,
+                  width: 1.2,
+                ),
+                boxShadow: isDark
+                    ? null
+                    : [
+                        BoxShadow(
+                          color: primaryColor.withValues(alpha: 0.04),
+                          blurRadius: 14,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(22),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      name,
-                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      user?.email ?? 'No email',
-                      style: TextStyle(fontSize: 13, color: isDark ? Colors.white70 : Colors.grey.shade600),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF00796B).withOpacity(0.12),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 16, 18, 6),
                       child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: const [
-                          Icon(Icons.volunteer_activism_rounded, size: 14, color: Color(0xFF00796B)),
-                          SizedBox(width: 5),
-                          Text(
-                            'Primary Caregiver',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: primaryColor.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Icon(
+                              Icons.tune_rounded,
+                              size: 19,
                               color: Color(0xFF00796B),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Settings & Care Management',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: titleColor,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                         ],
                       ),
                     ),
+                    Material(
+                      color: Colors.transparent,
+                      child: ListTile(
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
+                        leading: Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: primaryColor.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(
+                            Icons.person_add_alt_1_rounded,
+                            color: Color(0xFF00796B),
+                            size: 20,
+                          ),
+                        ),
+                        title: Text(
+                          'Connect Patient',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                            color: titleColor,
+                          ),
+                        ),
+                        subtitle: Text(
+                          'Link patient using 6-character Connect Code',
+                          style: TextStyle(fontSize: 12.5, color: subtitleColor),
+                        ),
+                        trailing: Icon(
+                          Icons.chevron_right_rounded,
+                          color: isDark ? Colors.white38 : Colors.grey.shade400,
+                        ),
+                        onTap: _showAddPatientDialog,
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    Material(
+                      color: Colors.transparent,
+                      child: ListTile(
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
+                        leading: Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFD97706).withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(
+                            Icons.settings_outlined,
+                            color: Color(0xFFD97706),
+                            size: 20,
+                          ),
+                        ),
+                        title: Text(
+                          'Settings & Preferences',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                            color: titleColor,
+                          ),
+                        ),
+                        subtitle: Text(
+                          'Dark mode, notifications & sync',
+                          style: TextStyle(fontSize: 12.5, color: subtitleColor),
+                        ),
+                        trailing: Icon(
+                          Icons.chevron_right_rounded,
+                          color: isDark ? Colors.white38 : Colors.grey.shade400,
+                        ),
+                        onTap: _openSettingsSheet,
+                      ),
+                    ),
                   ],
                 ),
               ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 20),
-
-        // Aesthetic Personal Details Card
-        Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: Theme.of(context).cardColor,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: isDark ? Colors.white12 : Colors.grey.shade200),
-            boxShadow: [
-              BoxShadow(color: Colors.grey.withOpacity(0.06), blurRadius: 10, offset: const Offset(0, 3)),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Personal Details',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87),
-              ),
-              const SizedBox(height: 16),
-              _buildCaregiverDetailRow(
-                icon: Icons.email_outlined,
-                iconColor: Colors.indigo,
-                label: 'Email',
-                value: user?.email ?? 'Not set',
-              ),
-              const Divider(height: 24),
-              _buildCaregiverDetailRow(
-                icon: Icons.cake_outlined,
-                iconColor: Colors.pink,
-                label: 'Age',
-                value: age.isNotEmpty && age != 'Not set' ? '$age years' : 'Not set',
-              ),
-              const Divider(height: 24),
-              _buildCaregiverDetailRow(
-                icon: Icons.people_outline,
-                iconColor: Colors.blue,
-                label: 'Gender',
-                value: gender,
-              ),
-              const Divider(height: 24),
-              _buildCaregiverDetailRow(
-                icon: Icons.shield_outlined,
-                iconColor: const Color(0xFF00796B),
-                label: 'Role',
-                value: 'Verified Caregiver',
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 20),
-
-        // Settings & Management Options
-        Container(
-          decoration: BoxDecoration(
-            color: Theme.of(context).cardColor,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: isDark ? Colors.white12 : Colors.grey.shade200),
-            boxShadow: [
-              BoxShadow(color: Colors.grey.withOpacity(0.06), blurRadius: 10, offset: const Offset(0, 3)),
-            ],
-          ),
-          child: Material(
-            color: Colors.transparent,
-            borderRadius: BorderRadius.circular(20),
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                ListTile(
-                  leading: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(10)),
-                    child: const Icon(Icons.person_add_alt_1_rounded, color: Colors.blue, size: 20),
-                  ),
-                  title: Text('Add Patient', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: isDark ? Colors.white : Colors.black87)),
-                  subtitle: Text('Link patient using Connect Code', style: TextStyle(fontSize: 12, color: isDark ? Colors.white70 : Colors.grey.shade600)),
-                  trailing: const Icon(Icons.chevron_right, color: Colors.grey),
-                  onTap: _showAddPatientDialog,
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(color: Colors.amber.shade50, borderRadius: BorderRadius.circular(10)),
-                    child: Icon(Icons.settings_outlined, color: Colors.amber.shade900, size: 20),
-                  ),
-                  title: Text('Settings & Preferences', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: isDark ? Colors.white : Colors.black87)),
-                  subtitle: Text('Dark mode, notifications & sync', style: TextStyle(fontSize: 12, color: isDark ? Colors.white70 : Colors.grey.shade600)),
-                  trailing: const Icon(Icons.chevron_right, color: Colors.grey),
-                  onTap: _openSettingsSheet,
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(color: Colors.red.shade50, borderRadius: BorderRadius.circular(10)),
-                    child: const Icon(Icons.logout_rounded, color: Colors.red, size: 20),
-                  ),
-                  title: const Text('Logout', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.red)),
-                  trailing: const Icon(Icons.chevron_right, color: Colors.red),
-                  onTap: () async {
-                    final hive = context.read<HiveService>();
-                    final nav = Navigator.of(context);
-                    final confirm = await showDialog<bool>(
-                      context: context,
-                      builder: (c) => AlertDialog(
-                        title: const Text('Logout?'),
-                        content: const Text('Are you sure you want to log out of your Caregiver account?'),
-                        actions: [
-                          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-                          ElevatedButton(
-                            onPressed: () => Navigator.pop(c, true),
-                            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
-                            child: const Text('Logout'),
-                          ),
-                        ],
-                      ),
-                    );
-                    if (confirm == true) {
-                      try {
-                        await GoogleSignIn().signOut();
-                      } catch (_) {}
-                      await FirebaseAuth.instance.signOut();
-                      await hive.saveUserProfile({});
-                      nav.pushAndRemoveUntil(
-                        MaterialPageRoute(builder: (context) => const AuthScreen()),
-                        (route) => false,
-                      );
-                    }
-                  },
-                ),
-              ],
             ),
-          ),
+            const SizedBox(height: 20),
+
+            // 5. Logout Button (Matching Patient UI styling)
+            OutlinedButton.icon(
+              onPressed: () async {
+                final hive = context.read<HiveService>();
+                final nav = Navigator.of(context);
+                final confirm = await showDialog<bool>(
+                  context: context,
+                  builder: (c) => AlertDialog(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    title: const Row(
+                      children: [
+                        Icon(Icons.logout_rounded, color: Color(0xFFDC2626), size: 22),
+                        SizedBox(width: 8),
+                        Text('Log Out?'),
+                      ],
+                    ),
+                    content: const Text(
+                      'Are you sure you want to log out of your Caregiver account?',
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(c, false),
+                        child: const Text('Cancel'),
+                      ),
+                      ElevatedButton(
+                        onPressed: () => Navigator.pop(c, true),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFDC2626),
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: const Text('Log Out'),
+                      ),
+                    ],
+                  ),
+                );
+                if (confirm == true) {
+                  try {
+                    await GoogleSignIn().signOut();
+                  } catch (_) {}
+                  await FirebaseAuth.instance.signOut();
+                  await hive.saveUserProfile({});
+                  nav.pushAndRemoveUntil(
+                    MaterialPageRoute(builder: (context) => const AuthScreen()),
+                    (route) => false,
+                  );
+                }
+              },
+              icon: const Icon(
+                Icons.logout_rounded,
+                color: Color(0xFFDC2626),
+                size: 18,
+              ),
+              label: const Text(
+                'Log Out of Caregiver Account',
+                style: TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFFDC2626),
+                ),
+              ),
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                side: BorderSide(
+                  color: const Color(0xFFDC2626).withValues(alpha: 0.35),
+                  width: 1.2,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                backgroundColor: const Color(0xFFDC2626).withValues(alpha: 0.04),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
         ),
-        const SizedBox(height: 24),
-      ],
+      ),
     );
   }
 
@@ -3819,6 +4113,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
     required Color iconColor,
     required String label,
     required String value,
+    Widget? trailing,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Row(
@@ -3826,15 +4121,42 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
         Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: iconColor.withOpacity(0.1),
+            color: iconColor.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(icon, color: iconColor, size: 20),
+          child: Icon(icon, color: iconColor, size: 18),
         ),
-        const SizedBox(width: 14),
-        Text(label, style: TextStyle(fontSize: 14, color: isDark ? Colors.white70 : Colors.grey.shade600, fontWeight: FontWeight.w500)),
-        const Spacer(),
-        Text(value, style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87)),
+        const SizedBox(width: 12),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 14,
+            color: isDark ? Colors.white70 : const Color(0xFF4A6B63),
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            mainAxisSize: MainAxisSize.max,
+            children: [
+              Flexible(
+                child: Text(
+                  value,
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.bold,
+                    color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                ),
+              ),
+              ?trailing,
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -3853,6 +4175,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
       selectedGender = 'Female';
     }
     final formKey = GlobalKey<FormState>();
+    bool isSaving = false;
 
     showModalBottomSheet(
       context: context,
@@ -3862,166 +4185,619 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
         return StatefulBuilder(
           builder: (context, setModalState) {
             final isDark = Theme.of(context).brightness == Brightness.dark;
-            return Container(
-              padding: EdgeInsets.only(
-                left: 24,
-                right: 24,
-                top: 20,
-                bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
-              ),
-              decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-              ),
-              child: SingleChildScrollView(
-                child: Form(
-                  key: formKey,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Center(
-                        child: Container(
-                          width: 44,
-                          height: 5,
-                          decoration: BoxDecoration(
-                            color: isDark ? Colors.white24 : Colors.grey.shade300,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'Edit Caregiver Profile',
-                            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87),
-                          ),
-                          IconButton(
-                            icon: Icon(Icons.close, color: isDark ? Colors.white70 : Colors.grey),
-                            onPressed: () => Navigator.pop(ctx),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      Text('Full Name', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: isDark ? Colors.white70 : Colors.black54)),
-                      const SizedBox(height: 6),
-                      TextFormField(
-                        controller: nameController,
-                        decoration: InputDecoration(
-                          hintText: 'Enter full name',
-                          prefixIcon: const Icon(Icons.person_outline),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-                          filled: true,
-                          fillColor: Colors.grey.shade50,
-                        ),
-                        validator: (v) => v == null || v.trim().isEmpty ? 'Please enter your name' : null,
-                      ),
-                      const SizedBox(height: 16),
-                      const Text('Age', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Colors.black54)),
-                      const SizedBox(height: 6),
-                      TextFormField(
-                        controller: ageController,
-                        keyboardType: TextInputType.number,
-                        decoration: InputDecoration(
-                          hintText: 'Enter age',
-                          prefixIcon: const Icon(Icons.cake_outlined),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-                          filled: true,
-                          fillColor: Colors.grey.shade50,
-                        ),
-                        validator: (v) => v == null || v.trim().isEmpty ? 'Please enter age' : null,
-                      ),
-                      const SizedBox(height: 16),
-                      const Text('Gender', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Colors.black54)),
-                      const SizedBox(height: 6),
-                      DropdownButtonFormField<String>(
-                        value: ['Male', 'Female', 'Other'].contains(selectedGender) ? selectedGender : 'Female',
-                        items: ['Male', 'Female', 'Other'].map((String v) {
-                          return DropdownMenuItem<String>(
-                            value: v,
-                            child: Text(v),
-                          );
-                        }).toList(),
-                        onChanged: (newVal) {
-                          if (newVal != null) {
-                            setModalState(() => selectedGender = newVal);
-                          }
-                        },
-                        decoration: InputDecoration(
-                          prefixIcon: const Icon(Icons.people_outline),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-                          filled: true,
-                          fillColor: Colors.grey.shade50,
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 50,
-                        child: ElevatedButton(
-                          onPressed: () async {
-                            if (formKey.currentState!.validate()) {
-                              final updatedName = nameController.text.trim();
-                              final updatedAge = ageController.text.trim();
+            final mediaQuery = MediaQuery.of(ctx);
+            final screenHeight = mediaQuery.size.height;
+            final screenWidth = mediaQuery.size.width;
+            final viewInsetsBottom = mediaQuery.viewInsets.bottom;
+            final viewPaddingBottom = mediaQuery.viewPadding.bottom;
+            final isSmall = screenWidth < 360;
 
-                              provider.setUserProfile(
-                                updatedName,
-                                updatedAge,
-                                selectedGender,
-                                provider.userLanguage ?? 'English',
-                              );
+            const primaryColor = Color(0xFF00796B);
+            final titleColor = isDark ? Colors.white : const Color(0xFF1B3B36);
+            final subtitleColor = isDark ? Colors.white60 : const Color(0xFF4A6B63);
+            final inputBg = isDark ? const Color(0xFF141C1A) : const Color(0xFFF7FAF9);
+            final inputBorder = isDark ? Colors.white.withValues(alpha: 0.15) : const Color(0xFFD1E0DC);
+            final sheetBg = isDark ? const Color(0xFF182220) : Colors.white;
 
-                              final hive = ctx.read<HiveService>();
-                              await hive.saveUserProfile({
-                                'name': updatedName,
-                                'age': updatedAge,
-                                'gender': selectedGender,
-                                'language': provider.userLanguage ?? 'English',
-                                'role': 'caregiver',
-                              });
-
-                              final uid = FirebaseAuth.instance.currentUser?.uid;
-                              if (uid != null) {
-                                FirebaseFirestore.instance.collection('users').doc(uid).set({
-                                  'name': updatedName,
-                                  'age': updatedAge,
-                                  'gender': selectedGender,
-                                }, SetOptions(merge: true));
-                              }
-
-                              if (ctx.mounted) {
-                                Navigator.pop(ctx);
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('Caregiver profile updated! ✨'),
-                                    backgroundColor: Colors.green,
-                                  ),
-                                );
-                              }
-                            }
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.teal.shade700,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                          ),
-                          child: const Text('Save Changes', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
-                        ),
+            return Padding(
+              padding: EdgeInsets.only(bottom: viewInsetsBottom),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: 540,
+                  maxHeight: screenHeight * 0.88,
+                ),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: sheetBg,
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.12),
+                        blurRadius: 24,
+                        offset: const Offset(0, -4),
                       ),
                     ],
                   ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                        // 1. Drag Handle & Header (Fixed at top)
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            isSmall ? 16 : 20,
+                            14,
+                            isSmall ? 16 : 20,
+                            10,
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Center(
+                                child: Container(
+                                  width: 44,
+                                  height: 5,
+                                  decoration: BoxDecoration(
+                                    color: isDark ? Colors.white24 : const Color(0xFFD1E0DC),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Row(
+                                      children: [
+                                        Container(
+                                          padding: const EdgeInsets.all(8),
+                                          decoration: BoxDecoration(
+                                            color: primaryColor.withValues(alpha: 0.1),
+                                            borderRadius: BorderRadius.circular(10),
+                                          ),
+                                          child: const Icon(
+                                            Icons.badge_outlined,
+                                            color: Color(0xFF00796B),
+                                            size: 20,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                'Edit Caregiver Profile',
+                                                style: TextStyle(
+                                                  fontSize: isSmall ? 17 : 18.5,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: titleColor,
+                                                ),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                              Text(
+                                                'Update your personal information',
+                                                style: TextStyle(
+                                                  fontSize: isSmall ? 11.5 : 12.5,
+                                                  color: subtitleColor,
+                                                ),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  IconButton(
+                                    icon: Icon(
+                                      Icons.close_rounded,
+                                      color: isDark ? Colors.white70 : Colors.grey.shade600,
+                                    ),
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints(),
+                                    onPressed: () => Navigator.pop(ctx),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Divider(height: 1),
+
+                        // 2. Scrollable Form Content (Flexible in middle)
+                        Flexible(
+                          child: SingleChildScrollView(
+                            padding: EdgeInsets.fromLTRB(
+                              isSmall ? 16 : 20,
+                              14,
+                              isSmall ? 16 : 20,
+                              14,
+                            ),
+                            child: Form(
+                              key: formKey,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  // Hero Avatar Card Preview (Identical to EditProfileScreen)
+                                  Container(
+                                    padding: const EdgeInsets.all(14),
+                                    decoration: BoxDecoration(
+                                      color: isDark ? const Color(0xFF141C1A) : const Color(0xFFF7FAF9),
+                                      borderRadius: BorderRadius.circular(18),
+                                      border: Border.all(
+                                        color: isDark ? const Color(0xFF2B3A36) : const Color(0xFFE2ECE8),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Container(
+                                          width: 50,
+                                          height: 50,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            gradient: const LinearGradient(
+                                              colors: [Color(0xFF00796B), Color(0xFF004D40)],
+                                              begin: Alignment.topLeft,
+                                              end: Alignment.bottomRight,
+                                            ),
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: primaryColor.withValues(alpha: 0.2),
+                                                blurRadius: 10,
+                                                offset: const Offset(0, 3),
+                                              ),
+                                            ],
+                                          ),
+                                          alignment: Alignment.center,
+                                          child: Text(
+                                            _getCaregiverInitials(nameController.text),
+                                            style: const TextStyle(
+                                              fontSize: 22,
+                                              fontWeight: FontWeight.bold,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 14),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                nameController.text.trim().isNotEmpty
+                                                    ? nameController.text.trim()
+                                                    : 'Caregiver',
+                                                style: TextStyle(
+                                                  fontSize: 16,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: titleColor,
+                                                ),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                              const SizedBox(height: 2),
+                                              Row(
+                                                children: [
+                                                  const Icon(
+                                                    Icons.verified_user_rounded,
+                                                    size: 13,
+                                                    color: Color(0xFF00796B),
+                                                  ),
+                                                  const SizedBox(width: 4),
+                                                  Flexible(
+                                                    child: Text(
+                                                      'Verified Caregiver',
+                                                      style: const TextStyle(
+                                                        fontSize: 12,
+                                                        fontWeight: FontWeight.w600,
+                                                        color: Color(0xFF00796B),
+                                                      ),
+                                                      maxLines: 1,
+                                                      overflow: TextOverflow.ellipsis,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 18),
+
+                                  // Personal Information Section Heading (Matching Settings & Care Management)
+                                  Row(
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.all(6),
+                                        decoration: BoxDecoration(
+                                          color: primaryColor.withValues(alpha: 0.1),
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                        child: const Icon(
+                                          Icons.badge_outlined,
+                                          size: 19,
+                                          color: Color(0xFF00796B),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Text(
+                                          'Personal Information',
+                                          style: TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.bold,
+                                            color: titleColor,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 14),
+
+                                  // Form Fields (Full Name)
+                                  Row(
+                                    children: [
+                                      Text(
+                                        'Full Name',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 13.5,
+                                          color: titleColor,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      const Text(
+                                        '*',
+                                        style: TextStyle(
+                                          color: Color(0xFFDC2626),
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                  TextFormField(
+                                    controller: nameController,
+                                    textCapitalization: TextCapitalization.words,
+                                    style: TextStyle(
+                                      color: titleColor,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                    decoration: InputDecoration(
+                                      hintText: 'Enter full name',
+                                      hintStyle: TextStyle(
+                                        color: isDark ? Colors.white38 : Colors.grey.shade400,
+                                        fontSize: 14,
+                                      ),
+                                      prefixIcon: const Icon(
+                                        Icons.person_outline_rounded,
+                                        color: Color(0xFF00796B),
+                                        size: 20,
+                                      ),
+                                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                                      filled: true,
+                                      fillColor: inputBg,
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                        borderSide: BorderSide(color: inputBorder),
+                                      ),
+                                      focusedBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                        borderSide: const BorderSide(color: Color(0xFF00796B), width: 1.8),
+                                      ),
+                                      errorBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                        borderSide: const BorderSide(color: Color(0xFFDC2626)),
+                                      ),
+                                      focusedErrorBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                        borderSide: const BorderSide(color: Color(0xFFDC2626), width: 1.8),
+                                      ),
+                                    ),
+                                    validator: (v) => v == null || v.trim().isEmpty ? 'Please enter your name' : null,
+                                    onChanged: (_) => setModalState(() {}),
+                                  ),
+                                  const SizedBox(height: 16),
+
+                                  // Form Fields (Age)
+                                  Row(
+                                    children: [
+                                      Text(
+                                        'Age',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 13.5,
+                                          color: titleColor,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      const Text(
+                                        '*',
+                                        style: TextStyle(
+                                          color: Color(0xFFDC2626),
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                  TextFormField(
+                                    controller: ageController,
+                                    keyboardType: TextInputType.number,
+                                    style: TextStyle(
+                                      color: titleColor,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                    decoration: InputDecoration(
+                                      hintText: 'Enter age',
+                                      hintStyle: TextStyle(
+                                        color: isDark ? Colors.white38 : Colors.grey.shade400,
+                                        fontSize: 14,
+                                      ),
+                                      prefixIcon: const Icon(
+                                        Icons.cake_outlined,
+                                        color: Color(0xFF00796B),
+                                        size: 20,
+                                      ),
+                                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                                      filled: true,
+                                      fillColor: inputBg,
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                        borderSide: BorderSide(color: inputBorder),
+                                      ),
+                                      focusedBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                        borderSide: const BorderSide(color: Color(0xFF00796B), width: 1.8),
+                                      ),
+                                      errorBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                        borderSide: const BorderSide(color: Color(0xFFDC2626)),
+                                      ),
+                                      focusedErrorBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                        borderSide: const BorderSide(color: Color(0xFFDC2626), width: 1.8),
+                                      ),
+                                    ),
+                                    validator: (v) => v == null || v.trim().isEmpty ? 'Please enter age' : null,
+                                  ),
+                                  const SizedBox(height: 16),
+
+                                  // Form Fields (Gender)
+                                  Text(
+                                    'Gender',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 13.5,
+                                      color: titleColor,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  DropdownButtonFormField<String>(
+                                    initialValue: ['Male', 'Female', 'Other'].contains(selectedGender)
+                                        ? selectedGender
+                                        : 'Female',
+                                    items: ['Male', 'Female', 'Other'].map((String v) {
+                                      return DropdownMenuItem<String>(
+                                        value: v,
+                                        child: Text(
+                                          v,
+                                          style: TextStyle(
+                                            color: titleColor,
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      );
+                                    }).toList(),
+                                    onChanged: (newVal) {
+                                      if (newVal != null) {
+                                        setModalState(() => selectedGender = newVal);
+                                      }
+                                    },
+                                    dropdownColor: isDark ? const Color(0xFF1E2826) : Colors.white,
+                                    decoration: InputDecoration(
+                                      prefixIcon: const Icon(
+                                        Icons.people_outline_rounded,
+                                        color: Color(0xFF00796B),
+                                        size: 20,
+                                      ),
+                                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                                      filled: true,
+                                      fillColor: inputBg,
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                        borderSide: BorderSide(color: inputBorder),
+                                      ),
+                                      focusedBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                        borderSide: const BorderSide(color: Color(0xFF00796B), width: 1.8),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+
+                        // 3. Pinned Bottom Action Bar (Fixed at bottom - ALWAYS visible & accessible)
+                        Container(
+                          padding: EdgeInsets.fromLTRB(
+                            isSmall ? 16 : 20,
+                            12,
+                            isSmall ? 16 : 20,
+                            viewInsetsBottom > 0
+                                ? 12
+                                : (viewPaddingBottom > 0 ? viewPaddingBottom + 4 : 14),
+                          ),
+                          decoration: BoxDecoration(
+                            color: isDark ? const Color(0xFF141C1A) : const Color(0xFFF9FBFB),
+                            border: Border(
+                              top: BorderSide(
+                                color: isDark ? const Color(0xFF243330) : const Color(0xFFE5ECE9),
+                                width: 1,
+                              ),
+                            ),
+                          ),
+                          child: SafeArea(
+                            top: false,
+                            bottom: false,
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: OutlinedButton(
+                                    onPressed: isSaving ? null : () => Navigator.pop(ctx),
+                                    style: OutlinedButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(vertical: 14),
+                                      side: BorderSide(
+                                        color: isDark ? Colors.white24 : const Color(0xFFD1E0DC),
+                                        width: 1.2,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      'Cancel',
+                                      style: TextStyle(
+                                        fontSize: 14.5,
+                                        fontWeight: FontWeight.bold,
+                                        color: isDark ? Colors.white70 : Colors.grey.shade700,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  flex: 2,
+                                  child: ElevatedButton(
+                                    onPressed: isSaving
+                                        ? null
+                                        : () async {
+                                            if (formKey.currentState!.validate()) {
+                                              setModalState(() => isSaving = true);
+                                              final updatedName = nameController.text.trim();
+                                              final updatedAge = ageController.text.trim();
+
+                                              provider.setUserProfile(
+                                                updatedName,
+                                                updatedAge,
+                                                selectedGender,
+                                                provider.userLanguage ?? 'English',
+                                              );
+
+                                              try {
+                                                final hive = ctx.read<HiveService>();
+                                                await hive.saveUserProfile({
+                                                  'name': updatedName,
+                                                  'age': updatedAge,
+                                                  'gender': selectedGender,
+                                                  'language': provider.userLanguage ?? 'English',
+                                                  'role': 'caregiver',
+                                                });
+                                              } catch (e) {
+                                                debugPrint('Error saving caregiver profile to Hive: $e');
+                                              }
+
+                                              try {
+                                                final uid = FirebaseAuth.instance.currentUser?.uid;
+                                                if (uid != null) {
+                                                  await FirebaseFirestore.instance.collection('users').doc(uid).set({
+                                                    'name': updatedName,
+                                                    'age': updatedAge,
+                                                    'gender': selectedGender,
+                                                  }, SetOptions(merge: true));
+                                                }
+                                              } catch (e) {
+                                                debugPrint('Error saving caregiver profile to Firestore: $e');
+                                              }
+
+                                              if (ctx.mounted) {
+                                                Navigator.pop(ctx);
+                                                ScaffoldMessenger.of(context).showSnackBar(
+                                                  SnackBar(
+                                                    content: const Row(
+                                                      children: [
+                                                        Icon(Icons.check_circle_rounded, color: Colors.white, size: 18),
+                                                        SizedBox(width: 8),
+                                                        Text('Caregiver profile updated! ✨'),
+                                                      ],
+                                                    ),
+                                                    backgroundColor: const Color(0xFF00796B),
+                                                    behavior: SnackBarBehavior.floating,
+                                                    shape: RoundedRectangleBorder(
+                                                      borderRadius: BorderRadius.circular(12),
+                                                    ),
+                                                  ),
+                                                );
+                                              }
+                                            }
+                                          },
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: const Color(0xFF00796B),
+                                      foregroundColor: Colors.white,
+                                      padding: const EdgeInsets.symmetric(vertical: 14),
+                                      elevation: 0,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                    ),
+                                    child: isSaving
+                                        ? const SizedBox(
+                                            width: 20,
+                                            height: 20,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              color: Colors.white,
+                                            ),
+                                          )
+                                        : const Row(
+                                            mainAxisAlignment: MainAxisAlignment.center,
+                                            children: [
+                                              Icon(Icons.save_rounded, size: 18),
+                                              SizedBox(width: 8),
+                                              Flexible(
+                                                child: Text(
+                                                  'Save Changes',
+                                                  style: TextStyle(
+                                                    fontSize: 15,
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
+              );
+            },
+          );
+        },
+      );
+    }
 
   void _showAddPatientDialog() {
     showDialog(
