@@ -19,6 +19,7 @@ class CaregiverMainScreen extends StatefulWidget {
   final Map<String, Map<String, dynamic>>? mockPatientDetails;
   final List<Map<String, dynamic>>? mockRequests;
   final Map<String, List<Map<String, dynamic>>>? mockSessions;
+  final List<SmartAlert>? mockAlerts;
 
   const CaregiverMainScreen({
     super.key,
@@ -28,6 +29,7 @@ class CaregiverMainScreen extends StatefulWidget {
     this.mockPatientDetails,
     this.mockRequests,
     this.mockSessions,
+    this.mockAlerts,
   });
 
   @override
@@ -3793,6 +3795,20 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
 
   // 3. ALERTS TAB (Live Smart Alerts for all patients)
   Widget _buildAlertsTab() {
+    if (widget.initialPatients != null && widget.initialPatients!.isEmpty) {
+      return _buildAlertsScaffold(
+        alerts: const [],
+        isNoPatients: true,
+      );
+    }
+
+    if (widget.mockAlerts != null) {
+      return _buildAlertsScaffold(
+        alerts: widget.mockAlerts!,
+        isNoPatients: false,
+      );
+    }
+
     String? uid;
     try {
       uid = FirebaseAuth.instance.currentUser?.uid;
@@ -3800,100 +3816,408 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
       uid = null;
     }
     if (uid == null) return const Center(child: Text("Not logged in"));
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return StreamBuilder<DocumentSnapshot>(
       stream: FirebaseFirestore.instance.collection('users').doc(uid).snapshots(),
       builder: (context, snapshot) {
-        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+        if (!snapshot.hasData) {
+          return const Center(
+            child: CircularProgressIndicator(color: Color(0xFF00796B)),
+          );
+        }
         final data = snapshot.data!.data() as Map<String, dynamic>?;
         final patients = List<String>.from(data?['linkedPatients'] ?? []);
         
         if (patients.isEmpty) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.notifications_none_rounded, size: 54, color: isDark ? Colors.white38 : Colors.grey),
-                const SizedBox(height: 12),
-                Text("No linked patients for alert monitoring.", style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: isDark ? Colors.white70 : Colors.black87)),
-              ],
-            ),
+          return _buildAlertsScaffold(
+            alerts: const [],
+            isNoPatients: true,
           );
         }
 
         return FutureBuilder<List<SmartAlert>>(
           future: _fetchAllPatientAlerts(patients),
           builder: (context, aSnap) {
-            if (aSnap.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-            final alerts = aSnap.data ?? [];
-            
-            if (alerts.isEmpty) {
-              return Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(Icons.check_circle_outline_rounded, size: 54, color: Colors.green),
-                    const SizedBox(height: 12),
-                    Text("All patients are performing stably! No active alerts.", style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: isDark ? Colors.white70 : Colors.black87)),
-                  ],
-                ),
+            if (aSnap.connectionState == ConnectionState.waiting) {
+              return const Center(
+                child: CircularProgressIndicator(color: Color(0xFF00796B)),
               );
             }
-
-            return ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: alerts.length,
-              itemBuilder: (context, index) {
-                final alert = alerts[index];
-                Color badgeColor = alert.severity == 'critical' ? Colors.red : 
-                                   (alert.severity == 'warning' ? Colors.orange : const Color(0xFF00796B));
-                IconData alertIcon = alert.severity == 'critical' ? Icons.warning_rounded : 
-                                     (alert.severity == 'warning' ? Icons.info_outline_rounded : Icons.notifications_active_rounded);
-                
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 14),
-                  elevation: 2,
-                  color: isDark ? const Color(0xFF262626) : Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: badgeColor.withOpacity(0.3)),
-                    ),
-                    padding: const EdgeInsets.all(16),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        CircleAvatar(
-                          backgroundColor: badgeColor.withOpacity(0.12),
-                          child: Icon(alertIcon, color: badgeColor),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(alert.title, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: isDark ? Colors.white : Colors.black87)),
-                              const SizedBox(height: 6),
-                              Text(alert.message, style: TextStyle(fontSize: 13, color: isDark ? Colors.white70 : Colors.grey.shade700)),
-                              const SizedBox(height: 10),
-                              Text(
-                                '${alert.timestamp.day}/${alert.timestamp.month}/${alert.timestamp.year}',
-                                style: TextStyle(fontSize: 11, color: isDark ? Colors.white38 : Colors.grey),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
+            final alerts = aSnap.data ?? [];
+            return _buildAlertsScaffold(
+              alerts: alerts,
+              isNoPatients: false,
             );
           },
         );
       },
+    );
+  }
+
+  Widget _buildAlertsScaffold({
+    required List<SmartAlert> alerts,
+    required bool isNoPatients,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bottomInset = MediaQuery.of(context).viewPadding.bottom;
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isSmall = screenWidth < 360;
+
+    final titleColor = isDark ? Colors.white : const Color(0xFF1B3B36);
+    final subtitleColor = isDark ? Colors.white60 : const Color(0xFF4A6B63);
+
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 540),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(
+            20,
+            16,
+            20,
+            28.0 + bottomInset,
+          ),
+          children: [
+            // Top Header: Title, subtitle & Live status indicator
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Smart Alerts',
+                        style: TextStyle(
+                          fontSize: isSmall ? 21 : 24,
+                          fontWeight: FontWeight.bold,
+                          color: titleColor,
+                          letterSpacing: -0.2,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Cognitive monitoring & telemetry updates',
+                        style: TextStyle(
+                          fontSize: isSmall ? 12 : 13.5,
+                          color: subtitleColor,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: isDark ? const Color(0xFF102820) : const Color(0xFFE8F5E9),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: const Color(0xFF00796B).withValues(alpha: 0.25),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF10B981),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        'Live',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: isDark ? const Color(0xFF80CBC4) : const Color(0xFF00796B),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+
+            // Content body: Empty state or Alert cards
+            if (isNoPatients)
+              _buildNoLinkedPatientsState(isDark: isDark, isSmall: isSmall)
+            else if (alerts.isEmpty)
+              _buildAllClearState(isDark: isDark, isSmall: isSmall)
+            else
+              ...alerts.map((alert) => _buildAlertCard(
+                    alert: alert,
+                    isDark: isDark,
+                    isSmall: isSmall,
+                  )),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAlertCard({
+    required SmartAlert alert,
+    required bool isDark,
+    required bool isSmall,
+  }) {
+    final sev = alert.severity.toLowerCase().trim();
+    final isCritical = sev == 'critical';
+    final isWarning = sev == 'warning';
+
+    final Color severityColor = isCritical
+        ? const Color(0xFFDC2626)
+        : (isWarning ? const Color(0xFFD97706) : const Color(0xFF00796B));
+
+    final IconData alertIcon = isCritical
+        ? Icons.warning_rounded
+        : (isWarning ? Icons.info_outline_rounded : Icons.notifications_active_rounded);
+
+    final String severityLabel = isCritical
+        ? 'CRITICAL'
+        : (isWarning ? 'WARNING' : 'INFO');
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1B2422) : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark
+              ? severityColor.withValues(alpha: 0.35)
+              : severityColor.withValues(alpha: 0.22),
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: isDark
+                ? Colors.black26
+                : severityColor.withValues(alpha: 0.06),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Top row: Severity badge & formatted timestamp
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                decoration: BoxDecoration(
+                  color: severityColor.withValues(alpha: isDark ? 0.20 : 0.10),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(alertIcon, size: 12, color: severityColor),
+                    const SizedBox(width: 4.5),
+                    Text(
+                      severityLabel,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.5,
+                        color: severityColor,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.schedule_rounded,
+                    size: 13,
+                    color: isDark ? Colors.white38 : Colors.grey.shade500,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    '${alert.timestamp.day}/${alert.timestamp.month}/${alert.timestamp.year}',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500,
+                      color: isDark ? Colors.white38 : Colors.grey.shade600,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+
+          // Content row: Icon box + Title & Message
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: severityColor.withValues(alpha: isDark ? 0.22 : 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(alertIcon, color: severityColor, size: 20),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      alert.title,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                        color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      alert.message,
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.35,
+                        color: isDark ? Colors.white70 : const Color(0xFF4A6B63),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNoLinkedPatientsState({required bool isDark, required bool isSmall}) {
+    return Container(
+      margin: const EdgeInsets.only(top: 20),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 36),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1B2422) : Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: isDark ? const Color(0xFF2B3A36) : const Color(0xFFE2ECE8),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: isDark ? Colors.black26 : Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 72,
+            height: 72,
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF25332F) : const Color(0xFFE0F2F1),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.notifications_none_rounded,
+              size: 38,
+              color: Color(0xFF00796B),
+            ),
+          ),
+          const SizedBox(height: 18),
+          Text(
+            "No linked patients for alert monitoring.",
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: isSmall ? 15 : 16,
+              fontWeight: FontWeight.bold,
+              color: isDark ? Colors.white : const Color(0xFF1B3B36),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            "Once you link a patient under your care, cognitive activity alerts and telemetry updates will appear here automatically.",
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.4,
+              color: isDark ? Colors.white60 : const Color(0xFF4A6B63),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAllClearState({required bool isDark, required bool isSmall}) {
+    return Container(
+      margin: const EdgeInsets.only(top: 20),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 36),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1B2422) : Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: isDark ? const Color(0xFF1E3A2F) : const Color(0xFFD1E7DD),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: isDark ? Colors.black26 : const Color(0xFF10B981).withValues(alpha: 0.06),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 72,
+            height: 72,
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF1E3A2F) : const Color(0xFFE8F5E9),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.check_circle_outline_rounded,
+              size: 38,
+              color: Color(0xFF10B981),
+            ),
+          ),
+          const SizedBox(height: 18),
+          Text(
+            "All patients are performing stably! No active alerts.",
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: isSmall ? 15 : 16,
+              fontWeight: FontWeight.bold,
+              color: isDark ? Colors.white : const Color(0xFF1B3B36),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            "Telemetry and activity trends are within expected baseline parameters across all monitored sessions.",
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.4,
+              color: isDark ? Colors.white60 : const Color(0xFF4A6B63),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
