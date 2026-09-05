@@ -15,6 +15,7 @@ import '../../patient/games/common/ner_illustrations.dart';
 class CaregiverMainScreen extends StatefulWidget {
   final List<String>? initialPatients;
   final int? initialPendingCount;
+  final int? initialTabIndex;
   final Map<String, Map<String, dynamic>>? mockPatientDetails;
   final List<Map<String, dynamic>>? mockRequests;
   final Map<String, List<Map<String, dynamic>>>? mockSessions;
@@ -23,6 +24,7 @@ class CaregiverMainScreen extends StatefulWidget {
     super.key,
     this.initialPatients,
     this.initialPendingCount,
+    this.initialTabIndex,
     this.mockPatientDetails,
     this.mockRequests,
     this.mockSessions,
@@ -35,12 +37,14 @@ class CaregiverMainScreen extends StatefulWidget {
 class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTickerProviderStateMixin {
   int _currentIndex = 0;
   final Set<String> _expandedPatientIds = {};
+  bool _hasInitializedPatientsExpansion = false;
   late final SmartAlertsService _alertsService = SmartAlertsService();
   late AnimationController _syncController;
 
   @override
   void initState() {
     super.initState();
+    _currentIndex = widget.initialTabIndex ?? 0;
     _syncController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 900),
@@ -613,11 +617,11 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
   }
 
   Widget _buildLiveStatCards(List<String> patients, String uid) {
-    if (widget.initialPendingCount != null) {
+    if (widget.initialPendingCount != null || widget.initialPatients != null) {
       final screenWidth = MediaQuery.of(context).size.width;
       final isSmall = screenWidth < 360;
       final gap = isSmall ? 8.0 : 12.0;
-      final pendingCount = widget.initialPendingCount!;
+      final pendingCount = widget.initialPendingCount ?? 0;
 
       return Column(
         children: [
@@ -2618,6 +2622,22 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
 
   // 2. PATIENTS TAB (Live Telemetry & Detail View)
   Widget _buildPatientsTab() {
+    final initialPatients = widget.initialPatients;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final screenWidth = MediaQuery.of(context).size.width;
+    final bottomInset = MediaQuery.of(context).viewPadding.bottom;
+
+    if (initialPatients != null) {
+      return _buildPatientsContent(
+        patients: initialPatients,
+        isDark: isDark,
+        theme: theme,
+        screenWidth: screenWidth,
+        bottomInset: bottomInset,
+      );
+    }
+
     String? uid;
     try {
       uid = FirebaseAuth.instance.currentUser?.uid;
@@ -2625,8 +2645,6 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
       uid = null;
     }
     if (uid == null) return const Center(child: Text("Not logged in"));
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final theme = Theme.of(context);
 
     return StreamBuilder<DocumentSnapshot>(
       stream: FirebaseFirestore.instance.collection('users').doc(uid).snapshots(),
@@ -2634,184 +2652,791 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
         if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
         final data = snapshot.data!.data() as Map<String, dynamic>?;
         final patients = List<String>.from(data?['linkedPatients'] ?? []);
-        
-        if (patients.isEmpty) {
-          return Center(
+        return _buildPatientsContent(
+          patients: patients,
+          isDark: isDark,
+          theme: theme,
+          screenWidth: screenWidth,
+          bottomInset: bottomInset,
+        );
+      },
+    );
+  }
+
+  Widget _buildPatientsContent({
+    required List<String> patients,
+    required bool isDark,
+    required ThemeData theme,
+    required double screenWidth,
+    required double bottomInset,
+  }) {
+    final isSmall = screenWidth < 360;
+
+    // Auto-expand the first patient once when loaded if none expanded yet
+    if (!_hasInitializedPatientsExpansion && patients.isNotEmpty) {
+      _hasInitializedPatientsExpansion = true;
+      _expandedPatientIds.add(patients.first);
+    }
+
+    return ListView(
+      padding: EdgeInsets.fromLTRB(
+        16,
+        12,
+        16,
+        28.0 + bottomInset,
+      ),
+      children: [
+        // 1. Header: Icon, "Your Patients", Subtitle & Caregiver Illustration
+        _buildPatientsHeader(
+          isDark: isDark,
+          isSmall: isSmall,
+          screenWidth: screenWidth,
+        ),
+        const SizedBox(height: 16),
+
+        // 2. Empty State or List of Patient Cards
+        if (patients.isEmpty)
+          _buildPatientsEmptyState(
+            isDark: isDark,
+            isSmall: isSmall,
+          )
+        else
+          ...patients.map((patientId) => _buildPatientTelemetryCard(
+                patientId: patientId,
+                isDark: isDark,
+                isSmall: isSmall,
+                screenWidth: screenWidth,
+              )),
+      ],
+    );
+  }
+
+  Widget _buildPatientsHeader({
+    required bool isDark,
+    required bool isSmall,
+    required double screenWidth,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          // Left: Icon + Title + Subtitle
+          Expanded(
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.people_outline, size: 54, color: isDark ? Colors.white38 : Colors.grey),
-                const SizedBox(height: 12),
-                Text("No patients connected yet.", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: isDark ? Colors.white70 : Colors.black87)),
-                const SizedBox(height: 8),
-                ElevatedButton.icon(
-                  onPressed: _showAddPatientDialog,
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text('Connect Patient'),
-                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF00796B), foregroundColor: Colors.white),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: isSmall ? 38 : 44,
+                      height: isSmall ? 38 : 44,
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? const Color(0xFF004D40).withValues(alpha: 0.35)
+                            : const Color(0xFFE0F2F1),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(
+                        Icons.people_alt_rounded,
+                        color: const Color(0xFF00796B),
+                        size: isSmall ? 20 : 24,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Flexible(
+                      child: Text(
+                        'Your Patients',
+                        style: TextStyle(
+                          fontSize: isSmall ? 19 : 22,
+                          fontWeight: FontWeight.w800,
+                          color: isDark ? Colors.white : const Color(0xFF0F172A),
+                          letterSpacing: -0.3,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        'Stay informed. Support their journey.',
+                        style: TextStyle(
+                          fontSize: isSmall ? 11.5 : 13,
+                          color: isDark ? Colors.white60 : const Color(0xFF64748B),
+                          fontWeight: FontWeight.w400,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    const Text('🩵', style: TextStyle(fontSize: 13)),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          // Right: Vector Illustration of Caregiver & Patient
+          SizedBox(
+            width: (screenWidth * 0.32).clamp(84.0, 136.0),
+            height: (screenWidth * 0.22).clamp(58.0, 92.0),
+            child: const CustomPaint(
+              painter: _CaregiverIllustrationPainter(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPatientsEmptyState({
+    required bool isDark,
+    required bool isSmall,
+  }) {
+    return Container(
+      margin: const EdgeInsets.only(top: 24),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 36),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: isDark ? const Color(0xFF334155) : const Color(0xFFF1F5F9),
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              color: isDark
+                  ? const Color(0xFF004D40).withValues(alpha: 0.3)
+                  : const Color(0xFFE0F2F1),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.people_alt_outlined,
+              size: 32,
+              color: Color(0xFF00796B),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            "No patients connected yet.",
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: isDark ? Colors.white : const Color(0xFF0F172A),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            "Link with your patients using their 6-character connect code to monitor their live performance.",
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13,
+              color: isDark ? Colors.white60 : const Color(0xFF64748B),
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 20),
+          ElevatedButton.icon(
+            onPressed: _showAddPatientDialog,
+            icon: const Icon(Icons.link_rounded, size: 18),
+            label: const Text(
+              'Connect Patient',
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+            ),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF00796B),
+              foregroundColor: Colors.white,
+              elevation: 0,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPatientTelemetryCard({
+    required String patientId,
+    required bool isDark,
+    required bool isSmall,
+    required double screenWidth,
+  }) {
+    if (widget.initialPatients != null) {
+      final pData = widget.mockPatientDetails?[patientId];
+      final pName = pData?['name'] ?? 'Unknown Patient';
+      final pAge = pData?['age']?.toString() ?? '';
+      final pCode = pData?['shareCode'] ??
+          (patientId.length >= 6
+              ? patientId.substring(0, 6).toUpperCase()
+              : patientId.toUpperCase());
+      return _buildPatientTelemetryCardBody(
+        patientId: patientId,
+        pName: pName,
+        pAge: pAge,
+        pCode: pCode,
+        isDark: isDark,
+        isSmall: isSmall,
+        screenWidth: screenWidth,
+      );
+    }
+
+    return FutureBuilder<DocumentSnapshot>(
+      future: FirebaseFirestore.instance.collection('users').doc(patientId).get(),
+      builder: (context, pSnap) {
+        if (!pSnap.hasData) {
+          return Container(
+            margin: const EdgeInsets.only(bottom: 16),
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF1E293B) : Colors.white,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(
+                color: isDark ? const Color(0xFF334155) : const Color(0xFFF1F5F9),
+                width: 1.2,
+              ),
+            ),
+            child: const Row(
+              children: [
+                SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                SizedBox(width: 14),
+                Text(
+                  'Loading patient details...',
+                  style: TextStyle(fontSize: 14, color: Colors.grey),
                 ),
               ],
             ),
           );
         }
+        final pData = pSnap.data!.data() as Map<String, dynamic>?;
+        final pName = pData?['name'] ?? 'Unknown Patient';
+        final pAge = pData?['age']?.toString() ?? '';
+        final pCode = pData?['shareCode'] ??
+            (patientId.length >= 6
+                ? patientId.substring(0, 6).toUpperCase()
+                : patientId.toUpperCase());
 
-        return ListView.builder(
-          padding: const EdgeInsets.all(16),
-          itemCount: patients.length,
-          itemBuilder: (context, index) {
-            final patientId = patients[index];
-            return FutureBuilder<DocumentSnapshot>(
-              future: FirebaseFirestore.instance.collection('users').doc(patientId).get(),
-              builder: (context, pSnap) {
-                if (!pSnap.hasData) {
-                  return Card(
-                    color: theme.cardColor,
-                    child: const ListTile(title: Text('Loading patient details...')),
-                  );
-                }
-                final pData = pSnap.data!.data() as Map<String, dynamic>?;
-                final pName = pData?['name'] ?? 'Unknown Patient';
-                final pAge = pData?['age']?.toString() ?? '';
-                final pCode = pData?['shareCode'] ?? (patientId.length >= 6 ? patientId.substring(0, 6).toUpperCase() : patientId.toUpperCase());
-                
-                return Card(
-                  elevation: 2,
-                  color: theme.cardColor,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  margin: const EdgeInsets.only(bottom: 14),
-                  child: ExpansionTile(
-                    shape: const Border(),
-                    leading: CircleAvatar(
-                      backgroundColor: const Color(0xFF00796B),
-                      child: Text(
-                        pName.isNotEmpty ? pName[0].toUpperCase() : 'P',
-                        style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
-                      ),
-                    ),
-                    title: Text(pName, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: isDark ? Colors.white : Colors.black87)),
-                    subtitle: Text(
-                      'Code: $pCode${pAge.isNotEmpty ? '  •  $pAge yrs' : ''}',
-                      style: TextStyle(fontSize: 12, color: isDark ? Colors.white60 : Colors.grey.shade600),
-                    ),
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              "Live Performance Analytics",
-                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: isDark ? Colors.white70 : Colors.black87),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(6)),
-                              child: Text('Live Data', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.green.shade800)),
-                            ),
-                          ],
-                        ),
-                      ),
-                      // Real Live Telemetry Stream from Firestore
-                      StreamBuilder<QuerySnapshot>(
-                        stream: FirebaseFirestore.instance
-                            .collection('users')
-                            .doc(patientId)
-                            .collection('game_sessions')
-                            .orderBy('timestamp', descending: true)
-                            .limit(10)
-                            .snapshots(),
-                        builder: (context, sSnap) {
-                          if (sSnap.connectionState == ConnectionState.waiting) {
-                            return const Padding(
-                              padding: EdgeInsets.all(16),
-                              child: Center(child: CircularProgressIndicator()),
-                            );
-                          }
-                          final docs = sSnap.data?.docs ?? [];
-                          if (docs.isEmpty) {
-                            return Padding(
-                              padding: const EdgeInsets.all(16.0),
-                              child: Text(
-                                "No game sessions recorded for this patient yet.",
-                                style: TextStyle(fontSize: 13, color: isDark ? Colors.white54 : Colors.grey),
-                              ),
-                            );
-                          }
-
-                          // Real statistical computations from actual sessions
-                          double totalAcc = 0;
-                          int maxLevel = 1;
-                          for (var d in docs) {
-                            final m = d.data() as Map<String, dynamic>;
-                            totalAcc += (m['accuracyPercentage'] ?? 0);
-                            final lvl = (m['difficultyLevel'] ?? 1) as int;
-                            if (lvl > maxLevel) maxLevel = lvl;
-                          }
-                          final avgAcc = (totalAcc / docs.length).round();
-
-                          // Performance Trend based on real consecutive data
-                          String trendText = 'Stable';
-                          IconData trendIcon = Icons.trending_flat_rounded;
-                          Color trendColor = Colors.teal;
-                          if (docs.length >= 2) {
-                            final latest = (docs[0].data() as Map<String, dynamic>)['accuracyPercentage'] ?? 0;
-                            final previous = (docs[1].data() as Map<String, dynamic>)['accuracyPercentage'] ?? 0;
-                            if (latest > previous) {
-                              trendText = 'Improving (+${latest - previous}%)';
-                              trendIcon = Icons.trending_up_rounded;
-                              trendColor = Colors.green;
-                            } else if (latest < previous) {
-                              trendText = 'Attention Needed (-${previous - latest}%)';
-                              trendIcon = Icons.trending_down_rounded;
-                              trendColor = Colors.orange.shade800;
-                            }
-                          }
-
-                          // Relative time for last session
-                          String lastPlayed = 'Recently';
-                          final firstTime = (docs[0].data() as Map<String, dynamic>)['timestamp'];
-                          final firstDt = _parseDateTime(firstTime);
-                          if (firstDt != null) {
-                            final diff = DateTime.now().difference(firstDt);
-                            if (diff.inMinutes < 60) {
-                              lastPlayed = '${diff.inMinutes}m ago';
-                            } else if (diff.inHours < 24) {
-                              lastPlayed = '${diff.inHours}h ago';
-                            } else {
-                              lastPlayed = '${diff.inDays}d ago';
-                            }
-                          }
-
-                          return Column(
-                            children: [
-                              ListTile(
-                                leading: Icon(trendIcon, color: trendColor),
-                                title: Text('Trend Direction', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: isDark ? Colors.white : Colors.black87)),
-                                subtitle: Text(trendText, style: TextStyle(fontSize: 12, color: trendColor, fontWeight: FontWeight.bold)),
-                              ),
-                              ListTile(
-                                leading: const Icon(Icons.bar_chart_rounded, color: Colors.blue),
-                                title: Text('Overall Accuracy', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: isDark ? Colors.white : Colors.black87)),
-                                subtitle: Text('$avgAcc% across last ${docs.length} exercises (Max Level: $maxLevel)', style: TextStyle(fontSize: 12, color: isDark ? Colors.white70 : Colors.grey.shade700)),
-                              ),
-                              ListTile(
-                                leading: const Icon(Icons.calendar_today_rounded, color: Color(0xFF00796B)),
-                                title: Text('Last Activity', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: isDark ? Colors.white : Colors.black87)),
-                                subtitle: Text('$lastPlayed (${docs.length} total sessions recorded)', style: TextStyle(fontSize: 12, color: isDark ? Colors.white70 : Colors.grey.shade700)),
-                              ),
-                              const SizedBox(height: 8),
-                            ],
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                );
-              },
-            );
-          },
+        return _buildPatientTelemetryCardBody(
+          patientId: patientId,
+          pName: pName,
+          pAge: pAge,
+          pCode: pCode,
+          isDark: isDark,
+          isSmall: isSmall,
+          screenWidth: screenWidth,
         );
       },
+    );
+  }
+
+  Widget _buildPatientTelemetryCardBody({
+    required String patientId,
+    required String pName,
+    required String pAge,
+    required String pCode,
+    required bool isDark,
+    required bool isSmall,
+    required double screenWidth,
+  }) {
+    final isExpanded = _expandedPatientIds.contains(patientId);
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: isDark ? const Color(0xFF334155) : const Color(0xFFF1F5F9),
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // 1. Patient Header Row (Tappable to expand / collapse)
+          InkWell(
+            onTap: () {
+              setState(() {
+                if (isExpanded) {
+                  _expandedPatientIds.remove(patientId);
+                } else {
+                  _expandedPatientIds.add(patientId);
+                }
+              });
+            },
+            borderRadius: BorderRadius.circular(22),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  // Circular Avatar with Patient Initial
+                  Container(
+                    width: isSmall ? 44 : 50,
+                    height: isSmall ? 44 : 50,
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? const Color(0xFF004D40).withValues(alpha: 0.35)
+                          : const Color(0xFFE0F2F1),
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      pName.isNotEmpty ? pName[0].toUpperCase() : 'P',
+                      style: TextStyle(
+                        fontSize: isSmall ? 18 : 22,
+                        fontWeight: FontWeight.w800,
+                        color: isDark ? const Color(0xFF80CBC4) : const Color(0xFF004D40),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  // Name and Code/Age
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          pName,
+                          style: TextStyle(
+                            fontSize: isSmall ? 16 : 18,
+                            fontWeight: FontWeight.w800,
+                            color: isDark ? Colors.white : const Color(0xFF0F172A),
+                            letterSpacing: -0.2,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          'Code: $pCode${pAge.isNotEmpty ? '  •  $pAge yrs' : ''}',
+                          style: TextStyle(
+                            fontSize: isSmall ? 11.5 : 13,
+                            color: isDark ? Colors.white60 : const Color(0xFF64748B),
+                            fontWeight: FontWeight.w500,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  // Expand / Collapse Chevron Button
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? const Color(0xFF334155).withValues(alpha: 0.6)
+                          : const Color(0xFFF1F5F9),
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      isExpanded
+                          ? Icons.keyboard_arrow_up_rounded
+                          : Icons.keyboard_arrow_down_rounded,
+                      size: 22,
+                      color: isDark ? Colors.white70 : const Color(0xFF64748B),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // 2. Expanded Content: Live Performance Analytics
+          if (isExpanded)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: _buildPatientTelemetryDetails(
+                patientId: patientId,
+                isDark: isDark,
+                isSmall: isSmall,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPatientTelemetryDetails({
+    required String patientId,
+    required bool isDark,
+    required bool isSmall,
+  }) {
+    if (widget.initialPatients != null) {
+      final sessionMaps = widget.mockSessions?[patientId] ?? [];
+      return _buildTelemetrySubCardsFromDocs(
+        sessionMaps: sessionMaps,
+        isDark: isDark,
+        isSmall: isSmall,
+      );
+    }
+
+    return StreamBuilder<QuerySnapshot>(
+      stream: FirebaseFirestore.instance
+          .collection('users')
+          .doc(patientId)
+          .collection('game_sessions')
+          .orderBy('timestamp', descending: true)
+          .limit(10)
+          .snapshots(),
+      builder: (context, sSnap) {
+        if (sSnap.connectionState == ConnectionState.waiting) {
+          return const Padding(
+            padding: EdgeInsets.symmetric(vertical: 20),
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
+        final docs = sSnap.data?.docs ?? [];
+        final sessionMaps =
+            docs.map((d) => d.data() as Map<String, dynamic>).toList();
+        return _buildTelemetrySubCardsFromDocs(
+          sessionMaps: sessionMaps,
+          isDark: isDark,
+          isSmall: isSmall,
+        );
+      },
+    );
+  }
+
+  Widget _buildTelemetrySubCardsFromDocs({
+    required List<Map<String, dynamic>> sessionMaps,
+    required bool isDark,
+    required bool isSmall,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Section Header: Bar chart icon + "Live Performance Analytics" + "• Live Data" Badge
+        Row(
+          children: [
+            const Icon(
+              Icons.bar_chart_rounded,
+              size: 20,
+              color: Color(0xFF00897B),
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                'Live Performance Analytics',
+                style: TextStyle(
+                  fontSize: isSmall ? 13 : 14.5,
+                  fontWeight: FontWeight.w700,
+                  color: isDark ? Colors.white : const Color(0xFF0F172A),
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 8),
+            // Live Data Badge
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? const Color(0xFF14532D).withValues(alpha: 0.4)
+                    : const Color(0xFFE8F5E9),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: isDark
+                      ? const Color(0xFF22C55E).withValues(alpha: 0.3)
+                      : const Color(0xFFA7F3D0).withValues(alpha: 0.6),
+                  width: 0.8,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFF16A34A),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    'Live Data',
+                    style: TextStyle(
+                      fontSize: isSmall ? 9.5 : 10.5,
+                      fontWeight: FontWeight.w700,
+                      color: isDark ? const Color(0xFF4ADE80) : const Color(0xFF166534),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+
+        if (sessionMaps.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text(
+              "No game sessions recorded for this patient yet.",
+              style: TextStyle(
+                fontSize: 13,
+                color: isDark ? Colors.white54 : const Color(0xFF64748B),
+              ),
+            ),
+          )
+        else ...[
+          // Metric Calculations
+          () {
+            double totalAcc = 0;
+            int maxLevel = 1;
+            for (var m in sessionMaps) {
+              totalAcc += (m['accuracyPercentage'] ?? 0);
+              final lvl = (m['difficultyLevel'] ?? 1) as int;
+              if (lvl > maxLevel) maxLevel = lvl;
+            }
+            final avgAcc = (totalAcc / sessionMaps.length).round();
+
+            // Performance Trend based on real consecutive data
+            String trendText = 'Stable';
+            IconData trendIcon = Icons.trending_flat_rounded;
+            Color trendColor = const Color(0xFF00796B);
+            if (sessionMaps.length >= 2) {
+              final latest = sessionMaps[0]['accuracyPercentage'] ?? 0;
+              final previous = sessionMaps[1]['accuracyPercentage'] ?? 0;
+              if (latest > previous) {
+                trendText = 'Improving (+${latest - previous}%)';
+                trendIcon = Icons.trending_up_rounded;
+                trendColor = const Color(0xFF16A34A);
+              } else if (latest < previous) {
+                trendText = 'Attention Needed (-${previous - latest}%)';
+                trendIcon = Icons.trending_down_rounded;
+                trendColor = const Color(0xFFEA580C);
+              } else {
+                trendText = 'Stable';
+                trendIcon = Icons.trending_flat_rounded;
+                trendColor = const Color(0xFF00796B);
+              }
+            }
+
+            // Relative time for last session
+            String lastPlayed = 'Recently';
+            final firstTime = sessionMaps[0]['timestamp'];
+            final firstDt = _parseDateTime(firstTime);
+            if (firstDt != null) {
+              final diff = DateTime.now().difference(firstDt);
+              if (diff.inMinutes < 60) {
+                lastPlayed = '${diff.inMinutes}m ago';
+              } else if (diff.inHours < 24) {
+                lastPlayed = '${diff.inHours}h ago';
+              } else {
+                lastPlayed = '${diff.inDays}d ago';
+              }
+            }
+
+            return Column(
+              children: [
+                // 1. Trend Direction Sub-Card
+                _buildAnalyticsSubCard(
+                  isDark: isDark,
+                  isSmall: isSmall,
+                  bgColor: isDark
+                      ? const Color(0xFF0F291E).withValues(alpha: 0.5)
+                      : const Color(0xFFF0FDF4),
+                  borderColor: isDark
+                      ? const Color(0xFF065F46).withValues(alpha: 0.5)
+                      : const Color(0xFFDCFCE7),
+                  iconBgColor: isDark
+                      ? const Color(0xFF064E3B).withValues(alpha: 0.6)
+                      : const Color(0xFFDCFCE7),
+                  icon: trendIcon,
+                  iconColor: trendColor,
+                  title: 'Trend Direction',
+                  subtitleWidget: Text(
+                    trendText,
+                    style: TextStyle(
+                      fontSize: isSmall ? 11.5 : 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: trendColor,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+
+                // 2. Overall Accuracy Sub-Card
+                _buildAnalyticsSubCard(
+                  isDark: isDark,
+                  isSmall: isSmall,
+                  bgColor: isDark
+                      ? const Color(0xFF0C2340).withValues(alpha: 0.5)
+                      : const Color(0xFFF0F7FF),
+                  borderColor: isDark
+                      ? const Color(0xFF1E3A8A).withValues(alpha: 0.5)
+                      : const Color(0xFFDBEAFE),
+                  iconBgColor: isDark
+                      ? const Color(0xFF1E3A8A).withValues(alpha: 0.4)
+                      : const Color(0xFFDBEAFE),
+                  icon: Icons.bar_chart_rounded,
+                  iconColor: const Color(0xFF1976D2),
+                  title: 'Overall Accuracy',
+                  subtitleWidget: Text.rich(
+                    TextSpan(
+                      text: '$avgAcc% ',
+                      style: TextStyle(
+                        fontSize: isSmall ? 11.5 : 12.5,
+                        fontWeight: FontWeight.w800,
+                        color: isDark ? Colors.white : const Color(0xFF0F172A),
+                      ),
+                      children: [
+                        TextSpan(
+                          text: 'across last ${sessionMaps.length} exercises (Max Level: $maxLevel)',
+                          style: TextStyle(
+                            fontSize: isSmall ? 11 : 12,
+                            fontWeight: FontWeight.w400,
+                            color: isDark ? Colors.white60 : const Color(0xFF64748B),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+
+                // 3. Last Activity Sub-Card
+                _buildAnalyticsSubCard(
+                  isDark: isDark,
+                  isSmall: isSmall,
+                  bgColor: isDark
+                      ? const Color(0xFF2E1B07).withValues(alpha: 0.4)
+                      : const Color(0xFFFFFBEB),
+                  borderColor: isDark
+                      ? const Color(0xFF78350F).withValues(alpha: 0.4)
+                      : const Color(0xFFFEF3C7),
+                  iconBgColor: isDark
+                      ? const Color(0xFF78350F).withValues(alpha: 0.4)
+                      : const Color(0xFFFEF3C7),
+                  icon: Icons.calendar_today_rounded,
+                  iconColor: const Color(0xFFD97706),
+                  title: 'Last Activity',
+                  subtitleWidget: Text.rich(
+                    TextSpan(
+                      text: '$lastPlayed ',
+                      style: TextStyle(
+                        fontSize: isSmall ? 11.5 : 12.5,
+                        fontWeight: FontWeight.w800,
+                        color: isDark ? Colors.white : const Color(0xFF0F172A),
+                      ),
+                      children: [
+                        TextSpan(
+                          text: '(${sessionMaps.length} total sessions recorded)',
+                          style: TextStyle(
+                            fontSize: isSmall ? 11 : 12,
+                            fontWeight: FontWeight.w400,
+                            color: isDark ? Colors.white60 : const Color(0xFF64748B),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            );
+          }(),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildAnalyticsSubCard({
+    required bool isDark,
+    required bool isSmall,
+    required Color bgColor,
+    required Color borderColor,
+    required Color iconBgColor,
+    required IconData icon,
+    required Color iconColor,
+    required String title,
+    required Widget subtitleWidget,
+  }) {
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: isSmall ? 10 : 14,
+        vertical: isSmall ? 10 : 12,
+      ),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: borderColor, width: 1.0),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: isSmall ? 34 : 40,
+            height: isSmall ? 34 : 40,
+            decoration: BoxDecoration(
+              color: iconBgColor,
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: Icon(
+              icon,
+              size: isSmall ? 18 : 22,
+              color: iconColor,
+            ),
+          ),
+          SizedBox(width: isSmall ? 10 : 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: isSmall ? 12.5 : 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: isDark ? Colors.white : const Color(0xFF0F172A),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                subtitleWidget,
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 

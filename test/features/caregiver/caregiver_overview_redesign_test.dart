@@ -471,5 +471,171 @@ void main() {
 
       expect(find.text('Link via 6-character code'), findsNothing);
     });
+
+    testWidgets('Patients tab renders redesigned header with "Your Patients", subtitle, and illustration', (tester) async {
+      await tester.pumpWidget(createTestWidget(
+        child: const CaregiverMainScreen(
+          initialPatients: ['p1'],
+          mockPatientDetails: {
+            'p1': {'name': 'Aditi', 'shareCode': 'MKYC9M', 'age': '22'},
+          },
+        ),
+      ));
+      await tester.pump();
+
+      // Tap Patients tab in bottom navigation
+      await tester.tap(find.text('Patients'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Your Patients'), findsOneWidget);
+      expect(find.text('Stay informed. Support their journey.'), findsOneWidget);
+      expect(find.byIcon(Icons.people_alt_rounded), findsOneWidget);
+    });
+
+    testWidgets('Patients tab renders empty state when no patients are connected', (tester) async {
+      await tester.pumpWidget(createTestWidget(
+        child: const CaregiverMainScreen(
+          initialPatients: [],
+        ),
+      ));
+      await tester.pump();
+
+      // Tap Patients tab in bottom navigation
+      await tester.tap(find.text('Patients'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('No patients connected yet.'), findsOneWidget);
+      expect(find.text('Connect Patient'), findsOneWidget);
+    });
+
+    testWidgets('Patients tab renders patient card with dynamic data and Live Performance Analytics matching reference', (tester) async {
+      final past16h = DateTime.now().subtract(const Duration(hours: 16));
+      await tester.pumpWidget(createTestWidget(
+        child: CaregiverMainScreen(
+          initialPatients: const ['p1'],
+          mockPatientDetails: const {
+            'p1': {'name': 'Aditi', 'shareCode': 'MKYC9M', 'age': '22'},
+          },
+          mockSessions: {
+            'p1': [
+              {
+                'accuracyPercentage': 91,
+                'difficultyLevel': 10,
+                'timestamp': past16h,
+              },
+            ],
+          },
+        ),
+      ));
+      await tester.pump();
+
+      // Tap Patients tab
+      await tester.tap(find.text('Patients'));
+      await tester.pumpAndSettle();
+
+      // Patient Name and Subtitle
+      expect(find.text('Aditi'), findsOneWidget);
+      expect(find.text('Code: MKYC9M  •  22 yrs'), findsOneWidget);
+
+      // Section Header & Live Data Badge
+      expect(find.text('Live Performance Analytics'), findsOneWidget);
+      expect(find.text('Live Data'), findsOneWidget);
+
+      // 3 Sub-Cards
+      expect(find.text('Trend Direction'), findsOneWidget);
+      expect(find.text('Overall Accuracy'), findsOneWidget);
+      expect(find.text('Last Activity'), findsOneWidget);
+      expect(find.text('Stable'), findsOneWidget);
+      expect(find.textContaining('91%'), findsOneWidget);
+      expect(find.textContaining('16h ago'), findsOneWidget);
+    });
+
+    testWidgets('Patients tab card expand and collapse interaction works properly', (tester) async {
+      await tester.pumpWidget(createTestWidget(
+        child: CaregiverMainScreen(
+          initialPatients: const ['p1'],
+          mockPatientDetails: const {
+            'p1': {'name': 'Aditi', 'shareCode': 'MKYC9M', 'age': '22'},
+          },
+          mockSessions: {
+            'p1': [
+              {
+                'accuracyPercentage': 91,
+                'difficultyLevel': 10,
+                'timestamp': DateTime.now(),
+              },
+            ],
+          },
+        ),
+      ));
+      await tester.pump();
+
+      // Tap Patients tab
+      await tester.tap(find.text('Patients'));
+      await tester.pumpAndSettle();
+
+      // Initially expanded (auto-expanded on first load)
+      expect(find.text('Live Performance Analytics'), findsOneWidget);
+
+      // Tap patient card to collapse
+      await tester.tap(find.text('Aditi'));
+      await tester.pumpAndSettle();
+
+      // Now collapsed
+      expect(find.text('Live Performance Analytics'), findsNothing);
+
+      // Tap again to re-expand
+      await tester.tap(find.text('Aditi'));
+      await tester.pumpAndSettle();
+
+      // Re-expanded
+      expect(find.text('Live Performance Analytics'), findsOneWidget);
+    });
+
+    testWidgets('Patients tab responsive test across 320x568, 360x640, 375x667, 412x915 viewports with zero RenderFlex overflow', (tester) async {
+      const viewports = [
+        Size(320, 568),
+        Size(360, 640),
+        Size(375, 667),
+        Size(412, 915),
+      ];
+
+      for (final size in viewports) {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1.0;
+        tester.view.padding = FakeViewPadding(bottom: 34);
+
+        await tester.pumpWidget(createTestWidget(
+          child: CaregiverMainScreen(
+            initialPatients: const ['p1'],
+            mockPatientDetails: const {
+              'p1': {'name': 'Aditi', 'shareCode': 'MKYC9M', 'age': '22'},
+            },
+            mockSessions: {
+              'p1': [
+                {
+                  'accuracyPercentage': 91,
+                  'difficultyLevel': 10,
+                  'timestamp': DateTime.now().subtract(const Duration(hours: 16)),
+                },
+              ],
+            },
+          ),
+        ));
+        await tester.pump();
+
+        // Tap Patients tab
+        await tester.tap(find.text('Patients'));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull, reason: 'Failed at viewport $size');
+        expect(find.text('Your Patients'), findsOneWidget);
+        expect(find.text('Aditi'), findsOneWidget);
+        expect(find.text('Live Performance Analytics'), findsOneWidget);
+      }
+
+      tester.view.resetPhysicalSize();
+      tester.view.resetPadding();
+    });
   });
 }
