@@ -912,6 +912,141 @@ void main() {
 
       tester.view.resetPhysicalSize();
     });
+
+    testWidgets('Caregiver Settings sheet renders header, profile summary card, and all 7 options', (tester) async {
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+      });
+
+      final appProvider = AppProvider()..setUserProfile('Jane Doe', '34', 'Female', 'English');
+
+      await tester.pumpWidget(createTestWidget(
+        child: const CaregiverMainScreen(
+          initialPatients: [],
+          initialPendingCount: 0,
+        ),
+        appProvider: appProvider,
+      ));
+      await tester.pumpAndSettle();
+
+      // Tap settings button in AppBar
+      await tester.tap(find.byIcon(Icons.settings_outlined).first);
+      await tester.pumpAndSettle();
+
+      // Verify Header
+      expect(find.text('Caregiver Settings'), findsOneWidget);
+      expect(find.text('Preferences & account options'), findsOneWidget);
+      expect(find.byIcon(Icons.close_rounded), findsOneWidget);
+
+      // Verify Profile Card
+      expect(find.text('Jane Doe'), findsOneWidget);
+
+      // Verify Caregiver settings options
+      expect(find.text('Dark Mode'), findsOneWidget);
+      expect(find.text('Daily Summaries'), findsOneWidget);
+      expect(find.text('Critical Alerts'), findsOneWidget);
+      expect(find.text('Inactivity Reminders'), findsOneWidget);
+      expect(find.text('About NeuroVerse'), findsOneWidget);
+
+      // Verify all items are present
+      expect(find.text('Version'), findsOneWidget);
+      expect(find.text('Logout'), findsOneWidget);
+
+      // Verify toggling switches works
+      expect(appProvider.dailySummaries, isTrue);
+      await tester.tap(find.text('Daily Summaries'));
+      await tester.pumpAndSettle();
+      expect(appProvider.dailySummaries, isFalse);
+
+      // Close the sheet
+      await tester.tap(find.byIcon(Icons.close_rounded));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Caregiver Settings'), findsNothing);
+    });
+
+    testWidgets('Caregiver Settings sheet is responsive across 320px to 412px viewports without overflow', (tester) async {
+      final appProvider = AppProvider()..setUserProfile('Jane Doe', '34', 'Female', 'English');
+      const testSizes = [
+        Size(320, 568),
+        Size(360, 640),
+        Size(375, 667),
+        Size(412, 915),
+      ];
+
+      for (final size in testSizes) {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1.0;
+        tester.view.padding = const FakeViewPadding(bottom: 24);
+
+        await tester.pumpWidget(createTestWidget(
+          child: const CaregiverMainScreen(
+            initialPatients: [],
+            initialPendingCount: 0,
+          ),
+          appProvider: appProvider,
+        ));
+        await tester.pumpAndSettle();
+
+        // Tap settings icon in AppBar
+        await tester.tap(find.byIcon(Icons.settings_outlined).first);
+        await tester.pumpAndSettle();
+
+        // Verify it rendered without RenderFlex overflow
+        expect(tester.takeException(), isNull);
+        expect(find.text('Caregiver Settings'), findsOneWidget);
+
+        // Close the sheet
+        await tester.tap(find.byIcon(Icons.close_rounded));
+        await tester.pumpAndSettle();
+      }
+
+      tester.view.resetPhysicalSize();
+      tester.view.resetPadding();
+    });
+
+    testWidgets('Caregiver Settings sheet renders categorized section cards with comfortable bottom spacing', (tester) async {
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.padding = const FakeViewPadding(bottom: 24);
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetPadding();
+      });
+
+      final appProvider = AppProvider()..setUserProfile('Jane Doe', '34', 'Female', 'English');
+
+      await tester.pumpWidget(createTestWidget(
+        child: const CaregiverMainScreen(
+          initialPatients: [],
+          initialPendingCount: 0,
+        ),
+        appProvider: appProvider,
+      ));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.settings_outlined).first);
+      await tester.pumpAndSettle();
+
+      // Verify uppercase section headers
+      expect(find.text('PREFERENCES'), findsOneWidget);
+      expect(find.text('CARE & NOTIFICATIONS'), findsOneWidget);
+      expect(find.text('APPLICATION INFO'), findsOneWidget);
+      expect(find.text('ACCOUNT'), findsOneWidget);
+
+      // Verify Logout option is present and styled with red
+      final logoutFinder = find.text('Logout');
+      expect(logoutFinder, findsOneWidget);
+      final logoutText = tester.widget<Text>(logoutFinder);
+      expect(logoutText.style?.color, const Color(0xFFDC2626));
+
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.byIcon(Icons.close_rounded));
+      await tester.pumpAndSettle();
+    });
   });
 }
 

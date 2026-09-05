@@ -2352,8 +2352,120 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
     );
   }
 
+  Widget _buildSettingsSectionHeader(String title, Color subtitleColor) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 6, top: 2),
+      child: Text(
+        title,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.8,
+          color: subtitleColor,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSettingsCardGroup({
+    required Color cardBg,
+    required Color cardBorder,
+    required List<Widget> children,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: cardBorder, width: 1.1),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(15),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: children,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSettingsTile({
+    required IconData icon,
+    required Color iconColor,
+    required Color iconBgColor,
+    required String title,
+    String? subtitle,
+    required Color titleColor,
+    required Color subtitleColor,
+    Widget? trailing,
+    VoidCallback? onTap,
+    EdgeInsetsGeometry? contentPadding,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: contentPadding ?? const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: iconBgColor,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, color: iconColor, size: 20),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: titleColor,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: subtitleColor,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (trailing != null) ...[
+                const SizedBox(width: 8),
+                trailing,
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+
   void _openSettingsSheet() {
-    final user = FirebaseAuth.instance.currentUser;
+    User? user;
+    try {
+      user = FirebaseAuth.instance.currentUser;
+    } catch (_) {
+      user = null;
+    }
 
     showModalBottomSheet(
       context: context,
@@ -2362,254 +2474,493 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
       builder: (ctx) {
         return StatefulBuilder(
           builder: (context, setSheetState) {
-            final provider = context.read<AppProvider>();
+            final provider = context.watch<AppProvider>();
             final isDark = Theme.of(context).brightness == Brightness.dark;
-            final sheetBg = isDark ? const Color(0xFF1E1E1E) : Colors.white;
-            final borderColor = isDark ? Colors.white12 : Colors.grey.shade200;
-            final primaryTextColor = isDark ? Colors.white : Colors.black87;
-            final secondaryTextColor = isDark ? Colors.white70 : Colors.grey.shade600;
+            final mediaQuery = MediaQuery.of(ctx);
+            final screenHeight = mediaQuery.size.height;
+            final screenWidth = mediaQuery.size.width;
+            final viewInsetsBottom = mediaQuery.viewInsets.bottom;
+            final viewPaddingBottom = mediaQuery.viewPadding.bottom;
+            final isSmall = screenWidth < 360;
 
-            return Container(
-              decoration: BoxDecoration(
-                color: sheetBg,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.of(context).size.height * 0.85,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: isDark ? Colors.white24 : Colors.grey.shade300,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF00796B).withOpacity(0.12),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: const Icon(Icons.settings_rounded, color: Color(0xFF00796B), size: 20),
-                          ),
-                          const SizedBox(width: 10),
-                          Text(
-                            'Caregiver Settings',
-                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: primaryTextColor),
-                          ),
-                        ],
-                      ),
-                      IconButton(
-                        icon: Icon(Icons.close, color: isDark ? Colors.white70 : Colors.grey),
-                        onPressed: () => Navigator.pop(ctx),
+            const primaryColor = Color(0xFF00796B);
+            final titleColor = isDark ? Colors.white : const Color(0xFF1B3B36);
+            final subtitleColor = isDark ? Colors.white60 : const Color(0xFF4A6B63);
+            final sheetBg = isDark ? const Color(0xFF182220) : Colors.white;
+            final cardBg = isDark ? const Color(0xFF141C1A) : const Color(0xFFF7FAF9);
+            final cardBorder = isDark ? const Color(0xFF2B3A36) : const Color(0xFFE2ECE8);
+            final dividerColor = isDark ? const Color(0xFF243330) : const Color(0xFFEAEFEF);
+
+            final userName = provider.userName?.trim().isNotEmpty == true
+                ? provider.userName!.trim()
+                : 'Caregiver User';
+            final userInitial = userName.isNotEmpty ? userName[0].toUpperCase() : 'C';
+
+            return Padding(
+              padding: EdgeInsets.only(bottom: viewInsetsBottom),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: 540,
+                  maxHeight: screenHeight * 0.88,
+                ),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: sheetBg,
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.12),
+                        blurRadius: 24,
+                        offset: const Offset(0, -4),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  Divider(height: 1, color: borderColor),
-                  const SizedBox(height: 12),
-                  Expanded(
-                    child: ListView(
-                      children: [
-                        // Account summary card
-                        Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: isDark ? const Color(0xFF252D2E) : const Color(0xFF00796B).withOpacity(0.06),
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: const Color(0xFF00796B).withOpacity(0.2)),
-                          ),
-                          child: Row(
-                            children: [
-                              CircleAvatar(
-                                radius: 24,
-                                backgroundColor: const Color(0xFF00796B),
-                                child: Text(
-                                  (provider.userName?.isNotEmpty ?? false)
-                                      ? provider.userName![0].toUpperCase()
-                                      : 'C',
-                                  style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 18),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // 1. Drag Handle & Header
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          isSmall ? 16 : 20,
+                          14,
+                          isSmall ? 16 : 20,
+                          10,
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Center(
+                              child: Container(
+                                width: 44,
+                                height: 5,
+                                decoration: BoxDecoration(
+                                  color: isDark ? Colors.white24 : const Color(0xFFD1E0DC),
+                                  borderRadius: BorderRadius.circular(10),
                                 ),
                               ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      provider.userName ?? 'Caregiver User',
-                                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: primaryTextColor),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      user?.email ?? 'Logged in caregiver',
-                                      style: TextStyle(fontSize: 12, color: secondaryTextColor),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              TextButton(
-                                onPressed: () {
-                                  Navigator.pop(ctx);
-                                  setState(() => _currentIndex = 3);
-                                },
-                                style: TextButton.styleFrom(foregroundColor: const Color(0xFF00796B)),
-                                child: const Text('Edit', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-
-                        const SizedBox(height: 16),
-
-                        // Flat Settings List with Clean Dividers
-                        SwitchListTile.adaptive(
-                          contentPadding: EdgeInsets.zero,
-                          value: provider.isDarkMode,
-                          activeColor: const Color(0xFF00796B),
-                          secondary: Icon(
-                            provider.isDarkMode ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
-                            color: provider.isDarkMode ? Colors.amber.shade400 : const Color(0xFF00796B),
-                            size: 22,
-                          ),
-                          title: Text('Dark Mode', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: primaryTextColor)),
-                          subtitle: Text(provider.isDarkMode ? 'Dark theme enabled' : 'Light theme enabled', style: TextStyle(fontSize: 12.5, color: secondaryTextColor)),
-                          onChanged: (val) {
-                            provider.setDarkMode(val);
-                            setSheetState(() {});
-                            setState(() {});
-                          },
-                        ),
-                        Divider(height: 1, color: borderColor),
-
-                        SwitchListTile.adaptive(
-                          contentPadding: EdgeInsets.zero,
-                          value: provider.dailySummaries,
-                          activeColor: const Color(0xFF00796B),
-                          secondary: const Icon(Icons.summarize_outlined, color: Color(0xFF00796B), size: 22),
-                          title: Text('Daily Summaries', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: primaryTextColor)),
-                          subtitle: Text('Receive end-of-day cognitive reports', style: TextStyle(fontSize: 12.5, color: secondaryTextColor)),
-                          onChanged: (val) {
-                            provider.setDailySummaries(val);
-                            setSheetState(() {});
-                          },
-                        ),
-                        Divider(height: 1, color: borderColor),
-
-                        SwitchListTile.adaptive(
-                          contentPadding: EdgeInsets.zero,
-                          value: provider.criticalAlerts,
-                          activeColor: const Color(0xFF00796B),
-                          secondary: const Icon(Icons.notifications_active_outlined, color: Color(0xFF00796B), size: 22),
-                          title: Text('Critical Alerts', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: primaryTextColor)),
-                          subtitle: Text('Notify immediately on significant accuracy drops', style: TextStyle(fontSize: 12.5, color: secondaryTextColor)),
-                          onChanged: (val) {
-                            provider.setCriticalAlerts(val);
-                            setSheetState(() {});
-                          },
-                        ),
-                        Divider(height: 1, color: borderColor),
-
-                        SwitchListTile.adaptive(
-                          contentPadding: EdgeInsets.zero,
-                          value: provider.inactivityReminders,
-                          activeColor: const Color(0xFF00796B),
-                          secondary: const Icon(Icons.alarm_on_rounded, color: Color(0xFF00796B), size: 22),
-                          title: Text('Inactivity Reminders', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: primaryTextColor)),
-                          subtitle: Text('Alert when patient misses daily exercises', style: TextStyle(fontSize: 12.5, color: secondaryTextColor)),
-                          onChanged: (val) {
-                            provider.setInactivityReminders(val);
-                            setSheetState(() {});
-                          },
-                        ),
-                        Divider(height: 1, color: borderColor),
-
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: const Icon(Icons.info_outline_rounded, color: Color(0xFF00796B), size: 22),
-                          title: Text('About NeuroVerse', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: primaryTextColor)),
-                          subtitle: Text('Mission, clinical capabilities & Q-learning model', style: TextStyle(fontSize: 12.5, color: secondaryTextColor)),
-                          trailing: const Icon(Icons.chevron_right, size: 20, color: Colors.grey),
-                          onTap: () {
-                            Navigator.pop(ctx);
-                            showAboutNeuroVerseDialog(context);
-                          },
-                        ),
-                        Divider(height: 1, color: borderColor),
-
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: Icon(Icons.verified_outlined, color: primaryTextColor, size: 22),
-                          title: Text('Version', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: primaryTextColor)),
-                          trailing: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF00796B).withOpacity(0.1),
-                              borderRadius: BorderRadius.circular(8),
                             ),
-                            child: const Text('Prototype', style: TextStyle(fontSize: 12, color: Color(0xFF00796B), fontWeight: FontWeight.bold)),
-                          ),
+                            const SizedBox(height: 14),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.all(8),
+                                        decoration: BoxDecoration(
+                                          color: primaryColor.withValues(alpha: 0.1),
+                                          borderRadius: BorderRadius.circular(10),
+                                        ),
+                                        child: const Icon(
+                                          Icons.settings_rounded,
+                                          color: Color(0xFF00796B),
+                                          size: 20,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              'Caregiver Settings',
+                                              style: TextStyle(
+                                                fontSize: isSmall ? 17 : 18.5,
+                                                fontWeight: FontWeight.bold,
+                                                color: titleColor,
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                            Text(
+                                              'Preferences & account options',
+                                              style: TextStyle(
+                                                fontSize: isSmall ? 11.5 : 12.5,
+                                                color: subtitleColor,
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                IconButton(
+                                  icon: Icon(
+                                    Icons.close_rounded,
+                                    color: isDark ? Colors.white70 : Colors.grey.shade600,
+                                  ),
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(),
+                                  onPressed: () => Navigator.pop(ctx),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
-                        Divider(height: 1, color: borderColor),
+                      ),
+                      Divider(height: 1, color: dividerColor),
 
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: const Icon(Icons.logout_rounded, color: Colors.red, size: 22),
-                          title: const Text('Logout', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.red)),
-                          trailing: const Icon(Icons.chevron_right, size: 20, color: Colors.red),
-                          onTap: () async {
-                            final hive = context.read<HiveService>();
-                            final nav = Navigator.of(context);
-                            final confirm = await showDialog<bool>(
-                              context: context,
-                              builder: (c) => AlertDialog(
-                                title: const Text('Logout?'),
-                                content: const Text('Are you sure you want to log out of your Caregiver account?'),
-                                actions: [
-                                  TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-                                  ElevatedButton(
-                                    onPressed: () => Navigator.pop(c, true),
-                                    style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
-                                    child: const Text('Logout'),
+                      // 2. Scrollable Settings Body
+                      Flexible(
+                        child: ListView(
+                          shrinkWrap: true,
+                          padding: EdgeInsets.fromLTRB(
+                            isSmall ? 16 : 20,
+                            14,
+                            isSmall ? 16 : 20,
+                            0,
+                          ),
+                          children: [
+                            // Profile Summary Card
+                            Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: cardBg,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(color: cardBorder, width: 1.1),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 48,
+                                    height: 48,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      gradient: const LinearGradient(
+                                        colors: [Color(0xFF00796B), Color(0xFF004D40)],
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: primaryColor.withValues(alpha: 0.2),
+                                          blurRadius: 8,
+                                          offset: const Offset(0, 3),
+                                        ),
+                                      ],
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      userInitial,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.white,
+                                        fontSize: 20,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          userName,
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 16,
+                                            color: titleColor,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          user?.email ?? 'Logged in caregiver',
+                                          style: TextStyle(
+                                            fontSize: 12.5,
+                                            color: subtitleColor,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  InkWell(
+                                    onTap: () {
+                                      Navigator.pop(ctx);
+                                      setState(() => _currentIndex = 3);
+                                    },
+                                    borderRadius: BorderRadius.circular(10),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: primaryColor.withValues(alpha: 0.1),
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(
+                                          color: primaryColor.withValues(alpha: 0.25),
+                                          width: 1,
+                                        ),
+                                      ),
+                                      child: const Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.mode_edit_outline_rounded,
+                                            size: 14,
+                                            color: Color(0xFF00796B),
+                                          ),
+                                          SizedBox(width: 4),
+                                          Text(
+                                            'Edit',
+                                            style: TextStyle(
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.bold,
+                                              color: Color(0xFF00796B),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
                                   ),
                                 ],
                               ),
-                            );
-                            if (confirm == true) {
-                              nav.pop();
-                              try {
-                                await GoogleSignIn().signOut();
-                              } catch (_) {}
-                              await FirebaseAuth.instance.signOut();
-                              await hive.saveUserProfile({});
-                              nav.pushAndRemoveUntil(
-                                MaterialPageRoute(builder: (context) => const AuthScreen()),
-                                (route) => false,
-                              );
-                            }
-                          },
+                            ),
+                            const SizedBox(height: 12),
+
+                            // Section 1: PREFERENCES
+                            _buildSettingsSectionHeader('PREFERENCES', subtitleColor),
+                            _buildSettingsCardGroup(
+                              cardBg: cardBg,
+                              cardBorder: cardBorder,
+                              children: [
+                                // 1. Dark Mode
+                                _buildSettingsTile(
+                                  icon: provider.isDarkMode ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
+                                  iconColor: provider.isDarkMode ? const Color(0xFFD97706) : const Color(0xFF00796B),
+                                  iconBgColor: (provider.isDarkMode ? const Color(0xFFD97706) : const Color(0xFF00796B)).withValues(alpha: 0.1),
+                                  title: 'Dark Mode',
+                                  subtitle: provider.isDarkMode ? 'Dark theme enabled' : 'Light theme enabled',
+                                  titleColor: titleColor,
+                                  subtitleColor: subtitleColor,
+                                  trailing: Switch.adaptive(
+                                    value: provider.isDarkMode,
+                                    activeThumbColor: const Color(0xFF00796B),
+                                    activeTrackColor: const Color(0xFF00796B).withValues(alpha: 0.5),
+                                    onChanged: (val) {
+                                      provider.setDarkMode(val);
+                                      setSheetState(() {});
+                                      setState(() {});
+                                    },
+                                  ),
+                                  onTap: () {
+                                    provider.setDarkMode(!provider.isDarkMode);
+                                    setSheetState(() {});
+                                    setState(() {});
+                                  },
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+
+                            // Section 2: CARE & NOTIFICATIONS
+                            _buildSettingsSectionHeader('CARE & NOTIFICATIONS', subtitleColor),
+                            _buildSettingsCardGroup(
+                              cardBg: cardBg,
+                              cardBorder: cardBorder,
+                              children: [
+                                // 2. Daily Summaries
+                                _buildSettingsTile(
+                                  icon: Icons.summarize_outlined,
+                                  iconColor: const Color(0xFF00796B),
+                                  iconBgColor: const Color(0xFF00796B).withValues(alpha: 0.1),
+                                  title: 'Daily Summaries',
+                                  subtitle: 'Receive end-of-day cognitive reports',
+                                  titleColor: titleColor,
+                                  subtitleColor: subtitleColor,
+                                  trailing: Switch.adaptive(
+                                    value: provider.dailySummaries,
+                                    activeThumbColor: const Color(0xFF00796B),
+                                    activeTrackColor: const Color(0xFF00796B).withValues(alpha: 0.5),
+                                    onChanged: (val) {
+                                      provider.setDailySummaries(val);
+                                      setSheetState(() {});
+                                    },
+                                  ),
+                                  onTap: () {
+                                    provider.setDailySummaries(!provider.dailySummaries);
+                                    setSheetState(() {});
+                                  },
+                                ),
+                                Divider(height: 1, thickness: 1, color: dividerColor),
+
+                                // 3. Critical Alerts
+                                _buildSettingsTile(
+                                  icon: Icons.notifications_active_outlined,
+                                  iconColor: const Color(0xFF00796B),
+                                  iconBgColor: const Color(0xFF00796B).withValues(alpha: 0.1),
+                                  title: 'Critical Alerts',
+                                  subtitle: 'Notify immediately on significant accuracy drops',
+                                  titleColor: titleColor,
+                                  subtitleColor: subtitleColor,
+                                  trailing: Switch.adaptive(
+                                    value: provider.criticalAlerts,
+                                    activeThumbColor: const Color(0xFF00796B),
+                                    activeTrackColor: const Color(0xFF00796B).withValues(alpha: 0.5),
+                                    onChanged: (val) {
+                                      provider.setCriticalAlerts(val);
+                                      setSheetState(() {});
+                                    },
+                                  ),
+                                  onTap: () {
+                                    provider.setCriticalAlerts(!provider.criticalAlerts);
+                                    setSheetState(() {});
+                                  },
+                                ),
+                                Divider(height: 1, thickness: 1, color: dividerColor),
+
+                                // 4. Inactivity Reminders
+                                _buildSettingsTile(
+                                  icon: Icons.alarm_on_rounded,
+                                  iconColor: const Color(0xFF00796B),
+                                  iconBgColor: const Color(0xFF00796B).withValues(alpha: 0.1),
+                                  title: 'Inactivity Reminders',
+                                  subtitle: 'Alert when patient misses daily exercises',
+                                  titleColor: titleColor,
+                                  subtitleColor: subtitleColor,
+                                  trailing: Switch.adaptive(
+                                    value: provider.inactivityReminders,
+                                    activeThumbColor: const Color(0xFF00796B),
+                                    activeTrackColor: const Color(0xFF00796B).withValues(alpha: 0.5),
+                                    onChanged: (val) {
+                                      provider.setInactivityReminders(val);
+                                      setSheetState(() {});
+                                    },
+                                  ),
+                                  onTap: () {
+                                    provider.setInactivityReminders(!provider.inactivityReminders);
+                                    setSheetState(() {});
+                                  },
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+
+                            // Section 3: APPLICATION INFO
+                            _buildSettingsSectionHeader('APPLICATION INFO', subtitleColor),
+                            _buildSettingsCardGroup(
+                              cardBg: cardBg,
+                              cardBorder: cardBorder,
+                              children: [
+                                // 5. About NeuroVerse
+                                _buildSettingsTile(
+                                  icon: Icons.info_outline_rounded,
+                                  iconColor: const Color(0xFF00796B),
+                                  iconBgColor: const Color(0xFF00796B).withValues(alpha: 0.1),
+                                  title: 'About NeuroVerse',
+                                  subtitle: 'Mission, clinical capabilities & Q-learning model',
+                                  titleColor: titleColor,
+                                  subtitleColor: subtitleColor,
+                                  trailing: Icon(
+                                    Icons.chevron_right_rounded,
+                                    size: 20,
+                                    color: isDark ? Colors.white38 : Colors.grey.shade400,
+                                  ),
+                                  onTap: () {
+                                    Navigator.pop(ctx);
+                                    showAboutNeuroVerseDialog(context);
+                                  },
+                                ),
+                                Divider(height: 1, thickness: 1, color: dividerColor),
+
+                                // 6. Version
+                                _buildSettingsTile(
+                                  icon: Icons.verified_outlined,
+                                  iconColor: const Color(0xFF64748B),
+                                  iconBgColor: const Color(0xFF64748B).withValues(alpha: 0.1),
+                                  title: 'Version',
+                                  titleColor: titleColor,
+                                  subtitleColor: subtitleColor,
+                                  trailing: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF00796B).withValues(alpha: 0.1),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: const Text(
+                                      'Prototype',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Color(0xFF00796B),
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+
+                            // Section 4: ACCOUNT
+                            _buildSettingsSectionHeader('ACCOUNT', subtitleColor),
+                            _buildSettingsCardGroup(
+                              cardBg: isDark ? const Color(0xFF241616) : const Color(0xFFFFF7F7),
+                              cardBorder: isDark ? const Color(0xFF422222) : const Color(0xFFFED7D7),
+                              children: [
+                                // 7. Logout
+                                _buildSettingsTile(
+                                  icon: Icons.logout_rounded,
+                                  iconColor: const Color(0xFFDC2626),
+                                  iconBgColor: const Color(0xFFDC2626).withValues(alpha: 0.1),
+                                  title: 'Logout',
+                                  titleColor: const Color(0xFFDC2626),
+                                  subtitleColor: subtitleColor,
+                                  trailing: const Icon(
+                                    Icons.chevron_right_rounded,
+                                    size: 20,
+                                    color: Color(0xFFDC2626),
+                                  ),
+                                  onTap: () async {
+                                    final hive = context.read<HiveService>();
+                                    final nav = Navigator.of(context);
+                                    final confirm = await showDialog<bool>(
+                                      context: context,
+                                      builder: (c) => AlertDialog(
+                                        title: const Text('Logout?'),
+                                        content: const Text('Are you sure you want to log out of your Caregiver account?'),
+                                        actions: [
+                                          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+                                          ElevatedButton(
+                                            onPressed: () => Navigator.pop(c, true),
+                                            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+                                            child: const Text('Logout'),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                    if (confirm == true) {
+                                      nav.pop();
+                                      try {
+                                        await GoogleSignIn().signOut();
+                                      } catch (_) {}
+                                      await FirebaseAuth.instance.signOut();
+                                      await hive.saveUserProfile({});
+                                      nav.pushAndRemoveUntil(
+                                        MaterialPageRoute(builder: (context) => const AuthScreen()),
+                                        (route) => false,
+                                      );
+                                    }
+                                  },
+                                ),
+                              ],
+                            ),
+
+                            // Extra comfortable bottom spacing respecting system navigation
+                            const SizedBox(height: 14),
+                            SizedBox(height: viewPaddingBottom > 0 ? viewPaddingBottom : 12.0),
+                          ],
                         ),
-                        Divider(height: 1, color: borderColor),
-                        const SizedBox(height: 20),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             );
           },
