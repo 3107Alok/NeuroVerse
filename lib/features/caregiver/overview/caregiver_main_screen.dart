@@ -10,9 +10,23 @@ import '../../../../providers/app_provider.dart';
 import '../../../../core/services/firebase_link_service.dart';
 import '../../../../core/services/sync_service.dart';
 import '../../../../core/widgets/about_neuroverse_dialog.dart';
+import '../../patient/games/common/ner_illustrations.dart';
 
 class CaregiverMainScreen extends StatefulWidget {
-  const CaregiverMainScreen({super.key});
+  final List<String>? initialPatients;
+  final int? initialPendingCount;
+  final Map<String, Map<String, dynamic>>? mockPatientDetails;
+  final List<Map<String, dynamic>>? mockRequests;
+  final Map<String, List<Map<String, dynamic>>>? mockSessions;
+
+  const CaregiverMainScreen({
+    super.key,
+    this.initialPatients,
+    this.initialPendingCount,
+    this.mockPatientDetails,
+    this.mockRequests,
+    this.mockSessions,
+  });
 
   @override
   State<CaregiverMainScreen> createState() => _CaregiverMainScreenState();
@@ -21,7 +35,7 @@ class CaregiverMainScreen extends StatefulWidget {
 class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTickerProviderStateMixin {
   int _currentIndex = 0;
   final Set<String> _expandedPatientIds = {};
-  final SmartAlertsService _alertsService = SmartAlertsService();
+  late final SmartAlertsService _alertsService = SmartAlertsService();
   late AnimationController _syncController;
 
   @override
@@ -89,15 +103,74 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
     }
   }
 
+  Widget _buildNavItem({
+    required IconData icon,
+    required IconData activeIcon,
+    required String label,
+    required int index,
+  }) {
+    final isSelected = _currentIndex == index;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isSmall = screenWidth < 360;
+    const primaryColor = Color(0xFF00796B);
+    final unselectedColor = isDark ? Colors.white54 : Colors.grey.shade600;
+
+    return InkWell(
+      onTap: () => setState(() => _currentIndex = index),
+      borderRadius: BorderRadius.circular(14),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: EdgeInsets.symmetric(
+                horizontal: isSmall ? 6 : (screenWidth < 380 ? 10 : 14),
+                vertical: isSmall ? 2 : 3.5,
+              ),
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? primaryColor.withValues(alpha: 0.15)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(
+                isSelected ? activeIcon : icon,
+                color: isSelected ? primaryColor : unselectedColor,
+                size: isSmall ? 19 : 22,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: TextStyle(
+                color: isSelected ? primaryColor : unselectedColor,
+                fontSize: isSmall ? 9.5 : (screenWidth < 380 ? 10.5 : 11),
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   // AESTHETIC APP BAR
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final theme = Theme.of(context);
     final isDataSynced = context.watch<AppProvider>().isDataSynced;
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isSmall = screenWidth < 360;
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
+      extendBody: false,
       appBar: AppBar(
         automaticallyImplyLeading: false,
         title: Row(
@@ -122,13 +195,33 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
               ),
             ),
             const SizedBox(width: 10),
-            Text(
-              'NeuroVerse',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 21,
-                letterSpacing: 0.3,
-                color: isDark ? Colors.white : Colors.black87,
+            Flexible(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'NeuroVerse',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 20,
+                      letterSpacing: 0.3,
+                      color: isDark ? Colors.white : Colors.black87,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    'Care Together. Grow Together.',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w500,
+                      color: isDark ? Colors.white60 : Colors.grey.shade600,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
               ),
             ),
           ],
@@ -145,7 +238,14 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
               RotationTransition(
                 turns: _syncController,
                 child: IconButton(
-                  icon: const Icon(Icons.sync, size: 22, color: Colors.grey),
+                  icon: Container(
+                    padding: const EdgeInsets.all(7),
+                    decoration: BoxDecoration(
+                      color: isDark ? Colors.white10 : const Color(0xFFE0F2F1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.sync_rounded, size: 19, color: Color(0xFF00796B)),
+                  ),
                   tooltip: 'Cloud Sync',
                   onPressed: () async {
                     if (_syncController.isAnimating) return;
@@ -160,8 +260,8 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                 ),
               ),
               Positioned(
-                right: 10,
-                top: 12,
+                right: 9,
+                top: 9,
                 child: Container(
                   width: 9,
                   height: 9,
@@ -175,7 +275,18 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
             ],
           ),
           IconButton(
-            icon: const Icon(Icons.notifications_none_rounded, size: 24),
+            icon: Container(
+              padding: EdgeInsets.all(isSmall ? 5 : 7),
+              decoration: BoxDecoration(
+                color: isDark ? Colors.white10 : const Color(0xFFE0F2F1),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.notifications_none_rounded,
+                size: isSmall ? 18 : 20,
+                color: isDark ? Colors.white70 : const Color(0xFF1B3B36),
+              ),
+            ),
             tooltip: 'Smart Alerts',
             onPressed: () {
               setState(() => _currentIndex = 2); // Jump to Alerts Tab!
@@ -183,157 +294,258 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
           ),
           IconButton(
             icon: Container(
-              padding: const EdgeInsets.all(7),
+              padding: EdgeInsets.all(isSmall ? 5 : 7),
               decoration: BoxDecoration(
-                color: const Color(0xFF00796B).withOpacity(0.12),
+                color: isDark ? Colors.white10 : const Color(0xFFE0F2F1),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.settings_outlined, color: Color(0xFF00796B), size: 20),
+              child: Icon(Icons.settings_outlined, color: const Color(0xFF00796B), size: isSmall ? 18 : 20),
             ),
             tooltip: 'Settings',
             onPressed: _openSettingsSheet,
           ),
-          const SizedBox(width: 8),
+          SizedBox(width: isSmall ? 4 : 8),
         ],
       ),
-      body: _buildCurrentTab(),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _currentIndex,
-        onTap: (index) => setState(() => _currentIndex = index),
-        type: BottomNavigationBarType.fixed,
-        backgroundColor: theme.cardColor,
-        selectedItemColor: const Color(0xFF00796B),
-        unselectedItemColor: isDark ? Colors.white54 : Colors.grey,
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.dashboard_outlined), activeIcon: Icon(Icons.dashboard), label: 'Overview'),
-          BottomNavigationBarItem(icon: Icon(Icons.people_outline), activeIcon: Icon(Icons.people), label: 'Patients'),
-          BottomNavigationBarItem(icon: Icon(Icons.notifications_outlined), activeIcon: Icon(Icons.notifications), label: 'Alerts'),
-          BottomNavigationBarItem(icon: Icon(Icons.person_outline), activeIcon: Icon(Icons.person), label: 'Profile'),
-        ],
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: _buildCurrentTab(),
+      ),
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: theme.cardColor,
+          border: Border(
+            top: BorderSide(
+              color: isDark ? Colors.white12 : Colors.grey.shade300,
+              width: 1,
+            ),
+          ),
+          boxShadow: isDark
+              ? null
+              : [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.04),
+                    blurRadius: 10,
+                    offset: const Offset(0, -2),
+                  ),
+                ],
+        ),
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: isSmall ? 56 : 60,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                Expanded(child: _buildNavItem(icon: Icons.home_outlined, activeIcon: Icons.home_rounded, label: 'Overview', index: 0)),
+                Expanded(child: _buildNavItem(icon: Icons.people_outline_rounded, activeIcon: Icons.people_rounded, label: 'Patients', index: 1)),
+                Expanded(child: _buildNavItem(icon: Icons.notifications_none_rounded, activeIcon: Icons.notifications_rounded, label: 'Alerts', index: 2)),
+                Expanded(child: _buildNavItem(icon: Icons.person_outline_rounded, activeIcon: Icons.person_rounded, label: 'Profile', index: 3)),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
 
   // 1. OVERVIEW TAB
   Widget _buildOverviewTab() {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (uid == null) return const Center(child: Text("Not logged in"));
+    if (widget.initialPatients != null) {
+      return _buildOverviewContent(widget.initialPatients!, 'mock_caregiver_uid');
+    }
+
+    String? uid;
+    try {
+      uid = FirebaseAuth.instance.currentUser?.uid;
+    } catch (_) {
+      uid = null;
+    }
+    final currentUid = uid;
+    if (currentUid == null) return const Center(child: Text("Not logged in"));
 
     return StreamBuilder<DocumentSnapshot>(
-      stream: FirebaseFirestore.instance.collection('users').doc(uid).snapshots(),
+      stream: FirebaseFirestore.instance.collection('users').doc(currentUid).snapshots(),
       builder: (context, snapshot) {
         if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
         final data = snapshot.data!.data() as Map<String, dynamic>?;
         final patients = List<String>.from(data?['linkedPatients'] ?? []);
+        return _buildOverviewContent(patients, currentUid);
+      },
+    );
+  }
+
+  Widget _buildOverviewContent(List<String> patients, String currentUid) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isSmall = screenWidth < 360;
+    final bottomInset = MediaQuery.of(context).padding.bottom;
 
         return ListView(
-          padding: const EdgeInsets.all(20.0),
+          padding: EdgeInsets.fromLTRB(
+            isSmall ? 12.0 : 16.0,
+            12.0,
+            isSmall ? 12.0 : 16.0,
+            28.0 + bottomInset,
+          ),
           children: [
-            // Top Caregiver Hero Banner
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF00695C), Color(0xFF00897B)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(22),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF00695C).withOpacity(0.25),
-                    blurRadius: 14,
-                    offset: const Offset(0, 5),
-                  ),
-                ],
-              ),
+            // Top Caregiver Greeting & Connection Header
+            Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 16),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.18),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Icons.volunteer_activism_rounded, color: Colors.white, size: 28),
-                  ),
-                  const SizedBox(width: 14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        Text(
+                          '${_getTimeGreeting()}, Caregiver ${_getTimeGreetingEmoji()}',
+                          style: TextStyle(
+                            fontSize: isSmall ? 17 : (screenWidth < 380 ? 19 : 21),
+                            fontWeight: FontWeight.bold,
+                            color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                            letterSpacing: -0.3,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${patients.length} connected patient${patients.length == 1 ? '' : 's'}',
+                          style: TextStyle(
+                            fontSize: isSmall ? 12 : 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: isDark ? Colors.white70 : const Color(0xFF2C3E50),
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 2),
                         Row(
                           children: [
                             Flexible(
-                              child: const Text(
-                                'Caregiver Overview',
-                                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
+                              child: Text(
+                                'Your support makes a difference',
+                                style: TextStyle(
+                                  fontSize: isSmall ? 11 : 12,
+                                  color: isDark ? Colors.white60 : const Color(0xFF4A6B63),
+                                ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
                             const SizedBox(width: 4),
-                            Text(_getTimeGreetingEmoji(), style: const TextStyle(fontSize: 14)),
+                            const Text('🩵', style: TextStyle(fontSize: 11)),
                           ],
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          '${_getTimeGreeting()} • ${patients.length} connected patient${patients.length == 1 ? '' : 's'}',
-                          style: const TextStyle(fontSize: 12, color: Colors.white70),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 6),
-                  InkWell(
-                    onTap: _showAddPatientDialog,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(10),
+                  const SizedBox(width: 8),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      SizedBox(
+                        width: (screenWidth * 0.22).clamp(60.0, 92.0),
+                        height: (screenWidth * 0.16).clamp(46.0, 68.0),
+                        child: const CustomPaint(
+                          painter: _CaregiverIllustrationPainter(),
+                        ),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: const [
-                          Icon(Icons.person_add_alt_1_rounded, size: 14, color: Colors.white),
-                          SizedBox(width: 4),
-                          Text('Link', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
-                        ],
+                      const SizedBox(height: 6),
+                      InkWell(
+                        onTap: _showAddPatientDialog,
+                        borderRadius: BorderRadius.circular(20),
+                        child: Container(
+                          padding: EdgeInsets.symmetric(horizontal: isSmall ? 10 : 14, vertical: isSmall ? 5 : 7),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF00796B),
+                            borderRadius: BorderRadius.circular(20),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFF00796B).withValues(alpha: 0.25),
+                                blurRadius: 6,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: const [
+                              Icon(Icons.link_rounded, size: 15, color: Colors.white),
+                              SizedBox(width: 4),
+                              Text(
+                                'Link',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 20),
 
             // 4 Aesthetic Stat Cards (100% Live & Real Firestore Telemetry)
-            _buildLiveStatCards(patients, uid),
+            _buildLiveStatCards(patients, currentUid),
             const SizedBox(height: 24),
 
-            // Sessions Section
+            // Sessions Section Header
             Builder(
               builder: (context) {
                 final isDark = Theme.of(context).brightness == Brightness.dark;
                 return Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      'Recent Cognitive Sessions',
-                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87),
+                    Flexible(
+                      child: Text(
+                        'Recent Cognitive Sessions',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                          color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                    if (patients.isNotEmpty)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                        decoration: BoxDecoration(color: Colors.teal.shade50, borderRadius: BorderRadius.circular(8)),
-                        child: Text(
-                          'Live Tracking',
-                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.teal.shade800),
+                    if (patients.isNotEmpty) ...[
+                      const SizedBox(width: 8),
+                      InkWell(
+                        onTap: () => setState(() => _currentIndex = 1),
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: isDark ? const Color(0xFF1B2E27) : const Color(0xFFE0F2F1),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: const [
+                              Icon(Icons.location_on_rounded, size: 13, color: Color(0xFF00796B)),
+                              SizedBox(width: 4),
+                              Text(
+                                'Live Tracking',
+                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF00796B)),
+                              ),
+                              SizedBox(width: 2),
+                              Icon(Icons.chevron_right_rounded, size: 14, color: Color(0xFF00796B)),
+                            ],
+                          ),
                         ),
                       ),
+                    ],
                   ],
                 );
               },
@@ -347,19 +559,21 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                   return Container(
                     padding: const EdgeInsets.all(22),
                     decoration: BoxDecoration(
-                      color: Theme.of(context).cardColor,
-                      borderRadius: BorderRadius.circular(22),
-                      border: Border.all(color: isDark ? Colors.teal.withOpacity(0.3) : Colors.teal.shade100),
-                      boxShadow: [
-                        BoxShadow(color: Colors.teal.withOpacity(0.05), blurRadius: 12, offset: const Offset(0, 4)),
-                      ],
+                      color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: isDark ? Colors.white12 : const Color(0xFFE2E8F0)),
+                      boxShadow: isDark
+                          ? null
+                          : [
+                              BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10, offset: const Offset(0, 3)),
+                            ],
                     ),
                     child: Column(
                       children: [
                         Container(
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF00796B).withOpacity(0.12),
+                            color: const Color(0xFF00796B).withValues(alpha: 0.12),
                             shape: BoxShape.circle,
                           ),
                           child: const Icon(Icons.person_add_alt_1_rounded, size: 36, color: Color(0xFF00796B)),
@@ -367,7 +581,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                         const SizedBox(height: 14),
                         Text(
                           'No Patients Connected Yet',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87),
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: isDark ? Colors.white : const Color(0xFF1B3B36)),
                         ),
                         const SizedBox(height: 6),
                         Text(
@@ -383,7 +597,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFF00796B),
                             foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                           ),
                         ),
@@ -396,17 +610,84 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
               _buildRecentSessionsTimeline(patients),
           ],
         );
-      },
-    );
   }
 
   Widget _buildLiveStatCards(List<String> patients, String uid) {
+    if (widget.initialPendingCount != null) {
+      final screenWidth = MediaQuery.of(context).size.width;
+      final isSmall = screenWidth < 360;
+      final gap = isSmall ? 8.0 : 12.0;
+      final pendingCount = widget.initialPendingCount!;
+
+      return Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: _buildCaregiverStatCard(
+                  title: 'Linked Patients',
+                  value: '${patients.length}',
+                  subtitle: patients.isEmpty ? 'Tap to connect patient' : 'Tap to view details',
+                  icon: Icons.people_rounded,
+                  color: const Color(0xFF00796B),
+                  badge: '${patients.length} ${patients.isEmpty ? "Active" : "Live"}',
+                  onTap: () => _showLinkedPatientsSheet(patients),
+                ),
+              ),
+              SizedBox(width: gap),
+              Expanded(
+                child: _buildCaregiverStatCard(
+                  title: 'Pending Requests',
+                  value: '$pendingCount',
+                  subtitle: pendingCount > 0 ? 'Awaiting patient approval' : 'Tap to view sent requests',
+                  icon: Icons.assignment_outlined,
+                  color: const Color(0xFFE65100),
+                  badge: pendingCount > 0 ? '$pendingCount Sent' : '0 Sent',
+                  onTap: _showSentRequestsSheet,
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: gap),
+          Row(
+            children: [
+              Expanded(
+                child: _buildCaregiverStatCard(
+                  title: 'Daily Sessions',
+                  value: '0 Today',
+                  subtitle: 'No plays yet today',
+                  icon: Icons.bar_chart_rounded,
+                  color: const Color(0xFF1976D2),
+                  badge: 'Today',
+                ),
+              ),
+              SizedBox(width: gap),
+              Expanded(
+                child: _buildCaregiverStatCard(
+                  title: 'Avg Accuracy',
+                  value: 'N/A',
+                  subtitle: 'No data recorded',
+                  icon: Icons.track_changes_rounded,
+                  color: const Color(0xFF2E7D32),
+                  badge: 'Real-time',
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+    }
+
     return StreamBuilder<QuerySnapshot>(
       stream: FirebaseFirestore.instance
           .collection('link_requests')
           .where('caregiverId', isEqualTo: uid)
           .snapshots(),
       builder: (context, requestSnap) {
+        final screenWidth = MediaQuery.of(context).size.width;
+        final isSmall = screenWidth < 360;
+        final gap = isSmall ? 8.0 : 12.0;
+
         final requestDocs = requestSnap.data?.docs ?? [];
         final pendingDocs = requestDocs.where((d) {
           final data = d.data() as Map<String, dynamic>;
@@ -424,48 +705,48 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                       title: 'Linked Patients',
                       value: '0',
                       subtitle: 'Tap to connect patient',
-                      icon: Icons.people_alt_rounded,
+                      icon: Icons.people_rounded,
                       color: const Color(0xFF00796B),
                       badge: '0 Active',
                       onTap: () => _showLinkedPatientsSheet(patients),
                     ),
                   ),
-                  const SizedBox(width: 14),
+                  SizedBox(width: gap),
                   Expanded(
                     child: _buildCaregiverStatCard(
                       title: 'Pending Requests',
-                      value: '$pendingCount Pending',
+                      value: '$pendingCount',
                       subtitle: pendingCount > 0 ? 'Awaiting patient approval' : 'Tap to view sent requests',
-                      icon: Icons.pending_actions_rounded,
-                      color: const Color(0xFF00695C),
+                      icon: Icons.assignment_outlined,
+                      color: const Color(0xFFE65100),
                       badge: pendingCount > 0 ? '$pendingCount Sent' : '0 Sent',
                       onTap: _showSentRequestsSheet,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
+              SizedBox(height: gap),
               Row(
                 children: [
                   Expanded(
                     child: _buildCaregiverStatCard(
                       title: 'Daily Sessions',
                       value: '0 Today',
-                      subtitle: 'No linked patient',
-                      icon: Icons.track_changes_rounded,
-                      color: const Color(0xFF00897B),
-                      badge: 'Inactive',
+                      subtitle: 'No plays yet today',
+                      icon: Icons.bar_chart_rounded,
+                      color: const Color(0xFF1976D2),
+                      badge: 'Today',
                     ),
                   ),
-                  const SizedBox(width: 14),
+                  SizedBox(width: gap),
                   Expanded(
                     child: _buildCaregiverStatCard(
                       title: 'Avg Accuracy',
                       value: 'N/A',
                       subtitle: 'No data recorded',
-                      icon: Icons.psychology_rounded,
-                      color: const Color(0xFF004D40),
-                      badge: 'Live Sync',
+                      icon: Icons.track_changes_rounded,
+                      color: const Color(0xFF2E7D32),
+                      badge: 'Real-time',
                     ),
                   ),
                 ],
@@ -514,27 +795,27 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                         title: 'Linked Patients',
                         value: '${patients.length}',
                         subtitle: 'Tap to view details',
-                        icon: Icons.people_alt_rounded,
+                        icon: Icons.people_rounded,
                         color: const Color(0xFF00796B),
                         badge: '${patients.length} Live',
                         onTap: () => _showLinkedPatientsSheet(patients),
                       ),
                     ),
-                    const SizedBox(width: 14),
+                    SizedBox(width: gap),
                     Expanded(
                       child: _buildCaregiverStatCard(
                         title: 'Pending Requests',
-                        value: '$pendingCount Pending',
+                        value: '$pendingCount',
                         subtitle: pendingCount > 0 ? 'Awaiting patient approval' : 'Tap to view sent requests',
-                        icon: Icons.pending_actions_rounded,
-                        color: const Color(0xFF00695C),
+                        icon: Icons.assignment_outlined,
+                        color: const Color(0xFFE65100),
                         badge: pendingCount > 0 ? '$pendingCount Sent' : '0 Sent',
                         onTap: _showSentRequestsSheet,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 14),
+                SizedBox(height: gap),
                 Row(
                   children: [
                     Expanded(
@@ -542,19 +823,19 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                         title: 'Daily Sessions',
                         value: '$todayCount Today',
                         subtitle: todayCount > 0 ? '$todayCount game${todayCount > 1 ? "s" : ""} played' : 'No plays yet today',
-                        icon: Icons.track_changes_rounded,
-                        color: const Color(0xFF00897B),
+                        icon: Icons.bar_chart_rounded,
+                        color: const Color(0xFF1976D2),
                         badge: todayCount > 0 ? 'Active' : 'Today',
                       ),
                     ),
-                    const SizedBox(width: 14),
+                    SizedBox(width: gap),
                     Expanded(
                       child: _buildCaregiverStatCard(
                         title: 'Avg Accuracy',
                         value: docs.isNotEmpty ? '${avgAccuracy.toInt()}%' : 'N/A',
                         subtitle: docs.isNotEmpty ? 'Across ${docs.length} sessions' : 'Awaiting gameplay',
-                        icon: Icons.psychology_rounded,
-                        color: const Color(0xFF004D40),
+                        icon: Icons.track_changes_rounded,
+                        color: const Color(0xFF2E7D32),
                         badge: 'Real-time',
                       ),
                     ),
@@ -600,6 +881,20 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
         final pid = patients[index];
         final isExpanded = _expandedPatientIds.contains(pid);
 
+        if (widget.initialPatients != null) {
+          final mockP = widget.mockPatientDetails?[pid];
+          final name = mockP?['name'] ?? 'Patient ${index + 1}';
+          final connectCode = mockP?['shareCode'] ?? mockP?['connectCode'] ?? '';
+          return _buildPatientTimelineCard(
+            pid: pid,
+            index: index,
+            name: name,
+            connectCode: connectCode,
+            isDark: isDark,
+            isExpanded: isExpanded,
+          );
+        }
+
         return FutureBuilder<DocumentSnapshot>(
           future: FirebaseFirestore.instance.collection('users').doc(pid).get(),
           builder: (context, snapshot) {
@@ -607,333 +902,410 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
             final name = data?['name'] ?? 'Patient ${index + 1}';
             final connectCode = data?['connectCode'] ?? '';
 
-            return AnimatedContainer(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeInOut,
-              decoration: BoxDecoration(
-                color: Theme.of(context).cardColor,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: isExpanded
-                      ? const Color(0xFF00796B)
-                      : (isDark ? Colors.white12 : Colors.grey.shade200),
-                  width: isExpanded ? 1.8 : 1.0,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: isExpanded
-                        ? const Color(0xFF00796B).withValues(alpha: 0.08)
-                        : Colors.black.withValues(alpha: 0.03),
-                    blurRadius: isExpanded ? 10 : 4,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // 1. Clickable Patient Card Header (Dropdown Trigger)
-                  InkWell(
-                    onTap: () {
-                      setState(() {
-                        if (isExpanded) {
-                          _expandedPatientIds.remove(pid);
-                        } else {
-                          _expandedPatientIds.add(pid);
-                        }
-                      });
-                    },
-                    borderRadius: BorderRadius.circular(18),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                      child: Row(
-                        children: [
-                          CircleAvatar(
-                            radius: 20,
-                            backgroundColor: const Color(0xFF00796B).withValues(alpha: 0.12),
-                            child: Text(
-                              name.isNotEmpty ? name[0].toUpperCase() : 'P',
-                              style: const TextStyle(
-                                color: Color(0xFF00796B),
-                                fontWeight: FontWeight.bold,
-                                fontSize: 16,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Flexible(
-                                      child: Text(
-                                        name,
-                                        style: TextStyle(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.bold,
-                                          color: isDark ? Colors.white : Colors.black87,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                    if (connectCode.isNotEmpty) ...[
-                                      const SizedBox(width: 8),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFF00796B).withValues(alpha: 0.08),
-                                          borderRadius: BorderRadius.circular(6),
-                                        ),
-                                        child: Text(
-                                          '#$connectCode',
-                                          style: const TextStyle(
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.bold,
-                                            color: Color(0xFF00796B),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  isExpanded ? 'Showing recent cognitive tasks' : 'Tap to view recent cognitive tasks',
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    color: isExpanded ? const Color(0xFF00796B) : (isDark ? Colors.white54 : Colors.grey.shade600),
-                                    fontWeight: isExpanded ? FontWeight.w600 : FontWeight.normal,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          // Dropdown arrow indicator with rotation
-                          AnimatedRotation(
-                            duration: const Duration(milliseconds: 200),
-                            turns: isExpanded ? 0.5 : 0.0,
-                            child: Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                color: isExpanded
-                                    ? const Color(0xFF00796B).withValues(alpha: 0.12)
-                                    : (isDark ? Colors.white10 : Colors.grey.shade100),
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                Icons.keyboard_arrow_down_rounded,
-                                size: 20,
-                                color: isExpanded ? const Color(0xFF00796B) : Colors.grey,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-
-                  // 2. Dropdown Content (Patient's Real-time Cognitive Sessions)
-                  if (isExpanded) ...[
-                    const Divider(height: 1, thickness: 1),
-                    Padding(
-                      padding: const EdgeInsets.all(14.0),
-                      child: StreamBuilder<QuerySnapshot>(
-                        stream: FirebaseFirestore.instance
-                            .collection('users')
-                            .doc(pid)
-                            .collection('game_sessions')
-                            .orderBy('timestamp', descending: true)
-                            .limit(6)
-                            .snapshots(),
-                        builder: (context, sessionSnap) {
-                          if (sessionSnap.connectionState == ConnectionState.waiting) {
-                            return const Center(
-                              child: Padding(
-                                padding: EdgeInsets.all(16.0),
-                                child: SizedBox(
-                                  width: 22,
-                                  height: 22,
-                                  child: CircularProgressIndicator(strokeWidth: 2.5, color: Color(0xFF00796B)),
-                                ),
-                              ),
-                            );
-                          }
-
-                          final docs = sessionSnap.data?.docs ?? [];
-
-                          if (docs.isEmpty) {
-                            return Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 14.0, horizontal: 8.0),
-                              child: Column(
-                                children: [
-                                  Icon(Icons.history_toggle_off_rounded, size: 36, color: isDark ? Colors.white38 : Colors.grey.shade400),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    'No Sessions Recorded Yet',
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.bold,
-                                      color: isDark ? Colors.white : Colors.black87,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    'When $name completes brain exercises, their tasks and scores will appear here.',
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(fontSize: 12, color: isDark ? Colors.white60 : Colors.grey.shade600),
-                                  ),
-                                ],
-                              ),
-                            );
-                          }
-
-                          return ListView.separated(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            itemCount: docs.length,
-                            separatorBuilder: (context, index) => const SizedBox(height: 8),
-                            itemBuilder: (context, index) {
-                              final doc = docs[index];
-                              final data = doc.data() as Map<String, dynamic>;
-                              final gameId = data['gameId'] ?? 'game';
-                              final accuracy = (data['accuracyPercentage'] as num?)?.toInt() ?? 0;
-                              final level = (data['difficultyLevel'] as num?)?.toInt() ?? 1;
-                              final durationSec = (data['completionTimeSeconds'] as num?)?.toInt() ?? 0;
-                              final dateStr = _formatSessionTimestamp(data['timestamp']);
-
-                              IconData gameIcon;
-                              String gameTitle;
-                              if (gameId == 'memory_match') {
-                                gameIcon = Icons.psychology_rounded;
-                                gameTitle = 'Memory Match';
-                              } else if (gameId == 'focus_finder') {
-                                gameIcon = Icons.center_focus_strong_rounded;
-                                gameTitle = 'Focus Finder';
-                              } else if (gameId == 'pattern_path') {
-                                gameIcon = Icons.extension_rounded;
-                                gameTitle = 'Pattern Path';
-                              } else if (gameId == 'memory_recall') {
-                                gameIcon = Icons.history_edu_rounded;
-                                gameTitle = 'Memory Recall';
-                              } else {
-                                gameIcon = Icons.sports_esports_rounded;
-                                gameTitle = (data['gameCategory'] ?? 'Cognitive Task').toString();
-                              }
-
-                              Color accColor;
-                              if (accuracy >= 80) {
-                                accColor = const Color(0xFF00796B);
-                              } else if (accuracy >= 50) {
-                                accColor = Colors.orange.shade800;
-                              } else {
-                                accColor = Colors.red.shade700;
-                              }
-
-                              return Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                                decoration: BoxDecoration(
-                                  color: isDark ? const Color(0xFF1E2829) : const Color(0xFFF9FBFA),
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(color: isDark ? Colors.white12 : Colors.grey.shade200),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.all(8),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFF00796B).withValues(alpha: 0.1),
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      child: Icon(gameIcon, color: const Color(0xFF00796B), size: 20),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Row(
-                                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                            children: [
-                                              Flexible(
-                                                child: Text(
-                                                  gameTitle,
-                                                  style: TextStyle(
-                                                    fontWeight: FontWeight.bold,
-                                                    fontSize: 13.5,
-                                                    color: isDark ? Colors.white : Colors.black87,
-                                                  ),
-                                                  maxLines: 1,
-                                                  overflow: TextOverflow.ellipsis,
-                                                ),
-                                              ),
-                                              Container(
-                                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                                decoration: BoxDecoration(
-                                                  color: accColor.withValues(alpha: 0.12),
-                                                  borderRadius: BorderRadius.circular(6),
-                                                ),
-                                                child: Text(
-                                                  '$accuracy% Acc',
-                                                  style: TextStyle(
-                                                    fontSize: 10.5,
-                                                    fontWeight: FontWeight.bold,
-                                                    color: accColor,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 4),
-                                          Row(
-                                            children: [
-                                              Text(
-                                                'Level $level',
-                                                style: TextStyle(
-                                                  fontSize: 11,
-                                                  fontWeight: FontWeight.w600,
-                                                  color: isDark ? Colors.white70 : Colors.grey.shade700,
-                                                ),
-                                              ),
-                                              const SizedBox(width: 6),
-                                              Text('•', style: TextStyle(color: Colors.grey.shade400, fontSize: 10)),
-                                              const SizedBox(width: 6),
-                                              Text(
-                                                '${durationSec}s',
-                                                style: TextStyle(
-                                                  fontSize: 11,
-                                                  color: isDark ? Colors.white60 : Colors.grey.shade600,
-                                                ),
-                                              ),
-                                              const Spacer(),
-                                              Text(
-                                                dateStr,
-                                                style: TextStyle(
-                                                  fontSize: 10.5,
-                                                  color: isDark ? Colors.white38 : Colors.grey.shade500,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            },
-                          );
-                        },
-                      ),
-                    ),
-                  ],
-                ],
-              ),
+            return _buildPatientTimelineCard(
+              pid: pid,
+              index: index,
+              name: name,
+              connectCode: connectCode,
+              isDark: isDark,
+              isExpanded: isExpanded,
             );
           },
+        );
+      },
+    );
+  }
+
+  Widget _buildPatientTimelineCard({
+    required String pid,
+    required int index,
+    required String name,
+    required String connectCode,
+    required bool isDark,
+    required bool isExpanded,
+  }) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeInOut,
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: isExpanded
+              ? const Color(0xFF00796B)
+              : (isDark ? Colors.white12 : Colors.grey.shade200),
+          width: isExpanded ? 1.8 : 1.0,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: isExpanded
+                ? const Color(0xFF00796B).withValues(alpha: 0.08)
+                : Colors.black.withValues(alpha: 0.03),
+            blurRadius: isExpanded ? 10 : 4,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // 1. Clickable Patient Card Header (Dropdown Trigger)
+          InkWell(
+            onTap: () {
+              setState(() {
+                if (isExpanded) {
+                  _expandedPatientIds.remove(pid);
+                } else {
+                  _expandedPatientIds.add(pid);
+                }
+              });
+            },
+            borderRadius: BorderRadius.circular(18),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 20,
+                    backgroundColor: const Color(0xFF00796B).withValues(alpha: 0.12),
+                    child: Text(
+                      name.isNotEmpty ? name[0].toUpperCase() : 'P',
+                      style: const TextStyle(
+                        color: Color(0xFF00796B),
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                name,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.bold,
+                                  color: isDark ? Colors.white : Colors.black87,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (connectCode.isNotEmpty) ...[
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF00796B).withValues(alpha: 0.08),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  '#$connectCode',
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFF00796B),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          isExpanded ? 'Showing recent cognitive tasks' : 'Tap to view recent cognitive tasks',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: isExpanded ? const Color(0xFF00796B) : (isDark ? Colors.white54 : Colors.grey.shade600),
+                            fontWeight: isExpanded ? FontWeight.w600 : FontWeight.normal,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  AnimatedRotation(
+                    duration: const Duration(milliseconds: 200),
+                    turns: isExpanded ? 0.5 : 0.0,
+                    child: Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: isExpanded
+                            ? const Color(0xFF00796B).withValues(alpha: 0.12)
+                            : (isDark ? Colors.white10 : Colors.grey.shade100),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        size: 20,
+                        color: isExpanded ? const Color(0xFF00796B) : Colors.grey,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // 2. Dropdown Content (Patient's Real-time Cognitive Sessions)
+          if (isExpanded) ...[
+            const Divider(height: 1, thickness: 1),
+            Padding(
+              padding: const EdgeInsets.all(14.0),
+              child: widget.initialPatients != null
+                  ? _buildSessionsListFromData(
+                      isDark: isDark,
+                      name: name,
+                      sessions: widget.mockSessions?[pid] ?? [],
+                    )
+                  : StreamBuilder<QuerySnapshot>(
+                      stream: FirebaseFirestore.instance
+                          .collection('users')
+                          .doc(pid)
+                          .collection('game_sessions')
+                          .orderBy('timestamp', descending: true)
+                          .limit(6)
+                          .snapshots(),
+                      builder: (context, sessionSnap) {
+                        if (sessionSnap.connectionState == ConnectionState.waiting) {
+                          return const Center(
+                            child: Padding(
+                              padding: EdgeInsets.all(16.0),
+                              child: SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(strokeWidth: 2.5, color: Color(0xFF00796B)),
+                              ),
+                            ),
+                          );
+                        }
+
+                        final docs = sessionSnap.data?.docs ?? [];
+                        final sessionMaps = docs.map((d) => d.data() as Map<String, dynamic>).toList();
+                        return _buildSessionsListFromData(
+                          isDark: isDark,
+                          name: name,
+                          sessions: sessionMaps,
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSessionsListFromData({
+    required bool isDark,
+    required String name,
+    required List<Map<String, dynamic>> sessions,
+  }) {
+    if (sessions.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14.0, horizontal: 8.0),
+        child: Column(
+          children: [
+            Icon(Icons.history_toggle_off_rounded, size: 36, color: isDark ? Colors.white38 : Colors.grey.shade400),
+            const SizedBox(height: 8),
+            Text(
+              'No Sessions Recorded Yet',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+                color: isDark ? Colors.white : Colors.black87,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'When $name completes brain exercises, their tasks and scores will appear here.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: isDark ? Colors.white60 : Colors.grey.shade600),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return ListView.separated(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: sessions.length,
+      separatorBuilder: (context, index) => const SizedBox(height: 8),
+      itemBuilder: (context, index) {
+        final data = sessions[index];
+        final gameId = data['gameId'] ?? 'game';
+        final accuracy = (data['accuracyPercentage'] as num?)?.toInt() ?? 0;
+        final level = (data['difficultyLevel'] as num?)?.toInt() ?? 1;
+        final durationSec = (data['completionTimeSeconds'] as num?)?.toInt() ?? 0;
+        final dateStr = _formatSessionTimestamp(data['timestamp']);
+
+        GameHubVisual? visual;
+        IconData fallbackIcon;
+        String gameTitle;
+        Color accentColor;
+        Color cardBg;
+        Color borderColor;
+
+        if (gameId == 'focus_finder') {
+          visual = GameHubVisual.focusFinder;
+          fallbackIcon = Icons.center_focus_strong_rounded;
+          gameTitle = 'Focus Finder';
+          accentColor = const Color(0xFFD97706);
+          cardBg = const Color(0xFFFFFBEB);
+          borderColor = const Color(0xFFFDE68A);
+        } else if (gameId == 'memory_match') {
+          visual = GameHubVisual.memoryMatch;
+          fallbackIcon = Icons.psychology_rounded;
+          gameTitle = 'Memory Match';
+          accentColor = const Color(0xFFD81B60);
+          cardBg = const Color(0xFFFFF5F7);
+          borderColor = const Color(0xFFFED7E2);
+        } else if (gameId == 'pattern_path') {
+          visual = GameHubVisual.patternPath;
+          fallbackIcon = Icons.extension_rounded;
+          gameTitle = 'Pattern Path';
+          accentColor = const Color(0xFF16A34A);
+          cardBg = const Color(0xFFF0FDF4);
+          borderColor = const Color(0xFFBBF7D0);
+        } else if (gameId == 'memory_recall') {
+          visual = GameHubVisual.memoryRecall;
+          fallbackIcon = Icons.history_edu_rounded;
+          gameTitle = 'Memory Recall';
+          accentColor = const Color(0xFF2563EB);
+          cardBg = const Color(0xFFF0F4F8);
+          borderColor = const Color(0xFFD1E2EE);
+        } else {
+          visual = null;
+          fallbackIcon = Icons.sports_esports_rounded;
+          gameTitle = (data['gameCategory'] ?? 'Cognitive Task').toString();
+          accentColor = const Color(0xFF00796B);
+          cardBg = const Color(0xFFE0F2F1);
+          borderColor = const Color(0xFFB2DFDB);
+        }
+
+        Color accTextColor;
+        Color accBgColor;
+        if (accuracy >= 80) {
+          accTextColor = const Color(0xFF2E7D32);
+          accBgColor = isDark ? const Color(0xFF1B2E24) : const Color(0xFFE8F5E9);
+        } else if (accuracy >= 50) {
+          accTextColor = const Color(0xFFE65100);
+          accBgColor = isDark ? const Color(0xFF2E1F12) : const Color(0xFFFFF3E0);
+        } else {
+          accTextColor = const Color(0xFFC62828);
+          accBgColor = isDark ? const Color(0xFF2E1416) : const Color(0xFFFFEBEE);
+        }
+
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF232B2B) : const Color(0xFFF8FAF9),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: isDark ? Colors.white10 : const Color(0xFFE8EEEC),
+            ),
+          ),
+          child: Row(
+            children: [
+              // Game Visual Container (Exact Patient UI identity)
+              Container(
+                width: 44,
+                height: 44,
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF263238) : cardBg,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: isDark ? Colors.white12 : borderColor,
+                    width: 1.2,
+                  ),
+                ),
+                child: Center(
+                  child: visual != null
+                      ? GameHubIllustration(visual: visual, size: 36)
+                      : Icon(fallbackIcon, color: accentColor, size: 22),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          gameTitle,
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.bold,
+                            color: isDark ? Colors.white : Colors.black87,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: accBgColor,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            '$accuracy%',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: accTextColor,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 5),
+                    Row(
+                      children: [
+                        Text(
+                          'Level $level',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: isDark ? Colors.white70 : Colors.grey.shade700,
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                        Text('•', style: TextStyle(color: Colors.grey.shade400, fontSize: 10)),
+                        const SizedBox(width: 5),
+                        Text(
+                          '${durationSec}s',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: isDark ? Colors.white60 : Colors.grey.shade600,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            dateStr,
+                            textAlign: TextAlign.end,
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              color: isDark ? Colors.white38 : Colors.grey.shade500,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         );
       },
     );
@@ -949,327 +1321,509 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
     VoidCallback? onTap,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: color.withOpacity(isDark ? 0.35 : 0.18), width: 1.2),
-          boxShadow: [
-            BoxShadow(
-              color: color.withOpacity(isDark ? 0.14 : 0.06),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isSmall = screenWidth < 360;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: EdgeInsets.all(isSmall ? 10.0 : 13.0),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
+              width: 1.1,
             ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: color.withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(12),
+            boxShadow: isDark
+                ? null
+                : [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.03),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    padding: EdgeInsets.all(isSmall ? 6 : 7),
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: isDark ? 0.22 : 0.12),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(icon, color: color, size: isSmall ? 17 : 19),
                   ),
-                  child: Icon(icon, color: color, size: 22),
-                ),
-                if (badge != null)
-                  Flexible(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: color.withOpacity(0.09),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        badge,
-                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: color),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                  if (badge != null)
+                    Flexible(
+                      child: Container(
+                        padding: EdgeInsets.symmetric(horizontal: isSmall ? 5 : 7, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: color.withValues(alpha: isDark ? 0.18 : 0.10),
+                          borderRadius: BorderRadius.circular(7),
+                        ),
+                        child: Text(
+                          badge,
+                          style: TextStyle(
+                            fontSize: isSmall ? 9.5 : 10.5,
+                            fontWeight: FontWeight.bold,
+                            color: color,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ),
+                ],
+              ),
+              SizedBox(height: isSmall ? 7 : 9),
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: isSmall ? 11 : 12,
+                  fontWeight: FontWeight.w600,
+                  color: isDark ? Colors.white70 : const Color(0xFF2C3E50),
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 2),
+              Text(
+                value,
+                style: TextStyle(
+                  fontSize: isSmall ? 17 : (screenWidth < 380 ? 19 : 21),
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                  letterSpacing: -0.3,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 3),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontSize: isSmall ? 9.5 : 10.5,
+                        color: isDark ? Colors.white54 : Colors.grey.shade600,
+                        fontWeight: FontWeight.normal,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Text(
-              value,
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                color: isDark ? Colors.white : Colors.black87,
-                letterSpacing: -0.5,
+                  if (onTap != null) ...[
+                    const SizedBox(width: 3),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: isSmall ? 12 : 14,
+                      color: isDark ? Colors.white38 : Colors.grey.shade400,
+                    ),
+                  ],
+                ],
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.bold,
-                color: isDark ? Colors.white : Colors.black87,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: 2),
-            Text(
-              subtitle,
-              style: TextStyle(
-                fontSize: 11,
-                color: isDark ? Colors.white70 : Colors.grey.shade600,
-                fontWeight: FontWeight.w500,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 
   void _showLinkedPatientsSheet(List<String> patients) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final screenHeight = MediaQuery.of(context).size.height;
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) {
         return Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          decoration: BoxDecoration(
+            color: theme.cardColor,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            boxShadow: isDark
+                ? null
+                : [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.10),
+                      blurRadius: 20,
+                      offset: const Offset(0, -4),
+                    ),
+                  ],
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
           constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(context).size.height * 0.75,
+            maxHeight: screenHeight * 0.75,
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Drag Handle
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
-                    borderRadius: BorderRadius.circular(2),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Drag Handle
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: isDark ? Colors.white24 : Colors.grey.shade300,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 16),
+                const SizedBox(height: 12),
 
-              // Title Header
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF00796B).withOpacity(0.12),
-                          borderRadius: BorderRadius.circular(10),
+                // Title Header
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(7),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF00796B).withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Icon(Icons.people_alt_rounded, color: Color(0xFF00796B), size: 18),
                         ),
-                        child: const Icon(Icons.people_alt_rounded, color: Color(0xFF00796B), size: 20),
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        'Linked Patients (${patients.length})',
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87),
-                      ),
-                    ],
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close, color: Colors.grey),
-                    onPressed: () => Navigator.pop(ctx),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              const Divider(height: 1),
-              const SizedBox(height: 16),
-
-              // Content: If Empty or List
-              if (patients.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
-                  child: Column(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(20),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Linked Patients',
+                          style: TextStyle(
+                            fontSize: 16.5,
+                            fontWeight: FontWeight.bold,
+                            color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF00796B).withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            '${patients.length} Active',
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF00796B),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                      icon: Container(
+                        padding: const EdgeInsets.all(5),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF00796B).withOpacity(0.08),
+                          color: isDark ? Colors.white10 : Colors.grey.shade100,
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(
-                          Icons.person_off_rounded,
-                          size: 48,
-                          color: Color(0xFF00796B),
-                        ),
+                        child: Icon(Icons.close_rounded, size: 16, color: isDark ? Colors.white70 : Colors.grey.shade700),
                       ),
-                      const SizedBox(height: 18),
-                      const Text(
-                        'No Linked Patients',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'You have not linked any patients yet.\nAsk your patient for their 6-character Connect Code to link accounts.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 13, color: Colors.grey.shade600, height: 1.4),
-                      ),
-                      const SizedBox(height: 24),
-                      ElevatedButton.icon(
-                        onPressed: () {
-                          Navigator.pop(ctx);
-                          _showAddPatientDialog();
-                        },
-                        icon: const Icon(Icons.add_link_rounded, size: 18),
-                        label: const Text('Connect Patient Now', style: TextStyle(fontWeight: FontWeight.bold)),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF00796B),
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                        ),
-                      ),
-                    ],
-                  ),
-                )
-              else
+                      onPressed: () => Navigator.pop(ctx),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Divider(height: 1, color: isDark ? Colors.white12 : Colors.grey.shade200),
+                const SizedBox(height: 10),
+
+                // Content: If Empty or List
                 Expanded(
-                  child: ListView.separated(
-                    shrinkWrap: true,
-                    itemCount: patients.length,
-                    separatorBuilder: (context, index) => const SizedBox(height: 12),
-                    itemBuilder: (context, index) {
-                      final patientId = patients[index];
-                      return FutureBuilder<DocumentSnapshot>(
-                        future: FirebaseFirestore.instance.collection('users').doc(patientId).get(),
-                        builder: (context, snap) {
-                          if (!snap.hasData) {
-                            return Container(
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                color: Colors.grey.shade50,
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                              child: const Center(
-                                child: SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF00796B)),
-                                ),
-                              ),
-                            );
-                          }
-
-                          final data = snap.data?.data() as Map<String, dynamic>?;
-                          final name = data?['name'] ?? 'Patient ${index + 1}';
-                          final code = data?['shareCode'] ?? 'N/A';
-                          final age = data?['age'] ?? '';
-                          final gender = data?['gender'] ?? '';
-
-                          return Container(
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(color: const Color(0xFF00796B).withOpacity(0.18)),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: const Color(0xFF00796B).withOpacity(0.04),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                            child: Row(
+                  child: patients.isEmpty
+                      ? Center(
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
-                                CircleAvatar(
-                                  radius: 26,
-                                  backgroundColor: const Color(0xFF00796B),
-                                  child: Text(
-                                    name.isNotEmpty ? name[0].toUpperCase() : 'P',
-                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white),
+                                Container(
+                                  padding: const EdgeInsets.all(14),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF00796B).withValues(alpha: 0.08),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.person_add_alt_1_rounded,
+                                    size: 32,
+                                    color: Color(0xFF00796B),
                                   ),
                                 ),
-                                const SizedBox(width: 14),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          Flexible(
-                                            child: Text(
-                                              name,
-                                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.black87),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                            decoration: BoxDecoration(
-                                              color: Colors.green.shade50,
-                                              borderRadius: BorderRadius.circular(6),
-                                            ),
-                                            child: Text(
-                                              'Active 🟢',
-                                              style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.green.shade800),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        'Code: $code${age.isNotEmpty ? " • $age yrs" : ""}${gender.isNotEmpty ? " • $gender" : ""}',
-                                        style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-                                      ),
-                                    ],
+                                const SizedBox(height: 12),
+                                Text(
+                                  'No Linked Patients Yet',
+                                  style: TextStyle(
+                                    fontSize: 15.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: isDark ? Colors.white : const Color(0xFF1B3B36),
                                   ),
                                 ),
-                                const SizedBox(width: 8),
-                                ElevatedButton(
+                                const SizedBox(height: 6),
+                                Text(
+                                  'Connect a patient using their 6-character Connect Code to view real-time cognitive activity and health updates.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: isDark ? Colors.white60 : Colors.grey.shade600,
+                                    height: 1.35,
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
+                                ElevatedButton.icon(
                                   onPressed: () {
                                     Navigator.pop(ctx);
-                                    setState(() => _currentIndex = 1);
+                                    _showAddPatientDialog();
                                   },
+                                  icon: const Icon(Icons.add_link_rounded, size: 16),
+                                  label: const Text('Connect Patient Now', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: const Color(0xFF00796B),
                                     foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                     elevation: 0,
                                   ),
-                                  child: const Text('View', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                                 ),
                               ],
                             ),
+                          ),
+                        )
+                      : ListView.separated(
+                      shrinkWrap: true,
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      itemCount: patients.length,
+                      separatorBuilder: (context, index) => const SizedBox(height: 8),
+                      itemBuilder: (context, index) {
+                        final patientId = patients[index];
+                        final mockData = widget.mockPatientDetails?[patientId];
+                        if (mockData != null) {
+                          return _buildPatientCardFromData(
+                            context: context,
+                            ctx: ctx,
+                            index: index,
+                            isDark: isDark,
+                            name: mockData['name'] ?? 'Patient ${index + 1}',
+                            code: mockData['shareCode'] ?? 'N/A',
+                            age: mockData['age']?.toString() ?? '',
+                            gender: mockData['gender'] ?? '',
                           );
-                        },
-                      );
-                    },
+                        }
+
+                        return FutureBuilder<DocumentSnapshot>(
+                          future: FirebaseFirestore.instance.collection('users').doc(patientId).get(),
+                          builder: (context, snap) {
+                            if (!snap.hasData) {
+                              return Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: isDark ? const Color(0xFF232B2B) : Colors.grey.shade50,
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child: const Center(
+                                  child: SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF00796B)),
+                                  ),
+                                ),
+                              );
+                            }
+
+                            final data = snap.data?.data() as Map<String, dynamic>?;
+                            final name = data?['name'] ?? 'Patient ${index + 1}';
+                            final code = data?['shareCode'] ?? 'N/A';
+                            final age = data?['age'] ?? '';
+                            final gender = data?['gender'] ?? '';
+
+                            return _buildPatientCardFromData(
+                              context: context,
+                              ctx: ctx,
+                              index: index,
+                              isDark: isDark,
+                              name: name,
+                              code: code,
+                              age: age.toString(),
+                              gender: gender.toString(),
+                            );
+                          },
+                        );
+                      },
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         );
       },
+    );
+  }
+
+  Widget _buildPatientCardFromData({
+    required BuildContext context,
+    required BuildContext ctx,
+    required int index,
+    required bool isDark,
+    required String name,
+    required String code,
+    required String age,
+    required String gender,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF232B2B) : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark ? Colors.white12 : const Color(0xFFE0F2F1),
+          width: 1.1,
+        ),
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: const Color(0xFF00796B).withValues(alpha: 0.04),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+      ),
+      child: Row(
+        children: [
+          Stack(
+            children: [
+              CircleAvatar(
+                radius: 20,
+                backgroundColor: const Color(0xFF00796B),
+                child: Text(
+                  name.isNotEmpty ? name[0].toUpperCase() : 'P',
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.white),
+                ),
+              ),
+              Positioned(
+                right: 0,
+                bottom: 0,
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF4CAF50),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: isDark ? const Color(0xFF232B2B) : Colors.white, width: 1.5),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        name,
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                          color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                      decoration: BoxDecoration(
+                        color: isDark ? const Color(0xFF1B2E24) : const Color(0xFFE8F5E9),
+                        borderRadius: BorderRadius.circular(5),
+                      ),
+                      child: Text(
+                        'Active',
+                        style: TextStyle(
+                          fontSize: 9,
+                          fontWeight: FontWeight.bold,
+                          color: isDark ? const Color(0xFF81C784) : const Color(0xFF2E7D32),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF00796B).withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(5),
+                      ),
+                      child: Text(
+                        'Code: $code',
+                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF00796B)),
+                      ),
+                    ),
+                    if (age.isNotEmpty || gender.isNotEmpty) ...[
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          '${age.isNotEmpty ? "$age yrs" : ""}${age.isNotEmpty && gender.isNotEmpty ? " • " : ""}${gender.isNotEmpty ? gender : ""}',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            color: isDark ? Colors.white54 : Colors.grey.shade600,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              setState(() => _currentIndex = 1);
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF00796B),
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              elevation: 0,
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: const Text('View ›', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
     );
   }
 
@@ -1285,8 +1839,20 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
   }
 
   void _showSentRequestsSheet() {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    String? uid;
+    if (widget.initialPatients != null) {
+      uid = 'test_caregiver_uid';
+    } else {
+      try {
+        uid = FirebaseAuth.instance.currentUser?.uid;
+      } catch (_) {
+        uid = null;
+      }
+    }
     if (uid == null) return;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final screenHeight = MediaQuery.of(context).size.height;
 
     showModalBottomSheet(
       context: context,
@@ -1294,335 +1860,491 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
       backgroundColor: Colors.transparent,
       builder: (ctx) {
         return Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          decoration: BoxDecoration(
+            color: theme.cardColor,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            boxShadow: isDark
+                ? null
+                : [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.10),
+                      blurRadius: 20,
+                      offset: const Offset(0, -4),
+                    ),
+                  ],
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
           constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(context).size.height * 0.75,
+            maxHeight: screenHeight * 0.75,
           ),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: isDark ? Colors.white24 : Colors.grey.shade300,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(7),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE65100).withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Icon(Icons.pending_actions_rounded, color: Color(0xFFE65100), size: 18),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Pending Requests',
+                          style: TextStyle(
+                            fontSize: 16.5,
+                            fontWeight: FontWeight.bold,
+                            color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                          ),
+                        ),
+                      ],
+                    ),
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                      icon: Container(
+                        padding: const EdgeInsets.all(5),
+                        decoration: BoxDecoration(
+                          color: isDark ? Colors.white10 : Colors.grey.shade100,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(Icons.close_rounded, size: 16, color: isDark ? Colors.white70 : Colors.grey.shade700),
+                      ),
+                      onPressed: () => Navigator.pop(ctx),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Divider(height: 1, color: isDark ? Colors.white12 : Colors.grey.shade200),
+                const SizedBox(height: 10),
+                Expanded(
+                  child: widget.mockRequests != null
+                      ? _buildRequestsListFromData(
+                          ctx: ctx,
+                          isDark: isDark,
+                          items: widget.mockRequests!,
+                        )
+                      : StreamBuilder<QuerySnapshot>(
+                          stream: FirebaseFirestore.instance
+                              .collection('link_requests')
+                              .where('caregiverId', isEqualTo: uid)
+                              .snapshots(),
+                          builder: (context, snap) {
+                            if (snap.connectionState == ConnectionState.waiting) {
+                              return const Center(child: CircularProgressIndicator(color: Color(0xFF00796B)));
+                            }
+
+                            final docs = snap.data?.docs ?? [];
+                            final items = docs.map((d) {
+                              final m = Map<String, dynamic>.from(d.data() as Map<String, dynamic>);
+                              m['id'] = d.id;
+                              return m;
+                            }).toList();
+
+                            return _buildRequestsListFromData(
+                              ctx: ctx,
+                              isDark: isDark,
+                              items: items,
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildRequestsListFromData({
+    required BuildContext ctx,
+    required bool isDark,
+    required List<Map<String, dynamic>> items,
+  }) {
+    if (items.isEmpty) {
+      return Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE65100).withValues(alpha: 0.08),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.mail_outline_rounded, size: 32, color: Color(0xFFE65100)),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'No Requests Sent Yet',
+                style: TextStyle(
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'When you send a connection request to a patient using their Connect Code, it will appear here with its real-time status.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: isDark ? Colors.white60 : Colors.grey.shade600,
+                  height: 1.35,
                 ),
               ),
               const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF00796B).withOpacity(0.12),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Icon(Icons.pending_actions_rounded, color: Color(0xFF00796B), size: 20),
-                      ),
-                      const SizedBox(width: 10),
-                      const Text(
-                        'Sent Link Requests',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87),
-                      ),
-                    ],
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close, color: Colors.grey),
-                    onPressed: () => Navigator.pop(ctx),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              const Divider(height: 1),
-              const SizedBox(height: 16),
-              Expanded(
-                child: StreamBuilder<QuerySnapshot>(
-                  stream: FirebaseFirestore.instance
-                      .collection('link_requests')
-                      .where('caregiverId', isEqualTo: uid)
-                      .snapshots(),
-                  builder: (context, snap) {
-                    if (snap.connectionState == ConnectionState.waiting) {
-                      return const Center(child: CircularProgressIndicator(color: Color(0xFF00796B)));
-                    }
-
-                    final docs = snap.data?.docs ?? [];
-                    if (docs.isEmpty) {
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 24),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(18),
-                              decoration: BoxDecoration(
-                                color: Colors.grey.shade100,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(Icons.mail_outline_rounded, size: 42, color: Colors.grey.shade400),
-                            ),
-                            const SizedBox(height: 16),
-                            const Text(
-                              'No Requests Sent Yet',
-                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              'When you send a connection request to a patient using their Connect Code, it will appear here with its real-time status.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(fontSize: 12, color: Colors.grey.shade600, height: 1.4),
-                            ),
-                            const SizedBox(height: 20),
-                            ElevatedButton.icon(
-                              onPressed: () {
-                                Navigator.pop(ctx);
-                                _showAddPatientDialog();
-                              },
-                              icon: const Icon(Icons.person_add_alt_1_rounded, size: 16),
-                              label: const Text('Send Connection Request'),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF00796B),
-                                foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    }
-
-                    final sortedDocs = List<QueryDocumentSnapshot>.from(docs);
-                    sortedDocs.sort((a, b) {
-                      final aTime = _parseDateTime((a.data() as Map<String, dynamic>)['timestamp']);
-                      final bTime = _parseDateTime((b.data() as Map<String, dynamic>)['timestamp']);
-                      if (aTime == null && bTime == null) return 0;
-                      if (aTime == null) return 1;
-                      if (bTime == null) return -1;
-                      return bTime.compareTo(aTime);
-                    });
-
-                    return ListView.separated(
-                      itemCount: sortedDocs.length,
-                      separatorBuilder: (context, index) => const SizedBox(height: 12),
-                      itemBuilder: (context, index) {
-                        final doc = sortedDocs[index];
-                        final data = doc.data() as Map<String, dynamic>;
-                        final status = (data['status'] ?? 'pending').toString().toLowerCase();
-                        final patientId = data['patientId']?.toString() ?? '';
-                        final fallbackName = data['patientName'] ?? 'Patient';
-                        final code = data['shareCode'] ?? 'N/A';
-                        final dateStr = _formatTimestamp(data['timestamp']);
-
-                        Color badgeBg;
-                        Color badgeFg;
-                        String statusLabel;
-                        IconData statusIcon;
-
-                        if (status == 'accepted') {
-                          badgeBg = Colors.teal.shade50;
-                          badgeFg = const Color(0xFF004D40);
-                          statusLabel = 'Accepted ✅';
-                          statusIcon = Icons.check_circle_rounded;
-                        } else if (status == 'rejected') {
-                          badgeBg = Colors.red.shade50;
-                          badgeFg = Colors.red.shade800;
-                          statusLabel = 'Declined ❌';
-                          statusIcon = Icons.cancel_rounded;
-                        } else {
-                          badgeBg = const Color(0xFF00796B).withOpacity(0.1);
-                          badgeFg = const Color(0xFF004D40);
-                          statusLabel = 'Pending ⏳';
-                          statusIcon = Icons.hourglass_top_rounded;
-                        }
-
-                        return FutureBuilder<DocumentSnapshot>(
-                          future: patientId.isNotEmpty
-                              ? FirebaseFirestore.instance.collection('users').doc(patientId).get()
-                              : null,
-                          builder: (context, patientSnap) {
-                            final pData = patientSnap.data?.data() as Map<String, dynamic>?;
-                            final patientName = pData?['name'] ?? fallbackName;
-                            final age = pData?['age']?.toString() ?? '';
-                            final gender = pData?['gender']?.toString() ?? '';
-                            final language = pData?['language']?.toString() ?? '';
-
-                            return Container(
-                              padding: const EdgeInsets.all(14),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(color: const Color(0xFF00796B).withOpacity(0.18)),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: const Color(0xFF00796B).withOpacity(0.04),
-                                    blurRadius: 8,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ],
-                              ),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  CircleAvatar(
-                                    radius: 24,
-                                    backgroundColor: const Color(0xFF00796B),
-                                    child: Text(
-                                      patientName.isNotEmpty ? patientName[0].toUpperCase() : 'P',
-                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.white),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                          children: [
-                                            Flexible(
-                                              child: Text(
-                                                patientName,
-                                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.black87),
-                                                overflow: TextOverflow.ellipsis,
-                                              ),
-                                            ),
-                                            Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                              decoration: BoxDecoration(
-                                                color: badgeBg,
-                                                borderRadius: BorderRadius.circular(8),
-                                              ),
-                                              child: Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  Icon(statusIcon, size: 12, color: badgeFg),
-                                                  const SizedBox(width: 4),
-                                                  Text(
-                                                    statusLabel,
-                                                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: badgeFg),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 6),
-                                        Wrap(
-                                          spacing: 6,
-                                          runSpacing: 4,
-                                          children: [
-                                            Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                              decoration: BoxDecoration(
-                                                color: const Color(0xFF00796B).withOpacity(0.09),
-                                                borderRadius: BorderRadius.circular(6),
-                                              ),
-                                              child: Text(
-                                                'Code: $code',
-                                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF00796B)),
-                                              ),
-                                            ),
-                                            if (age.isNotEmpty)
-                                              Container(
-                                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                                decoration: BoxDecoration(
-                                                  color: Colors.grey.shade100,
-                                                  borderRadius: BorderRadius.circular(6),
-                                                ),
-                                                child: Text(
-                                                  '$age yrs',
-                                                  style: TextStyle(fontSize: 11, color: Colors.grey.shade700, fontWeight: FontWeight.w600),
-                                                ),
-                                              ),
-                                            if (gender.isNotEmpty)
-                                              Container(
-                                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                                decoration: BoxDecoration(
-                                                  color: Colors.grey.shade100,
-                                                  borderRadius: BorderRadius.circular(6),
-                                                ),
-                                                child: Text(
-                                                  gender,
-                                                  style: TextStyle(fontSize: 11, color: Colors.grey.shade700, fontWeight: FontWeight.w600),
-                                                ),
-                                              ),
-                                            if (language.isNotEmpty)
-                                              Container(
-                                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                                decoration: BoxDecoration(
-                                                  color: Colors.grey.shade100,
-                                                  borderRadius: BorderRadius.circular(6),
-                                                ),
-                                                child: Text(
-                                                  language,
-                                                  style: TextStyle(fontSize: 11, color: Colors.grey.shade700, fontWeight: FontWeight.w600),
-                                                ),
-                                              ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 5),
-                                        Text(
-                                          'Sent $dateStr',
-                                          style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  if (status == 'pending') ...[
-                                    const SizedBox(width: 4),
-                                    IconButton(
-                                      icon: const Icon(Icons.close_rounded, size: 18, color: Colors.grey),
-                                      tooltip: 'Cancel Request',
-                                      padding: EdgeInsets.zero,
-                                      constraints: const BoxConstraints(),
-                                      onPressed: () async {
-                                        final confirm = await showDialog<bool>(
-                                          context: context,
-                                          builder: (c) => AlertDialog(
-                                            title: const Text('Cancel Request?'),
-                                            content: Text('Do you want to cancel the connection request sent to $patientName?'),
-                                            actions: [
-                                              TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('No')),
-                                              ElevatedButton(
-                                                onPressed: () => Navigator.pop(c, true),
-                                                style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
-                                                child: const Text('Cancel Request'),
-                                              ),
-                                            ],
-                                          ),
-                                        );
-                                        if (confirm == true) {
-                                          await FirebaseFirestore.instance.collection('link_requests').doc(doc.id).delete();
-                                        }
-                                      },
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            );
-                          },
-                        );
-                      },
-                    );
-                  },
+              ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  _showAddPatientDialog();
+                },
+                icon: const Icon(Icons.person_add_alt_1_rounded, size: 16),
+                label: const Text('Send Connection Request', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF00796B),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  elevation: 0,
                 ),
               ),
             ],
           ),
+        ),
+      );
+    }
+
+    final sortedDocs = List<Map<String, dynamic>>.from(items);
+    sortedDocs.sort((a, b) {
+      final aTime = _parseDateTime(a['timestamp']);
+      final bTime = _parseDateTime(b['timestamp']);
+      if (aTime == null && bTime == null) return 0;
+      if (aTime == null) return 1;
+      if (bTime == null) return -1;
+      return bTime.compareTo(aTime);
+    });
+
+    return ListView.separated(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      itemCount: sortedDocs.length,
+      separatorBuilder: (context, index) => const SizedBox(height: 8),
+      itemBuilder: (context, index) {
+        final data = sortedDocs[index];
+        final docId = data['id']?.toString() ?? '';
+        final status = (data['status'] ?? 'pending').toString().toLowerCase();
+        final patientId = data['patientId']?.toString() ?? '';
+        final fallbackName = data['patientName'] ?? 'Patient';
+        final code = data['shareCode'] ?? 'N/A';
+        final dateStr = _formatTimestamp(data['timestamp']);
+
+        Color badgeBg;
+        Color badgeFg;
+        String statusLabel;
+        IconData statusIcon;
+
+        if (status == 'accepted') {
+          badgeBg = isDark ? const Color(0xFF1B2E24) : const Color(0xFFE8F5E9);
+          badgeFg = isDark ? const Color(0xFF81C784) : const Color(0xFF2E7D32);
+          statusLabel = 'Accepted ✅';
+          statusIcon = Icons.check_circle_rounded;
+        } else if (status == 'rejected') {
+          badgeBg = isDark ? const Color(0xFF2E1416) : const Color(0xFFFFEBEE);
+          badgeFg = isDark ? const Color(0xFFEF9A9A) : const Color(0xFFC62828);
+          statusLabel = 'Declined ❌';
+          statusIcon = Icons.cancel_rounded;
+        } else {
+          badgeBg = isDark ? const Color(0xFF2E1F12) : const Color(0xFFFFF3E0);
+          badgeFg = isDark ? const Color(0xFFFFB74D) : const Color(0xFFE65100);
+          statusLabel = 'Pending ⏳';
+          statusIcon = Icons.hourglass_top_rounded;
+        }
+
+        final mockP = widget.mockPatientDetails?[patientId];
+        if (mockP != null || data['patientDetails'] != null) {
+          final pData = mockP ?? (data['patientDetails'] as Map<String, dynamic>);
+          return _buildRequestCard(
+            context: context,
+            isDark: isDark,
+            docId: docId,
+            status: status,
+            patientName: pData['name'] ?? fallbackName,
+            code: code,
+            age: pData['age']?.toString() ?? '',
+            gender: pData['gender']?.toString() ?? '',
+            language: pData['language']?.toString() ?? '',
+            dateStr: dateStr,
+            badgeBg: badgeBg,
+            badgeFg: badgeFg,
+            statusLabel: statusLabel,
+            statusIcon: statusIcon,
+          );
+        }
+
+        return FutureBuilder<DocumentSnapshot>(
+          future: patientId.isNotEmpty
+              ? FirebaseFirestore.instance.collection('users').doc(patientId).get()
+              : null,
+          builder: (context, patientSnap) {
+            final pData = patientSnap.data?.data() as Map<String, dynamic>?;
+            final patientName = pData?['name'] ?? fallbackName;
+            final age = pData?['age']?.toString() ?? '';
+            final gender = pData?['gender']?.toString() ?? '';
+            final language = pData?['language']?.toString() ?? '';
+
+            return _buildRequestCard(
+              context: context,
+              isDark: isDark,
+              docId: docId,
+              status: status,
+              patientName: patientName,
+              code: code,
+              age: age,
+              gender: gender,
+              language: language,
+              dateStr: dateStr,
+              badgeBg: badgeBg,
+              badgeFg: badgeFg,
+              statusLabel: statusLabel,
+              statusIcon: statusIcon,
+            );
+          },
         );
       },
+    );
+  }
+
+  Widget _buildRequestCard({
+    required BuildContext context,
+    required bool isDark,
+    required String docId,
+    required String status,
+    required String patientName,
+    required String code,
+    required String age,
+    required String gender,
+    required String language,
+    required String dateStr,
+    required Color badgeBg,
+    required Color badgeFg,
+    required String statusLabel,
+    required IconData statusIcon,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF232B2B) : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark ? Colors.white12 : const Color(0xFFE0F2F1),
+          width: 1.1,
+        ),
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: const Color(0xFF00796B).withValues(alpha: 0.04),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 17,
+                      backgroundColor: const Color(0xFF00796B),
+                      child: Text(
+                        patientName.isNotEmpty ? patientName[0].toUpperCase() : 'P',
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.white),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        patientName,
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                          color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                decoration: BoxDecoration(
+                  color: badgeBg,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(statusIcon, size: 11, color: badgeFg),
+                    const SizedBox(width: 3.5),
+                    Text(
+                      statusLabel,
+                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: badgeFg),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 7),
+          Wrap(
+            spacing: 5,
+            runSpacing: 4,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF00796B).withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(5),
+                ),
+                child: Text(
+                  'Code: $code',
+                  style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF00796B)),
+                ),
+              ),
+              if (age.isNotEmpty)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                  decoration: BoxDecoration(
+                    color: isDark ? Colors.white10 : Colors.grey.shade100,
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                  child: Text(
+                    '$age yrs',
+                    style: TextStyle(fontSize: 10.5, color: isDark ? Colors.white70 : Colors.grey.shade700),
+                  ),
+                ),
+              if (gender.isNotEmpty)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                  decoration: BoxDecoration(
+                    color: isDark ? Colors.white10 : Colors.grey.shade100,
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                  child: Text(
+                    gender,
+                    style: TextStyle(fontSize: 10.5, color: isDark ? Colors.white70 : Colors.grey.shade700),
+                  ),
+                ),
+              if (language.isNotEmpty)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                  decoration: BoxDecoration(
+                    color: isDark ? Colors.white10 : Colors.grey.shade100,
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                  child: Text(
+                    language,
+                    style: TextStyle(fontSize: 10.5, color: isDark ? Colors.white70 : Colors.grey.shade700),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 7),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.access_time_rounded, size: 11, color: isDark ? Colors.white38 : Colors.grey.shade500),
+                  const SizedBox(width: 4),
+                  Text(
+                    'Sent $dateStr',
+                    style: TextStyle(fontSize: 10.5, color: isDark ? Colors.white38 : Colors.grey.shade500),
+                  ),
+                ],
+              ),
+              if (status == 'pending')
+                InkWell(
+                  onTap: () async {
+                    final confirm = await showDialog<bool>(
+                      context: context,
+                      builder: (c) => AlertDialog(
+                        title: const Text('Cancel Request?'),
+                        content: Text('Do you want to cancel the connection request sent to $patientName?'),
+                        actions: [
+                          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('No')),
+                          ElevatedButton(
+                            onPressed: () => Navigator.pop(c, true),
+                            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+                            child: const Text('Cancel Request'),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (confirm == true && docId.isNotEmpty) {
+                      await FirebaseFirestore.instance.collection('link_requests').doc(docId).delete();
+                    }
+                  },
+                  borderRadius: BorderRadius.circular(6),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                    decoration: BoxDecoration(
+                      color: isDark ? Colors.red.shade900.withValues(alpha: 0.25) : Colors.red.shade50,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.close_rounded, size: 12, color: isDark ? Colors.red.shade300 : Colors.red.shade700),
+                        const SizedBox(width: 3),
+                        Text(
+                          'Cancel',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                            color: isDark ? Colors.red.shade300 : Colors.red.shade700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
@@ -1896,7 +2618,13 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
 
   // 2. PATIENTS TAB (Live Telemetry & Detail View)
   Widget _buildPatientsTab() {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    String? uid;
+    try {
+      uid = FirebaseAuth.instance.currentUser?.uid;
+    } catch (_) {
+      uid = null;
+    }
+    if (uid == null) return const Center(child: Text("Not logged in"));
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final theme = Theme.of(context);
 
@@ -2089,7 +2817,13 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
 
   // 3. ALERTS TAB (Live Smart Alerts for all patients)
   Widget _buildAlertsTab() {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    String? uid;
+    try {
+      uid = FirebaseAuth.instance.currentUser?.uid;
+    } catch (_) {
+      uid = null;
+    }
+    if (uid == null) return const Center(child: Text("Not logged in"));
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return StreamBuilder<DocumentSnapshot>(
@@ -2199,7 +2933,12 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
 
   // 4. PROFILE TAB
   Widget _buildProfileTab() {
-    final user = FirebaseAuth.instance.currentUser;
+    User? user;
+    try {
+      user = FirebaseAuth.instance.currentUser;
+    } catch (_) {
+      user = null;
+    }
     final appProvider = context.watch<AppProvider>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final name = appProvider.userName ?? 'Caregiver';
@@ -2372,72 +3111,77 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
               BoxShadow(color: Colors.grey.withOpacity(0.06), blurRadius: 10, offset: const Offset(0, 3)),
             ],
           ),
-          child: Column(
-            children: [
-              ListTile(
-                leading: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(10)),
-                  child: const Icon(Icons.person_add_alt_1_rounded, color: Colors.blue, size: 20),
+          child: Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(20),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                ListTile(
+                  leading: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(10)),
+                    child: const Icon(Icons.person_add_alt_1_rounded, color: Colors.blue, size: 20),
+                  ),
+                  title: Text('Add Patient', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: isDark ? Colors.white : Colors.black87)),
+                  subtitle: Text('Link patient using Connect Code', style: TextStyle(fontSize: 12, color: isDark ? Colors.white70 : Colors.grey.shade600)),
+                  trailing: const Icon(Icons.chevron_right, color: Colors.grey),
+                  onTap: _showAddPatientDialog,
                 ),
-                title: Text('Add Patient', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: isDark ? Colors.white : Colors.black87)),
-                subtitle: Text('Link patient using Connect Code', style: TextStyle(fontSize: 12, color: isDark ? Colors.white70 : Colors.grey.shade600)),
-                trailing: const Icon(Icons.chevron_right, color: Colors.grey),
-                onTap: _showAddPatientDialog,
-              ),
-              const Divider(height: 1),
-              ListTile(
-                leading: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(color: Colors.amber.shade50, borderRadius: BorderRadius.circular(10)),
-                  child: Icon(Icons.settings_outlined, color: Colors.amber.shade900, size: 20),
+                const Divider(height: 1),
+                ListTile(
+                  leading: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(color: Colors.amber.shade50, borderRadius: BorderRadius.circular(10)),
+                    child: Icon(Icons.settings_outlined, color: Colors.amber.shade900, size: 20),
+                  ),
+                  title: Text('Settings & Preferences', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: isDark ? Colors.white : Colors.black87)),
+                  subtitle: Text('Dark mode, notifications & sync', style: TextStyle(fontSize: 12, color: isDark ? Colors.white70 : Colors.grey.shade600)),
+                  trailing: const Icon(Icons.chevron_right, color: Colors.grey),
+                  onTap: _openSettingsSheet,
                 ),
-                title: Text('Settings & Preferences', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: isDark ? Colors.white : Colors.black87)),
-                subtitle: Text('Dark mode, notifications & sync', style: TextStyle(fontSize: 12, color: isDark ? Colors.white70 : Colors.grey.shade600)),
-                trailing: const Icon(Icons.chevron_right, color: Colors.grey),
-                onTap: _openSettingsSheet,
-              ),
-              const Divider(height: 1),
-              ListTile(
-                leading: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(color: Colors.red.shade50, borderRadius: BorderRadius.circular(10)),
-                  child: const Icon(Icons.logout_rounded, color: Colors.red, size: 20),
-                ),
-                title: const Text('Logout', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.red)),
-                trailing: const Icon(Icons.chevron_right, color: Colors.red),
-                onTap: () async {
-                  final hive = context.read<HiveService>();
-                  final nav = Navigator.of(context);
-                  final confirm = await showDialog<bool>(
-                    context: context,
-                    builder: (c) => AlertDialog(
-                      title: const Text('Logout?'),
-                      content: const Text('Are you sure you want to log out of your Caregiver account?'),
-                      actions: [
-                        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-                        ElevatedButton(
-                          onPressed: () => Navigator.pop(c, true),
-                          style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
-                          child: const Text('Logout'),
-                        ),
-                      ],
-                    ),
-                  );
-                  if (confirm == true) {
-                    try {
-                      await GoogleSignIn().signOut();
-                    } catch (_) {}
-                    await FirebaseAuth.instance.signOut();
-                    await hive.saveUserProfile({});
-                    nav.pushAndRemoveUntil(
-                      MaterialPageRoute(builder: (context) => const AuthScreen()),
-                      (route) => false,
+                const Divider(height: 1),
+                ListTile(
+                  leading: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(color: Colors.red.shade50, borderRadius: BorderRadius.circular(10)),
+                    child: const Icon(Icons.logout_rounded, color: Colors.red, size: 20),
+                  ),
+                  title: const Text('Logout', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.red)),
+                  trailing: const Icon(Icons.chevron_right, color: Colors.red),
+                  onTap: () async {
+                    final hive = context.read<HiveService>();
+                    final nav = Navigator.of(context);
+                    final confirm = await showDialog<bool>(
+                      context: context,
+                      builder: (c) => AlertDialog(
+                        title: const Text('Logout?'),
+                        content: const Text('Are you sure you want to log out of your Caregiver account?'),
+                        actions: [
+                          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+                          ElevatedButton(
+                            onPressed: () => Navigator.pop(c, true),
+                            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+                            child: const Text('Logout'),
+                          ),
+                        ],
+                      ),
                     );
-                  }
-                },
-              ),
-            ],
+                    if (confirm == true) {
+                      try {
+                        await GoogleSignIn().signOut();
+                      } catch (_) {}
+                      await FirebaseAuth.instance.signOut();
+                      await hive.saveUserProfile({});
+                      nav.pushAndRemoveUntil(
+                        MaterialPageRoute(builder: (context) => const AuthScreen()),
+                        (route) => false,
+                      );
+                    }
+                  },
+                ),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 24),
@@ -2658,7 +3402,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
     showDialog(
       context: context,
       barrierDismissible: true,
-      builder: (context) => const _AnimatedLinkPatientDialog(),
+      builder: (context) => const AnimatedLinkPatientDialog(),
     );
   }
 
@@ -2771,14 +3515,14 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
   }
 }
 
-class _AnimatedLinkPatientDialog extends StatefulWidget {
-  const _AnimatedLinkPatientDialog();
+class AnimatedLinkPatientDialog extends StatefulWidget {
+  const AnimatedLinkPatientDialog({super.key});
 
   @override
-  State<_AnimatedLinkPatientDialog> createState() => _AnimatedLinkPatientDialogState();
+  State<AnimatedLinkPatientDialog> createState() => _AnimatedLinkPatientDialogState();
 }
 
-class _AnimatedLinkPatientDialogState extends State<_AnimatedLinkPatientDialog> {
+class _AnimatedLinkPatientDialogState extends State<AnimatedLinkPatientDialog> {
   final TextEditingController _codeController = TextEditingController();
   bool _isLoading = false;
   bool _isSuccess = false;
@@ -2845,9 +3589,10 @@ class _AnimatedLinkPatientDialogState extends State<_AnimatedLinkPatientDialog> 
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      backgroundColor: Colors.white,
+      backgroundColor: theme.cardColor,
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       child: AnimatedSize(
         duration: const Duration(milliseconds: 350),
@@ -2876,6 +3621,7 @@ class _AnimatedLinkPatientDialogState extends State<_AnimatedLinkPatientDialog> 
   }
 
   Widget _buildFormView() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Column(
       key: const ValueKey('form_view'),
       mainAxisSize: MainAxisSize.min,
@@ -2886,30 +3632,73 @@ class _AnimatedLinkPatientDialogState extends State<_AnimatedLinkPatientDialog> 
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: const Color(0xFF00796B).withOpacity(0.12),
+                color: const Color(0xFF00796B).withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(Icons.person_add_alt_1_rounded, color: Color(0xFF00796B), size: 24),
+              child: const Icon(Icons.person_add_alt_1_rounded, color: Color(0xFF00796B), size: 22),
             ),
             const SizedBox(width: 12),
-            const Expanded(
-              child: Text(
-                'Connect Patient',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Connect Patient',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                    ),
+                  ),
+                  Text(
+                    'Link via 6-character code',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: isDark ? Colors.white60 : Colors.grey.shade600,
+                    ),
+                  ),
+                ],
               ),
             ),
             IconButton(
-              icon: const Icon(Icons.close, color: Colors.grey, size: 20),
+              icon: Container(
+                padding: const EdgeInsets.all(5),
+                decoration: BoxDecoration(
+                  color: isDark ? Colors.white10 : Colors.grey.shade100,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(Icons.close_rounded, size: 16, color: isDark ? Colors.white70 : Colors.grey.shade700),
+              ),
               onPressed: () => Navigator.of(context).pop(),
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(),
             ),
           ],
         ),
-        const SizedBox(height: 14),
-        Text(
-          'Enter the 6-character Connect Code from the patient\'s profile tab:',
-          style: TextStyle(fontSize: 13, color: Colors.grey.shade600, height: 1.4),
+        const SizedBox(height: 16),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF1B2E27) : const Color(0xFFE0F2F1).withValues(alpha: 0.6),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: isDark ? Colors.white10 : const Color(0xFFB2DFDB)),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.lightbulb_outline_rounded, size: 16, color: Color(0xFF00796B)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Ask your patient for the Connect Code found in their Profile tab.',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: isDark ? Colors.white70 : const Color(0xFF004D40),
+                    height: 1.3,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 18),
         TextField(
@@ -2928,18 +3717,18 @@ class _AnimatedLinkPatientDialogState extends State<_AnimatedLinkPatientDialog> 
               fontSize: 15,
               fontWeight: FontWeight.normal,
               letterSpacing: 1,
-              color: Colors.grey.shade400,
+              color: isDark ? Colors.white30 : Colors.grey.shade400,
             ),
             filled: true,
-            fillColor: Colors.grey.shade50,
+            fillColor: isDark ? const Color(0xFF263238) : const Color(0xFFF8FAF9),
             contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide(color: Colors.grey.shade300),
+              borderSide: BorderSide(color: isDark ? Colors.white12 : Colors.grey.shade300),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide(color: Colors.grey.shade300),
+              borderSide: BorderSide(color: isDark ? Colors.white12 : Colors.grey.shade300),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
@@ -2953,10 +3742,18 @@ class _AnimatedLinkPatientDialogState extends State<_AnimatedLinkPatientDialog> 
             builder: (context) {
               final isAlreadySent = _errorMessage!.toLowerCase().contains('already sent') ||
                   _errorMessage!.toLowerCase().contains('already linked');
-              final bgColor = isAlreadySent ? Colors.amber.shade50 : Colors.red.shade50;
-              final borderColor = isAlreadySent ? Colors.amber.shade300 : Colors.red.shade200;
-              final iconColor = isAlreadySent ? Colors.amber.shade900 : Colors.red;
-              final textColor = isAlreadySent ? Colors.amber.shade900 : Colors.red.shade800;
+              final bgColor = isAlreadySent
+                  ? (isDark ? const Color(0xFF2E1F12) : Colors.amber.shade50)
+                  : (isDark ? const Color(0xFF2E1416) : Colors.red.shade50);
+              final borderColor = isAlreadySent
+                  ? (isDark ? Colors.amber.shade700 : Colors.amber.shade300)
+                  : (isDark ? Colors.red.shade700 : Colors.red.shade200);
+              final iconColor = isAlreadySent
+                  ? (isDark ? Colors.amber.shade300 : Colors.amber.shade900)
+                  : (isDark ? Colors.red.shade300 : Colors.red);
+              final textColor = isAlreadySent
+                  ? (isDark ? Colors.amber.shade200 : Colors.amber.shade900)
+                  : (isDark ? Colors.red.shade200 : Colors.red.shade800);
 
               return Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -2994,10 +3791,16 @@ class _AnimatedLinkPatientDialogState extends State<_AnimatedLinkPatientDialog> 
                 onPressed: _isLoading ? null : () => Navigator.of(context).pop(),
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 13),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  side: BorderSide(color: Colors.grey.shade300),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  side: BorderSide(color: isDark ? Colors.white24 : Colors.grey.shade300),
                 ),
-                child: const Text('Cancel', style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold)),
+                child: Text(
+                  'Cancel',
+                  style: TextStyle(
+                    color: isDark ? Colors.white70 : Colors.grey.shade700,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ),
             ),
             const SizedBox(width: 12),
@@ -3009,8 +3812,8 @@ class _AnimatedLinkPatientDialogState extends State<_AnimatedLinkPatientDialog> 
                   backgroundColor: const Color(0xFF00796B),
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 13),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  elevation: 2,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  elevation: 0,
                 ),
                 child: _isLoading
                     ? const SizedBox(
@@ -3035,6 +3838,7 @@ class _AnimatedLinkPatientDialogState extends State<_AnimatedLinkPatientDialog> 
   }
 
   Widget _buildSuccessView() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Column(
       key: const ValueKey('success_view'),
       mainAxisSize: MainAxisSize.min,
@@ -3054,12 +3858,12 @@ class _AnimatedLinkPatientDialogState extends State<_AnimatedLinkPatientDialog> 
           child: Container(
             padding: const EdgeInsets.all(22),
             decoration: BoxDecoration(
-              color: Colors.green.shade50,
+              color: isDark ? const Color(0xFF1B2E24) : const Color(0xFFE8F5E9),
               shape: BoxShape.circle,
-              border: Border.all(color: Colors.green.shade400, width: 2.5),
+              border: Border.all(color: const Color(0xFF81C784), width: 2.5),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.green.withOpacity(0.25),
+                  color: const Color(0xFF4CAF50).withValues(alpha: 0.22),
                   blurRadius: 18,
                   offset: const Offset(0, 5),
                 ),
@@ -3067,31 +3871,31 @@ class _AnimatedLinkPatientDialogState extends State<_AnimatedLinkPatientDialog> 
             ),
             child: const Icon(
               Icons.check_rounded,
-              size: 50,
-              color: Colors.green,
+              size: 48,
+              color: Color(0xFF2E7D32),
             ),
           ),
         ),
-        const SizedBox(height: 20),
-        const Text(
+        const SizedBox(height: 18),
+        Text(
           'Request Sent! 🤝',
           style: TextStyle(
             fontSize: 21,
             fontWeight: FontWeight.bold,
-            color: Colors.black87,
+            color: isDark ? Colors.white : const Color(0xFF1B3B36),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         Text(
           'Connection request sent to patient.\nThey can accept it from their notification drawer to complete linking.',
           textAlign: TextAlign.center,
           style: TextStyle(
-            fontSize: 13,
-            color: Colors.grey.shade600,
+            fontSize: 12.5,
+            color: isDark ? Colors.white60 : Colors.grey.shade600,
             height: 1.4,
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
       ],
     );
   }
@@ -3232,4 +4036,120 @@ class _CaregiverSyncDialogState extends State<_CaregiverSyncDialog> with SingleT
       ),
     );
   }
+}
+
+class _CaregiverIllustrationPainter extends CustomPainter {
+  const _CaregiverIllustrationPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    // Soft mint background glow/circle
+    final bgPaint = Paint()
+      ..color = const Color(0xFFE0F2F1).withValues(alpha: 0.55)
+      ..style = PaintingStyle.fill;
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(w * 0.58, h * 0.60), width: w * 0.76, height: h * 0.65),
+      bgPaint,
+    );
+
+    // Floating teal/mint heart balloons
+    _drawHeart(canvas, Offset(w * 0.78, h * 0.20), w * 0.11, const Color(0xFF80CBC4));
+    _drawHeart(canvas, Offset(w * 0.94, h * 0.32), w * 0.13, const Color(0xFF4DB6AC));
+    _drawHeart(canvas, Offset(w * 0.60, h * 0.12), w * 0.08, const Color(0xFF81C784));
+    _drawHeart(canvas, Offset(w * 0.35, h * 0.22), w * 0.07, const Color(0xFF26A69A));
+
+    // Elderly Patient (Left)
+    // Body / Cardigan (soft sage green)
+    final patientBody = Path()
+      ..moveTo(w * 0.22, h * 0.98)
+      ..quadraticBezierTo(w * 0.24, h * 0.72, w * 0.38, h * 0.68)
+      ..quadraticBezierTo(w * 0.52, h * 0.72, w * 0.54, h * 0.98)
+      ..close();
+    canvas.drawPath(patientBody, Paint()..color = const Color(0xFF81C784));
+
+    // Patient Head
+    final patientHeadCenter = Offset(w * 0.38, h * 0.56);
+    canvas.drawCircle(patientHeadCenter, w * 0.15, Paint()..color = const Color(0xFFFFCCBC));
+
+    // Patient Silver/Grey Hair
+    final patientHair = Path()
+      ..addArc(Rect.fromCircle(center: patientHeadCenter, radius: w * 0.155), -3.14, 3.14)
+      ..close();
+    canvas.drawPath(patientHair, Paint()..color = const Color(0xFFCFD8DC));
+    // Hair bun
+    canvas.drawCircle(Offset(w * 0.28, h * 0.46), w * 0.07, Paint()..color = const Color(0xFFB0BEC5));
+
+    // Patient Glasses (Round wireframe)
+    final glassPaint = Paint()
+      ..color = const Color(0xFF607D8B)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6;
+    canvas.drawCircle(Offset(w * 0.35, h * 0.56), w * 0.045, glassPaint);
+    canvas.drawCircle(Offset(w * 0.44, h * 0.56), w * 0.045, glassPaint);
+    canvas.drawLine(Offset(w * 0.395, h * 0.56), Offset(w * 0.405, h * 0.56), glassPaint);
+
+    // Patient smile
+    final pSmile = Path()
+      ..addArc(Rect.fromCircle(center: Offset(w * 0.395, h * 0.62), radius: w * 0.03), 0.2, 2.7);
+    canvas.drawPath(pSmile, glassPaint);
+
+    // Caregiver (Right)
+    // Body / Top (Assam Emerald Teal)
+    final cgBody = Path()
+      ..moveTo(w * 0.48, h * 0.98)
+      ..quadraticBezierTo(w * 0.52, h * 0.64, w * 0.68, h * 0.62)
+      ..quadraticBezierTo(w * 0.84, h * 0.66, w * 0.88, h * 0.98)
+      ..close();
+    canvas.drawPath(cgBody, Paint()..color = const Color(0xFF00796B));
+
+    // Caregiver Head
+    final cgHeadCenter = Offset(w * 0.68, h * 0.48);
+    canvas.drawCircle(cgHeadCenter, w * 0.15, Paint()..color = const Color(0xFFFFD180));
+
+    // Caregiver Hair (Dark brown, styled)
+    final cgHair = Path()
+      ..addArc(Rect.fromCircle(center: cgHeadCenter, radius: w * 0.16), -3.2, 3.4)
+      ..quadraticBezierTo(w * 0.84, h * 0.58, w * 0.82, h * 0.70)
+      ..lineTo(w * 0.78, h * 0.65)
+      ..close();
+    canvas.drawPath(cgHair, Paint()..color = const Color(0xFF3E2723));
+
+    // Caregiver Face details
+    final cgEyePaint = Paint()..color = const Color(0xFF3E2723);
+    canvas.drawCircle(Offset(w * 0.64, h * 0.48), 1.5, cgEyePaint);
+    canvas.drawCircle(Offset(w * 0.72, h * 0.48), 1.5, cgEyePaint);
+    final cgSmile = Path()
+      ..addArc(Rect.fromCircle(center: Offset(w * 0.68, h * 0.53), radius: w * 0.035), 0.2, 2.7);
+    canvas.drawPath(cgSmile, Paint()..color = const Color(0xFFD84315)..style = PaintingStyle.stroke..strokeWidth = 1.4);
+
+    // Supportive embrace arm
+    final armPath = Path()
+      ..moveTo(w * 0.55, h * 0.76)
+      ..quadraticBezierTo(w * 0.42, h * 0.82, w * 0.35, h * 0.80);
+    canvas.drawPath(
+      armPath,
+      Paint()
+        ..color = const Color(0xFF00695C)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3.5
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  void _drawHeart(Canvas canvas, Offset center, double size, Color color) {
+    final path = Path();
+    final w = size;
+    final h = size;
+    path.moveTo(center.dx, center.dy + h * 0.35);
+    path.cubicTo(center.dx - w * 0.55, center.dy - h * 0.25, center.dx - w * 0.55, center.dy - h * 0.70, center.dx, center.dy - h * 0.40);
+    path.cubicTo(center.dx + w * 0.55, center.dy - h * 0.70, center.dx + w * 0.55, center.dy - h * 0.25, center.dx, center.dy + h * 0.35);
+    path.close();
+    canvas.drawPath(path, Paint()..color = color..style = PaintingStyle.fill);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

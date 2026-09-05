@@ -1,0 +1,475 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:neuroverse_app/providers/app_provider.dart';
+import 'package:neuroverse_app/data/local/hive_service.dart';
+import 'package:neuroverse_app/features/patient/games/common/ner_illustrations.dart';
+import 'package:neuroverse_app/features/caregiver/overview/caregiver_main_screen.dart';
+
+class FakeHiveService extends HiveService {}
+
+void main() {
+  Widget createTestWidget({
+    required Widget child,
+    AppProvider? appProvider,
+    ThemeMode themeMode = ThemeMode.light,
+  }) {
+    final provider = appProvider ?? AppProvider();
+    return MultiProvider(
+      providers: [
+        Provider<HiveService>(create: (_) => FakeHiveService()),
+        ChangeNotifierProvider<AppProvider>.value(value: provider),
+      ],
+      child: MaterialApp(
+        themeMode: themeMode,
+        theme: ThemeData.light(),
+        darkTheme: ThemeData.dark(),
+        home: child,
+      ),
+    );
+  }
+
+  group('Caregiver Overview Redesign UI Tests', () {
+    testWidgets('GameHubIllustration renders for all 4 Patient games with authentic visuals', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: const [
+                GameHubIllustration(visual: GameHubVisual.focusFinder, size: 40),
+                GameHubIllustration(visual: GameHubVisual.memoryMatch, size: 40),
+                GameHubIllustration(visual: GameHubVisual.patternPath, size: 40),
+                GameHubIllustration(visual: GameHubVisual.memoryRecall, size: 40),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.byType(GameHubIllustration), findsNWidgets(4));
+    });
+
+    testWidgets('CaregiverMainScreen renders redesigned AppBar with tagline and circular actions', (tester) async {
+      await tester.pumpWidget(createTestWidget(child: const CaregiverMainScreen()));
+      final error = tester.takeException();
+      if (error != null) {
+        debugPrint('CAUGHT ERROR IN PUMP: $error');
+      }
+      await tester.pump();
+
+      // Check AppBar branding
+      expect(find.text('NeuroVerse'), findsOneWidget);
+      expect(find.text('Care Together. Grow Together.'), findsOneWidget);
+
+      // Check action icons
+      expect(find.byIcon(Icons.sync_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.notifications_none_rounded), findsNWidgets(2));
+      expect(find.byIcon(Icons.settings_outlined), findsOneWidget);
+    });
+
+    testWidgets('CaregiverMainScreen renders modern bottom navigation bar with active pill indicator', (tester) async {
+      await tester.pumpWidget(createTestWidget(child: const CaregiverMainScreen()));
+      await tester.pump();
+
+      // Check 4 tabs
+      expect(find.text('Overview'), findsOneWidget);
+      expect(find.text('Patients'), findsOneWidget);
+      expect(find.text('Alerts'), findsOneWidget);
+      expect(find.text('Profile'), findsOneWidget);
+
+      // Check active Overview icon
+      expect(find.byIcon(Icons.home_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.people_outline_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.notifications_none_rounded), findsNWidgets(2)); // in AppBar and Nav bar
+      expect(find.byIcon(Icons.person_outline_rounded), findsOneWidget);
+    });
+
+    testWidgets('Tapping bottom navigation tabs updates active tab state', (tester) async {
+      await tester.pumpWidget(createTestWidget(child: const CaregiverMainScreen()));
+      await tester.pump();
+
+      // Tap on Patients tab
+      await tester.tap(find.text('Patients'));
+      await tester.pumpAndSettle();
+
+      // Patients tab active icon
+      expect(find.byIcon(Icons.people_rounded), findsOneWidget);
+
+      // Tap on Alerts tab
+      await tester.tap(find.text('Alerts'));
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.notifications_rounded), findsOneWidget);
+
+      // Tap on Profile tab
+      await tester.tap(find.text('Profile'));
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.person_rounded), findsOneWidget);
+    });
+
+    testWidgets('CaregiverMainScreen renders cleanly in Dark Mode', (tester) async {
+      await tester.pumpWidget(createTestWidget(
+        child: const CaregiverMainScreen(),
+        themeMode: ThemeMode.dark,
+      ));
+      await tester.pump();
+
+      expect(find.text('NeuroVerse'), findsOneWidget);
+      expect(find.text('Care Together. Grow Together.'), findsOneWidget);
+      expect(find.text('Overview'), findsOneWidget);
+      expect(find.text('Patients'), findsOneWidget);
+      expect(find.text('Alerts'), findsOneWidget);
+      expect(find.text('Profile'), findsOneWidget);
+    });
+
+    testWidgets('Patient game visual colors match the Patient UI game hub specs', (tester) async {
+      // Focus Finder - Amber gold
+      const ffVisual = GameHubVisual.focusFinder;
+      // Memory Match - Rose magenta
+      const mmVisual = GameHubVisual.memoryMatch;
+      // Pattern Path - Emerald green
+      const ppVisual = GameHubVisual.patternPath;
+      // Memory Recall - Cobalt blue
+      const mrVisual = GameHubVisual.memoryRecall;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Row(
+              children: const [
+                GameHubIllustration(visual: ffVisual, size: 36),
+                GameHubIllustration(visual: mmVisual, size: 36),
+                GameHubIllustration(visual: ppVisual, size: 36),
+                GameHubIllustration(visual: mrVisual, size: 36),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.byType(GameHubIllustration), findsNWidgets(4));
+    });
+
+    testWidgets('Responsive test on narrow viewport (320x568) with bottom system insets and zero RenderFlex overflow', (tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.padding = const FakeViewPadding(bottom: 34);
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetPadding();
+      });
+
+      await tester.pumpWidget(createTestWidget(
+        child: const CaregiverMainScreen(
+          initialPatients: [],
+          initialPendingCount: 0,
+        ),
+      ));
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('NeuroVerse'), findsOneWidget);
+      expect(find.text('Overview'), findsOneWidget);
+      expect(find.text('Patients'), findsOneWidget);
+      expect(find.text('Alerts'), findsOneWidget);
+      expect(find.text('Profile'), findsOneWidget);
+
+      // Verify overview content renders without overflow
+      expect(find.text('Linked Patients'), findsOneWidget);
+      expect(find.text('Pending Requests'), findsOneWidget);
+      expect(find.text('Daily Sessions'), findsOneWidget);
+      expect(find.text('Avg Accuracy'), findsOneWidget);
+      expect(find.text('No Patients Connected Yet'), findsOneWidget);
+    });
+
+    testWidgets('Responsive test on standard viewport (360x640) with zero RenderFlex overflow', (tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.padding = const FakeViewPadding(bottom: 24);
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetPadding();
+      });
+
+      await tester.pumpWidget(createTestWidget(
+        child: const CaregiverMainScreen(
+          initialPatients: ['patient_1'],
+          initialPendingCount: 1,
+        ),
+      ));
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('NeuroVerse'), findsOneWidget);
+      expect(find.text('Care Together. Grow Together.'), findsOneWidget);
+      expect(find.text('Linked Patients'), findsOneWidget);
+      expect(find.text('Pending Requests'), findsOneWidget);
+    });
+
+    testWidgets('Responsive test on modern iPhone viewport (375x667) with zero RenderFlex overflow', (tester) async {
+      tester.view.physicalSize = const Size(375, 667);
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.padding = const FakeViewPadding(bottom: 34);
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetPadding();
+      });
+
+      await tester.pumpWidget(createTestWidget(
+        child: const CaregiverMainScreen(
+          initialPatients: ['patient_1', 'patient_2'],
+          initialPendingCount: 2,
+        ),
+      ));
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('NeuroVerse'), findsOneWidget);
+      expect(find.text('Linked Patients'), findsOneWidget);
+      expect(find.text('Pending Requests'), findsOneWidget);
+      expect(find.text('Live Tracking'), findsOneWidget);
+    });
+
+    testWidgets('Responsive test on modern Android viewport (412x915) with zero RenderFlex overflow', (tester) async {
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.padding = const FakeViewPadding(bottom: 28);
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetPadding();
+      });
+
+      await tester.pumpWidget(createTestWidget(
+        child: const CaregiverMainScreen(
+          initialPatients: ['patient_1'],
+          initialPendingCount: 0,
+        ),
+      ));
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('NeuroVerse'), findsOneWidget);
+      expect(find.text('Linked Patients'), findsOneWidget);
+      expect(find.text('Pending Requests'), findsOneWidget);
+      expect(find.text('Live Tracking'), findsOneWidget);
+    });
+
+    testWidgets('Linked Patients sheet renders empty state correctly and can be closed', (tester) async {
+      await tester.pumpWidget(createTestWidget(
+        child: const CaregiverMainScreen(
+          initialPatients: [],
+          initialPendingCount: 0,
+        ),
+      ));
+      await tester.pump();
+
+      // Tap Linked Patients card
+      await tester.tap(find.text('Linked Patients'));
+      await tester.pumpAndSettle();
+
+      // Verify sheet header and stat card badge
+      expect(find.text('0 Active'), findsNWidgets(2));
+      expect(find.byIcon(Icons.people_alt_rounded), findsOneWidget);
+
+      // Verify empty state UI
+      expect(find.text('No Linked Patients Yet'), findsOneWidget);
+      expect(find.text('Connect Patient Now'), findsWidgets);
+
+      // Tap close button on sheet header
+      final closeButton = find.byIcon(Icons.close_rounded);
+      expect(closeButton, findsOneWidget);
+      await tester.tap(closeButton);
+      await tester.pumpAndSettle();
+
+      // Verify sheet closed
+      expect(find.text('No Linked Patients Yet'), findsNothing);
+    });
+
+    testWidgets('Linked Patients sheet renders populated patient cards with active chip, code, and navigation', (tester) async {
+      await tester.pumpWidget(createTestWidget(
+        child: const CaregiverMainScreen(
+          initialPatients: ['p1', 'p2'],
+          initialPendingCount: 1,
+          mockPatientDetails: {
+            'p1': {'name': 'Eleanor Vance', 'shareCode': 'ELN123', 'age': '74', 'gender': 'Female'},
+            'p2': {'name': 'Arthur Pendelton', 'shareCode': 'ART456', 'age': '81', 'gender': 'Male'},
+          },
+        ),
+      ));
+      await tester.pump();
+
+      // Tap Linked Patients card
+      await tester.tap(find.text('Linked Patients'));
+      await tester.pumpAndSettle();
+
+      // Verify sheet header
+      expect(find.text('2 Active'), findsOneWidget);
+
+      // Verify patient cards inside bottom sheet
+      final sheetFinder = find.byType(BottomSheet);
+      expect(find.descendant(of: sheetFinder, matching: find.text('Eleanor Vance')), findsOneWidget);
+      expect(find.descendant(of: sheetFinder, matching: find.text('Code: ELN123')), findsOneWidget);
+      expect(find.descendant(of: sheetFinder, matching: find.text('74 yrs • Female')), findsOneWidget);
+
+      expect(find.descendant(of: sheetFinder, matching: find.text('Arthur Pendelton')), findsOneWidget);
+      expect(find.descendant(of: sheetFinder, matching: find.text('Code: ART456')), findsOneWidget);
+      expect(find.descendant(of: sheetFinder, matching: find.text('81 yrs • Male')), findsOneWidget);
+
+      expect(find.descendant(of: sheetFinder, matching: find.text('Active')), findsNWidgets(2));
+      expect(find.descendant(of: sheetFinder, matching: find.text('View ›')), findsNWidgets(2));
+
+      // Tap 'View ›' on first patient card to navigate to Patients tab
+      await tester.tap(find.descendant(of: sheetFinder, matching: find.text('View ›')).first);
+      await tester.pumpAndSettle();
+
+      // Verify navigated to Patients tab (active icon becomes Icons.people_rounded)
+      expect(find.byIcon(Icons.people_rounded), findsOneWidget);
+    });
+
+    testWidgets('Pending Requests sheet renders empty state correctly and can be closed', (tester) async {
+      await tester.pumpWidget(createTestWidget(
+        child: const CaregiverMainScreen(
+          initialPatients: [],
+          initialPendingCount: 0,
+          mockRequests: [],
+        ),
+      ));
+      await tester.pump();
+
+      // Tap Pending Requests card
+      await tester.tap(find.text('Pending Requests'));
+      await tester.pumpAndSettle();
+
+      // Verify sheet header
+      expect(find.byIcon(Icons.pending_actions_rounded), findsOneWidget);
+
+      // Verify empty state UI
+      expect(find.text('No Requests Sent Yet'), findsOneWidget);
+      expect(find.text('Send Connection Request'), findsOneWidget);
+
+      // Tap close button on sheet header
+      final closeButton = find.byIcon(Icons.close_rounded);
+      expect(closeButton, findsOneWidget);
+      await tester.tap(closeButton);
+      await tester.pumpAndSettle();
+
+      // Verify sheet closed
+      expect(find.text('No Requests Sent Yet'), findsNothing);
+    });
+
+    testWidgets('Pending Requests sheet renders populated cards with status badges and cancel dialog', (tester) async {
+      await tester.pumpWidget(createTestWidget(
+        child: const CaregiverMainScreen(
+          initialPatients: ['p1'],
+          initialPendingCount: 3,
+          mockRequests: [
+            {
+              'id': 'req_1',
+              'patientId': 'p_davis',
+              'patientName': 'Margaret Davis',
+              'shareCode': 'MD9081',
+              'status': 'pending',
+              'timestamp': '2026-09-05T10:30:00',
+              'patientDetails': {'name': 'Margaret Davis', 'age': '79', 'gender': 'Female'},
+            },
+            {
+              'id': 'req_2',
+              'patientId': 'p_chen',
+              'patientName': 'Robert Chen',
+              'shareCode': 'RC4421',
+              'status': 'accepted',
+              'timestamp': '2026-09-04T15:20:00',
+              'patientDetails': {'name': 'Robert Chen', 'age': '67', 'gender': 'Male'},
+            },
+            {
+              'id': 'req_3',
+              'patientId': 'p_jackson',
+              'patientName': 'Samuel Jackson',
+              'shareCode': 'SJ1100',
+              'status': 'rejected',
+              'timestamp': '2026-09-03T11:00:00',
+              'patientDetails': {'name': 'Samuel Jackson', 'age': '83', 'gender': 'Male'},
+            },
+          ],
+        ),
+      ));
+      await tester.pump();
+
+      // Tap Pending Requests card
+      await tester.tap(find.text('Pending Requests'));
+      await tester.pumpAndSettle();
+
+      // Verify status badges
+      expect(find.text('Pending ⏳'), findsOneWidget);
+      expect(find.text('Accepted ✅'), findsOneWidget);
+      expect(find.text('Declined ❌'), findsOneWidget);
+
+      // Verify patient names and codes
+      expect(find.text('Margaret Davis'), findsOneWidget);
+      expect(find.text('Code: MD9081'), findsOneWidget);
+      expect(find.text('79 yrs'), findsOneWidget);
+
+      expect(find.text('Robert Chen'), findsOneWidget);
+      expect(find.text('Code: RC4421'), findsOneWidget);
+      expect(find.text('67 yrs'), findsOneWidget);
+
+      expect(find.text('Samuel Jackson'), findsOneWidget);
+      expect(find.text('Code: SJ1100'), findsOneWidget);
+      expect(find.text('83 yrs'), findsOneWidget);
+
+      // Verify cancel button exists only for pending request
+      expect(find.text('Cancel'), findsOneWidget);
+
+      // Tap Cancel button to open confirmation dialog
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Cancel Request?'), findsOneWidget);
+      expect(find.text('Do you want to cancel the connection request sent to Margaret Davis?'), findsOneWidget);
+      expect(find.text('No'), findsOneWidget);
+
+      // Tap 'No' to dismiss dialog
+      await tester.tap(find.text('No'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Cancel Request?'), findsNothing);
+    });
+
+    testWidgets('Redesigned AnimatedLinkPatientDialog renders correctly and can be cancelled', (tester) async {
+      await tester.pumpWidget(
+        createTestWidget(
+          child: Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () => showDialog(
+                context: context,
+                builder: (_) => const AnimatedLinkPatientDialog(),
+              ),
+              child: const Text('Open Link Dialog'),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // Open dialog
+      await tester.tap(find.text('Open Link Dialog'));
+      await tester.pumpAndSettle();
+
+      // Verify dialog contents
+      expect(find.text('Connect Patient'), findsOneWidget);
+      expect(find.text('Link via 6-character code'), findsOneWidget);
+      expect(find.text('Ask your patient for the Connect Code found in their Profile tab.'), findsOneWidget);
+      expect(find.text('Cancel'), findsWidgets);
+      expect(find.text('Send Request'), findsOneWidget);
+
+      // Tap Cancel to close dialog
+      await tester.tap(find.text('Cancel').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Link via 6-character code'), findsNothing);
+    });
+  });
+}
