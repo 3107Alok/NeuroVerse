@@ -662,8 +662,9 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
   @override
   Widget build(BuildContext context) {
     final isDataSynced = context.watch<AppProvider>().isDataSynced;
-
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isSmall = screenWidth < 360;
 
     return Scaffold(
       appBar: AppBar(
@@ -690,13 +691,17 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
               ),
             ),
             const SizedBox(width: 10),
-            Text(
-              'NeuroVerse',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 21,
-                letterSpacing: 0.3,
-                color: isDark ? Colors.white : Colors.black87,
+            Flexible(
+              child: Text(
+                'NeuroVerse',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 21,
+                  letterSpacing: 0.3,
+                  color: isDark ? Colors.white : Colors.black87,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
           ],
@@ -713,41 +718,59 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
           ),
         ),
         actions: [
-          // 1. Sync Button (Left of Notification)
-          Stack(
-            alignment: Alignment.center,
-            children: [
-              RotationTransition(
-                turns: _syncController,
-                child: IconButton(
-                  icon: const Icon(Icons.sync, size: 22, color: Colors.grey),
-                  tooltip: 'Cloud Sync',
-                  onPressed: () async {
-                    if (_syncController.isAnimating) return;
-                    
-                    if (isDataSynced) {
-                      _showAlreadySyncedDialog(context);
-                      return;
-                    }
-
-                    _triggerForceSync();
-                  },
-                ),
+          // 1. Sync Button with Center Checkmark / Exclamation (Left of Notification)
+          IconButton(
+            icon: Container(
+              padding: EdgeInsets.all(isSmall ? 3.5 : 4.5),
+              decoration: BoxDecoration(
+                color: isDataSynced
+                    ? (isDark ? const Color(0xFF122822) : const Color(0xFFE0F2F1))
+                    : (isDark ? const Color(0xFF2A1B1B) : const Color(0xFFFFEBEE)),
+                shape: BoxShape.circle,
               ),
-              Positioned(
-                right: 10,
-                top: 12,
-                child: Container(
-                  width: 9,
-                  height: 9,
-                  decoration: BoxDecoration(
-                    color: isDataSynced ? Colors.green : Colors.orange,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Theme.of(context).scaffoldBackgroundColor, width: 1.8),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  RotationTransition(
+                    turns: _syncController,
+                    child: Icon(
+                      Icons.sync_rounded,
+                      size: isSmall ? 25 : 28,
+                      color: isDataSynced
+                          ? (isDark ? const Color(0xFF80CBC4) : const Color(0xFF00796B))
+                          : (isDark ? const Color(0xFFEF5350) : const Color(0xFFDC2626)),
+                    ),
                   ),
-                ),
+                  Icon(
+                    isDataSynced ? Icons.check_rounded : Icons.priority_high_rounded,
+                    size: isSmall ? 10 : 11.5,
+                    color: isDataSynced
+                        ? (isDark ? const Color(0xFF34D399) : const Color(0xFF047857))
+                        : (isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626)),
+                    shadows: [
+                      Shadow(
+                        color: (isDataSynced
+                                ? (isDark ? const Color(0xFF34D399) : const Color(0xFF047857))
+                                : (isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626)))
+                            .withValues(alpha: 0.5),
+                        blurRadius: 0.8,
+                      ),
+                    ],
+                  ),
+                ],
               ),
-            ],
+            ),
+            tooltip: 'Cloud Sync',
+            onPressed: () async {
+              if (_syncController.isAnimating) return;
+              
+              if (isDataSynced) {
+                _showAlreadySyncedDialog(context);
+                return;
+              }
+
+              _triggerForceSync();
+            },
           ),
 
           // 2. Notification Button (Middle)

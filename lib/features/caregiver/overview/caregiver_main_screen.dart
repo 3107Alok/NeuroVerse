@@ -237,48 +237,59 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
         elevation: 0,
         foregroundColor: isDark ? Colors.white : Colors.black87,
         actions: [
-          // Sync Button with Green/Orange Status Dot
-          Stack(
-            alignment: Alignment.center,
-            children: [
-              RotationTransition(
-                turns: _syncController,
-                child: IconButton(
-                  icon: Container(
-                    padding: const EdgeInsets.all(7),
-                    decoration: BoxDecoration(
-                      color: isDark ? Colors.white10 : const Color(0xFFE0F2F1),
-                      shape: BoxShape.circle,
+          // Sync Button with Center Checkmark / Exclamation
+          IconButton(
+            icon: Container(
+              padding: EdgeInsets.all(isSmall ? 3.5 : 4.5),
+              decoration: BoxDecoration(
+                color: isDataSynced
+                    ? (isDark ? const Color(0xFF122822) : const Color(0xFFE0F2F1))
+                    : (isDark ? const Color(0xFF2A1B1B) : const Color(0xFFFFEBEE)),
+                shape: BoxShape.circle,
+              ),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  RotationTransition(
+                    turns: _syncController,
+                    child: Icon(
+                      Icons.sync_rounded,
+                      size: isSmall ? 25 : 28,
+                      color: isDataSynced
+                          ? (isDark ? const Color(0xFF80CBC4) : const Color(0xFF00796B))
+                          : (isDark ? const Color(0xFFEF5350) : const Color(0xFFDC2626)),
                     ),
-                    child: const Icon(Icons.sync_rounded, size: 19, color: Color(0xFF00796B)),
                   ),
-                  tooltip: 'Cloud Sync',
-                  onPressed: () async {
-                    if (_syncController.isAnimating) return;
-                    
-                    if (isDataSynced) {
-                      _showAlreadySyncedDialog(context);
-                      return;
-                    }
+                  Icon(
+                    isDataSynced ? Icons.check_rounded : Icons.priority_high_rounded,
+                    size: isSmall ? 10 : 11.5,
+                    color: isDataSynced
+                        ? (isDark ? const Color(0xFF34D399) : const Color(0xFF047857))
+                        : (isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626)),
+                    shadows: [
+                      Shadow(
+                        color: (isDataSynced
+                                ? (isDark ? const Color(0xFF34D399) : const Color(0xFF047857))
+                                : (isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626)))
+                            .withValues(alpha: 0.5),
+                        blurRadius: 0.8,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            tooltip: 'Cloud Sync',
+            onPressed: () async {
+              if (_syncController.isAnimating) return;
+              
+              if (isDataSynced) {
+                _showAlreadySyncedDialog(context);
+                return;
+              }
 
-                    _triggerForceSync();
-                  },
-                ),
-              ),
-              Positioned(
-                right: 9,
-                top: 9,
-                child: Container(
-                  width: 9,
-                  height: 9,
-                  decoration: BoxDecoration(
-                    color: isDataSynced ? Colors.green : Colors.orange,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: theme.cardColor, width: 1.8),
-                  ),
-                ),
-              ),
-            ],
+              _triggerForceSync();
+            },
           ),
           IconButton(
             icon: Container(
