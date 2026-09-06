@@ -1643,15 +1643,6 @@ class _AdminMainScreenState extends State<AdminMainScreen> {
                                     'sentBy': 'Admin',
                                   });
 
-                                  // Local test push notification
-                                  try {
-                                    await NotificationService().showNotification(
-                                      id: 1001,
-                                      title: t,
-                                      body: m,
-                                    );
-                                  } catch (_) {}
-
                                   if (context.mounted) {
                                     Navigator.pop(bCtx);
                                     ScaffoldMessenger.of(context).showSnackBar(

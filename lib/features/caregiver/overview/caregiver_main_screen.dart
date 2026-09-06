@@ -1523,14 +1523,6 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                                     });
                                   }
 
-                                  try {
-                                    await NotificationService().showNotification(
-                                      id: 2000 + DateTime.now().millisecond,
-                                      title: finalTitle,
-                                      body: finalBody,
-                                    );
-                                  } catch (_) {}
-
                                   if (sheetContext.mounted) {
                                     Navigator.pop(sheetContext);
                                   }
