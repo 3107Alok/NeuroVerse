@@ -197,5 +197,42 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text('Smart Alerts'), findsWidgets);
     });
+
+    testWidgets('Renders poor-performance alerts with patient name (Patient Aditi needs attention, Aditi had a low score in Memory Match.)', (tester) async {
+      final poorPerformanceAlerts = [
+        SmartAlert(
+          title: 'Patient Aditi needs attention',
+          message: 'Aditi had lower accuracy across the last 3 activities and needs attention.',
+          severity: 'critical',
+          timestamp: DateTime(2026, 9, 6, 15, 0),
+          patientId: 'patient_aditi',
+        ),
+        SmartAlert(
+          title: 'Unusual Performance Change: Aditi',
+          message: 'Aditi had a low score in Memory Match.',
+          severity: 'warning',
+          timestamp: DateTime(2026, 9, 6, 14, 30),
+          patientId: 'patient_aditi',
+        ),
+      ];
+
+      await tester.pumpWidget(
+        createTestWidget(
+          child: CaregiverMainScreen(
+            initialTabIndex: 2,
+            mockAlerts: poorPerformanceAlerts,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Patient Aditi needs attention'), findsOneWidget);
+      expect(find.text('Aditi had lower accuracy across the last 3 activities and needs attention.'), findsOneWidget);
+      expect(find.text('CRITICAL'), findsOneWidget);
+
+      expect(find.text('Unusual Performance Change: Aditi'), findsOneWidget);
+      expect(find.text('Aditi had a low score in Memory Match.'), findsOneWidget);
+      expect(find.text('WARNING'), findsOneWidget);
+    });
   });
 }

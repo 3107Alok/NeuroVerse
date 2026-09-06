@@ -89,7 +89,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
             final doc = change.doc;
             if (!_seenAnnouncementIds.contains(doc.id)) {
               _seenAnnouncementIds.add(doc.id);
-              final data = doc.data() as Map<String, dynamic>?;
+              final data = doc.data();
               if (data != null) {
                 final target = data['target'] as String? ?? 'all';
                 if (target == 'all' || target == 'caregiver') {
@@ -5031,7 +5031,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                     ],
                   ),
                 ),
-                if (trailing != null) trailing,
+                ?trailing,
               ],
             ),
           ),
@@ -5471,7 +5471,13 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
   Future<List<SmartAlert>> _fetchAllPatientAlerts(List<String> patients) async {
     List<SmartAlert> all = [];
     for (final p in patients) {
-      final pAlerts = await _alertsService.generateAlertsForPatient(p);
+      final mockName = widget.mockPatientDetails?[p]?['name'] as String?;
+      final mockPatientSessions = widget.mockSessions?[p];
+      final pAlerts = await _alertsService.generateAlertsForPatient(
+        p,
+        patientName: mockName,
+        mockSessions: mockPatientSessions,
+      );
       all.addAll(pAlerts);
     }
     all.sort((a, b) => b.timestamp.compareTo(a.timestamp));
