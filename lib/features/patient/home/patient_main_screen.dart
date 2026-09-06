@@ -1431,243 +1431,168 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
   Widget _buildConnectionRequestCard(DocumentSnapshot doc, bool isDark) {
     final data = doc.data() as Map<String, dynamic>;
     final requestId = doc.id;
-    final caregiverName = data['caregiverName'] ?? 'Unknown Caregiver';
+    final caregiverName = data['caregiverName'] ?? 'Caregiver';
     final caregiverId = data['caregiverId'] as String? ?? '';
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF1E2829) : Colors.white,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: const Color(0xFF00796B).withOpacity(isDark ? 0.35 : 0.2),
-          width: 1.5,
+          color: const Color(0xFF00796B).withValues(alpha: isDark ? 0.35 : 0.2),
+          width: 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF00796B).withOpacity(isDark ? 0.15 : 0.08),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
+            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
           ),
         ],
       ),
-      child: Column(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Green circular app-themed avatar
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            width: 40,
+            height: 40,
             decoration: BoxDecoration(
-              color: const Color(0xFF00796B).withOpacity(0.08),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFF00796B),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      context.tr('caregiver_link_request'),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF00796B),
-                        letterSpacing: 0.3,
-                      ),
-                    ),
-                  ],
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: Colors.amber.shade500.withOpacity(0.15),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    context.tr('pending_approval'),
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.amber.shade800,
-                    ),
-                  ),
+              color: const Color(0xFF00796B),
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF00796B).withValues(alpha: 0.3),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
                 ),
               ],
             ),
+            alignment: Alignment.center,
+            child: Text(
+              caregiverName.isNotEmpty ? caregiverName[0].toUpperCase() : 'C',
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+            ),
           ),
-          Padding(
-            padding: const EdgeInsets.all(16.0),
+          const SizedBox(width: 12),
+
+          // Right side: Heading + Grey message + compact actions
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
+                // Heading in black/dark bold
                 Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Stack(
-                      children: [
-                        CircleAvatar(
-                          radius: 26,
-                          backgroundColor: const Color(0xFF00796B),
-                          child: Text(
-                            caregiverName.isNotEmpty ? caregiverName[0].toUpperCase() : 'C',
-                            style: const TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          right: 0,
-                          bottom: 0,
-                          child: Container(
-                            padding: const EdgeInsets.all(3),
-                            decoration: const BoxDecoration(
-                              color: Color(0xFF004D40),
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.volunteer_activism_rounded,
-                              size: 12,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(width: 14),
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            caregiverName,
-                            style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.bold,
-                              color: isDark ? Colors.white : Colors.black87,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Row(
-                            children: [
-                              Icon(Icons.shield_outlined, size: 13, color: isDark ? Colors.white60 : Colors.grey.shade600),
-                              const SizedBox(width: 4),
-                              Text(
-                                context.tr('verified_caregiver'),
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w500,
-                                  color: isDark ? Colors.white60 : Colors.grey.shade600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
+                      child: Text(
+                        'Caregiver Request: $caregiverName',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: isDark ? Colors.white : Colors.black87,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: Colors.amber.shade500.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        'PENDING',
+                        style: TextStyle(
+                          fontSize: 9,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.amber.shade800,
+                        ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 14),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: isDark ? Colors.white.withOpacity(0.04) : Colors.grey.shade50,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: isDark ? Colors.white12 : Colors.grey.shade200),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Icon(
-                        Icons.info_outline_rounded,
-                        size: 16,
-                        color: Color(0xFF00796B),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          context.tr('caregiver_link_desc', params: {'name': caregiverName}),
-                          style: TextStyle(
-                            fontSize: 12,
-                            height: 1.45,
-                            color: isDark ? Colors.white70 : Colors.grey.shade700,
-                          ),
-                        ),
-                      ),
-                    ],
+                const SizedBox(height: 3),
+
+                // Grey message
+                Text(
+                  '$caregiverName wants to connect to monitor cognitive activity.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.35,
+                    color: isDark ? Colors.white70 : const Color(0xFF616161),
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 10),
+
+                // Compact buttons
                 Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    Expanded(
-                      flex: 2,
-                      child: OutlinedButton.icon(
-                        onPressed: () async {
-                          await context.read<FirebaseLinkService>().rejectLinkRequest(requestId);
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text('Declined invitation from $caregiverName.'),
-                                backgroundColor: Colors.grey.shade800,
-                              ),
-                            );
-                          }
-                        },
-                        icon: const Icon(Icons.close_rounded, size: 16, color: Colors.redAccent),
-                        label: const Text(
-                          'Decline',
-                          style: TextStyle(fontWeight: FontWeight.bold, color: Colors.redAccent, fontSize: 13),
+                    InkWell(
+                      onTap: () async {
+                        await context.read<FirebaseLinkService>().rejectLinkRequest(requestId);
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Declined invitation from $caregiverName.'),
+                              backgroundColor: Colors.grey.shade800,
+                            ),
+                          );
+                        }
+                      },
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.redAccent.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(8),
                         ),
-                        style: OutlinedButton.styleFrom(
-                          side: BorderSide(color: Colors.redAccent.withOpacity(0.4)),
-                          backgroundColor: Colors.redAccent.withOpacity(0.06),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        child: const Text(
+                          'Decline',
+                          style: TextStyle(color: Colors.redAccent, fontSize: 11.5, fontWeight: FontWeight.bold),
                         ),
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      flex: 3,
-                      child: ElevatedButton.icon(
-                        onPressed: () async {
-                          await context.read<FirebaseLinkService>().acceptLinkRequest(requestId, caregiverId);
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Row(
-                                  children: [
-                                    const Icon(Icons.check_circle_rounded, color: Colors.white, size: 18),
-                                    const SizedBox(width: 8),
-                                    Expanded(child: Text('Connected with $caregiverName! 🎉')),
-                                  ],
-                                ),
-                                backgroundColor: const Color(0xFF00796B),
-                              ),
-                            );
-                          }
-                        },
-                        icon: const Icon(Icons.check_rounded, size: 18, color: Colors.white),
-                        label: const Text(
-                          'Accept & Connect',
-                          style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 13),
+                    const SizedBox(width: 8),
+                    InkWell(
+                      onTap: () async {
+                        await context.read<FirebaseLinkService>().acceptLinkRequest(requestId, caregiverId);
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Connected with $caregiverName! 🎉'),
+                              backgroundColor: const Color(0xFF00796B),
+                            ),
+                          );
+                        }
+                      },
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF00796B),
+                          borderRadius: BorderRadius.circular(8),
                         ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF00796B),
-                          foregroundColor: Colors.white,
-                          elevation: 2,
-                          shadowColor: const Color(0xFF00796B).withOpacity(0.4),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.check_rounded, color: Colors.white, size: 14),
+                            SizedBox(width: 4),
+                            Text(
+                              'Accept',
+                              style: TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.bold),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -1691,155 +1616,163 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
     final type = data['type'] as String? ?? 'game_reminder';
     final uid = FirebaseAuth.instance.currentUser?.uid;
 
-    IconData icon = Icons.notifications_active_rounded;
-    Color iconColor = const Color(0xFF00BFA5);
-    if (title.contains('Brain') || title.contains('Game') || type == 'game_reminder') {
-      icon = Icons.psychology_rounded;
-      iconColor = const Color(0xFF00BFA5);
-    } else if (title.contains('Hydrat') || title.contains('Water')) {
+    IconData icon = Icons.psychology_rounded;
+    if (title.contains('Hydrat') || title.contains('Water')) {
       icon = Icons.water_drop_rounded;
-      iconColor = const Color(0xFF0288D1);
     } else if (title.contains('Medic') || title.contains('Pill')) {
       icon = Icons.medication_rounded;
-      iconColor = const Color(0xFFE91E63);
     } else if (title.contains('Wellness') || title.contains('Check')) {
       icon = Icons.favorite_rounded;
-      iconColor = const Color(0xFFFF9800);
     }
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF1E2829) : Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isHighPriority
-              ? Colors.redAccent.withOpacity(isDark ? 0.6 : 0.4)
-              : iconColor.withOpacity(isDark ? 0.35 : 0.2),
-          width: isHighPriority ? 1.8 : 1.2,
+              ? Colors.redAccent.withValues(alpha: isDark ? 0.6 : 0.4)
+              : const Color(0xFF00796B).withValues(alpha: isDark ? 0.3 : 0.15),
+          width: isHighPriority ? 1.5 : 1.0,
         ),
         boxShadow: [
           BoxShadow(
-            color: (isHighPriority ? Colors.redAccent : iconColor).withOpacity(isDark ? 0.12 : 0.06),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
+            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
           ),
         ],
       ),
-      child: Column(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Green circular app-themed avatar/icon
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            width: 40,
+            height: 40,
             decoration: BoxDecoration(
-              color: iconColor.withOpacity(0.08),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(19)),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    Icon(icon, size: 16, color: iconColor),
-                    const SizedBox(width: 8),
-                    Text(
-                      'From $senderName',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: iconColor,
-                      ),
-                    ),
-                  ],
+              color: const Color(0xFF00796B),
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF00796B).withValues(alpha: 0.3),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
                 ),
-                if (isHighPriority)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: Colors.redAccent.withOpacity(0.15),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: const Text(
-                      'URGENT',
-                      style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Colors.redAccent),
-                    ),
-                  )
-                else if (!isRead)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: iconColor.withOpacity(0.15),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      'NEW',
-                      style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: iconColor),
-                    ),
-                  ),
               ],
             ),
+            child: Icon(icon, color: Colors.white, size: 22),
           ),
-          Padding(
-            padding: const EdgeInsets.all(14.0),
+          const SizedBox(width: 12),
+
+          // Right side: Black heading + Grey message + compact actions
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
+                // Heading in black/dark bold + high priority tag
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.bold,
+                          color: isDark ? Colors.white : Colors.black87,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (isHighPriority)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        margin: const EdgeInsets.only(left: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.redAccent.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: const Text(
+                          'URGENT',
+                          style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Colors.redAccent),
+                        ),
+                      )
+                    else if (!isRead)
+                      Container(
+                        width: 8,
+                        height: 8,
+                        margin: const EdgeInsets.only(left: 6),
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF00BFA5),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 3),
+
+                // Grey message
                 Text(
-                  title,
+                  body.isNotEmpty ? body : 'From $senderName',
                   style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : Colors.black87,
+                    fontSize: 12.5,
+                    height: 1.35,
+                    color: isDark ? Colors.white70 : const Color(0xFF616161),
                   ),
                 ),
-                if (body.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    body,
-                    style: TextStyle(
-                      fontSize: 13,
-                      height: 1.4,
-                      color: isDark ? Colors.white70 : Colors.grey.shade700,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
+
+                // Compact action row
                 Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    if (type == 'game_reminder' || title.contains('Brain') || title.contains('Exercise'))
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: () async {
-                            if (uid != null) {
-                              try {
-                                await FirebaseFirestore.instance
-                                    .collection('users')
-                                    .doc(uid)
-                                    .collection('notifications')
-                                    .doc(doc.id)
-                                    .update({'isRead': true});
-                              } catch (_) {}
-                            }
-                            if (mounted) {
-                              Navigator.of(context).pop();
-                              setState(() => _currentIndex = 1);
-                            }
-                          },
-                          icon: const Icon(Icons.play_arrow_rounded, size: 16),
-                          label: const Text('Play Games', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF00796B),
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    if (type == 'game_reminder' || title.contains('Brain') || title.contains('Exercise') || title.contains('Game')) ...[
+                      InkWell(
+                        onTap: () async {
+                          if (uid != null) {
+                            try {
+                              await FirebaseFirestore.instance
+                                  .collection('users')
+                                  .doc(uid)
+                                  .collection('notifications')
+                                  .doc(doc.id)
+                                  .update({'isRead': true});
+                            } catch (_) {}
+                          }
+                          if (mounted) {
+                            Navigator.of(context).pop();
+                            setState(() => _currentIndex = 1);
+                          }
+                        },
+                        borderRadius: BorderRadius.circular(8),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF00796B),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.play_arrow_rounded, color: Colors.white, size: 14),
+                              SizedBox(width: 4),
+                              Text(
+                                'Play Now',
+                                style: TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.bold),
+                              ),
+                            ],
                           ),
                         ),
                       ),
-                    if (type == 'game_reminder' || title.contains('Brain') || title.contains('Exercise'))
                       const SizedBox(width: 8),
-                    OutlinedButton.icon(
-                      onPressed: () async {
+                    ],
+                    InkWell(
+                      onTap: () async {
                         if (uid != null) {
                           try {
                             await FirebaseFirestore.instance
@@ -1851,15 +1784,32 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
                           } catch (_) {}
                         }
                       },
-                      icon: Icon(isRead ? Icons.done_all_rounded : Icons.check_rounded, size: 14, color: isRead ? Colors.grey : const Color(0xFF00796B)),
-                      label: Text(
-                        isRead ? 'Done' : 'Mark Done',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: isRead ? Colors.grey : const Color(0xFF00796B)),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                        side: BorderSide(color: (isRead ? Colors.grey : const Color(0xFF00796B)).withOpacity(0.3)),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: (isRead ? Colors.grey.shade400 : const Color(0xFF00796B)).withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              isRead ? Icons.done_all_rounded : Icons.check_rounded,
+                              size: 13,
+                              color: isRead ? Colors.grey : const Color(0xFF00796B),
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              isRead ? 'Done' : 'Mark Done',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: isRead ? Colors.grey : const Color(0xFF00796B),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ],
@@ -1880,83 +1830,87 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
     final isHigh = priority == 'urgent' || priority == 'high';
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF1E2829) : Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: (isHigh ? Colors.amber.shade700 : const Color(0xFF00796B)).withOpacity(isDark ? 0.35 : 0.2),
-          width: 1.2,
+          color: (isHigh ? Colors.amber.shade700 : const Color(0xFF00796B)).withValues(alpha: isDark ? 0.35 : 0.2),
+          width: 1.0,
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
-      child: Column(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            width: 40,
+            height: 40,
             decoration: BoxDecoration(
-              color: (isHigh ? Colors.amber : const Color(0xFF00796B)).withOpacity(0.08),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(19)),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.campaign_rounded, size: 16, color: isHigh ? Colors.amber.shade800 : const Color(0xFF00796B)),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Admin Broadcast',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: isHigh ? Colors.amber.shade800 : const Color(0xFF00796B),
-                      ),
-                    ),
-                  ],
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: (isHigh ? Colors.amber : const Color(0xFF00796B)).withOpacity(0.15),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    isHigh ? 'IMPORTANT' : 'SYSTEM',
-                    style: TextStyle(
-                      fontSize: 9,
-                      fontWeight: FontWeight.bold,
-                      color: isHigh ? Colors.amber.shade800 : const Color(0xFF00796B),
-                    ),
-                  ),
+              color: isHigh ? Colors.amber.shade700 : const Color(0xFF00796B),
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: (isHigh ? Colors.amber : const Color(0xFF00796B)).withValues(alpha: 0.3),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
                 ),
               ],
             ),
+            child: const Icon(Icons.campaign_rounded, color: Colors.white, size: 22),
           ),
-          Padding(
-            padding: const EdgeInsets.all(14.0),
+          const SizedBox(width: 12),
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : Colors.black87,
-                  ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.bold,
+                          color: isDark ? Colors.white : Colors.black87,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (isHigh)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: Colors.amber.shade700.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          'IMPORTANT',
+                          style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Colors.amber.shade800),
+                        ),
+                      ),
+                  ],
                 ),
-                if (message.isNotEmpty) ...[
-                  const SizedBox(height: 6),
+                const SizedBox(height: 3),
+                if (message.isNotEmpty)
                   Text(
                     message,
                     style: TextStyle(
-                      fontSize: 13,
-                      height: 1.4,
-                      color: isDark ? Colors.white70 : Colors.grey.shade700,
+                      fontSize: 12.5,
+                      height: 1.35,
+                      color: isDark ? Colors.white70 : const Color(0xFF616161),
                     ),
                   ),
-                ],
               ],
             ),
           ),
