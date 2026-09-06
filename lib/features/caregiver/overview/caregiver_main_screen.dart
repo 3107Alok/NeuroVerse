@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -45,6 +46,9 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
   bool _hasInitializedPatientsExpansion = false;
   late final SmartAlertsService _alertsService = SmartAlertsService();
   late AnimationController _syncController;
+  StreamSubscription<QuerySnapshot>? _adminAnnouncementsSub;
+  final Set<String> _seenAnnouncementIds = {};
+  bool _isFirstAnnouncementBatch = true;
 
   @override
   void initState() {
@@ -54,12 +58,55 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
       vsync: this,
       duration: const Duration(milliseconds: 900),
     );
+    _initAdminAnnouncementsListener();
   }
 
   @override
   void dispose() {
+    _adminAnnouncementsSub?.cancel();
     _syncController.dispose();
     super.dispose();
+  }
+
+  void _initAdminAnnouncementsListener() {
+    try {
+      _adminAnnouncementsSub = FirebaseFirestore.instance
+          .collection('announcements')
+          .orderBy('createdAt', descending: true)
+          .limit(10)
+          .snapshots()
+          .listen((snapshot) {
+        if (_isFirstAnnouncementBatch) {
+          for (final doc in snapshot.docs) {
+            _seenAnnouncementIds.add(doc.id);
+          }
+          _isFirstAnnouncementBatch = false;
+          return;
+        }
+
+        for (final change in snapshot.docChanges) {
+          if (change.type == DocumentChangeType.added) {
+            final doc = change.doc;
+            if (!_seenAnnouncementIds.contains(doc.id)) {
+              _seenAnnouncementIds.add(doc.id);
+              final data = doc.data() as Map<String, dynamic>?;
+              if (data != null) {
+                final target = data['target'] as String? ?? 'all';
+                if (target == 'all' || target == 'caregiver') {
+                  final title = data['title'] as String? ?? 'System Announcement';
+                  final body = data['message'] as String? ?? 'New announcement from Administrator.';
+                  NotificationService().showNotification(
+                    id: (doc.id.hashCode).abs() % 100000,
+                    title: title,
+                    body: body,
+                  );
+                }
+              }
+            }
+          }
+        }
+      }, onError: (_) {});
+    } catch (_) {}
   }
 
   String _getTimeGreeting() {

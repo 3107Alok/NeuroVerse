@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -771,6 +772,11 @@ class PatientMainScreen extends StatefulWidget {
 class _PatientMainScreenState extends State<PatientMainScreen> with TickerProviderStateMixin {
   int _currentIndex = 0;
   bool _notifications = true;
+  StreamSubscription<QuerySnapshot>? _patientNotificationSub;
+  StreamSubscription<QuerySnapshot>? _announcementsSub;
+  final Set<String> _initialSeenDocIds = {};
+  bool _isFirstNotificationBatch = true;
+  bool _isFirstAnnouncementBatch = true;
   late AnimationController _syncController;
   late AnimationController _micPulseController;
   late Animation<double> _micBorderPulse;
@@ -796,10 +802,14 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
     try {
       NotificationService().scheduleDailyReminders().catchError((_) {});
     } catch (_) {}
+
+    _initRealtimeNotificationListeners();
   }
 
   @override
   void dispose() {
+    _patientNotificationSub?.cancel();
+    _announcementsSub?.cancel();
     _syncController.dispose();
     _micPulseController.dispose();
     super.dispose();
@@ -824,6 +834,117 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
     } catch (_) {
       return null;
     }
+  }
+
+  Stream<QuerySnapshot>? _getDirectNotificationsStream() {
+    try {
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid == null) return null;
+      return FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .collection('notifications')
+          .orderBy('createdAt', descending: true)
+          .limit(20)
+          .snapshots();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Stream<QuerySnapshot>? _getAnnouncementsStream() {
+    try {
+      return FirebaseFirestore.instance
+          .collection('announcements')
+          .orderBy('createdAt', descending: true)
+          .limit(10)
+          .snapshots();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _initRealtimeNotificationListeners() {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    final uid = user.uid;
+
+    try {
+      _patientNotificationSub = FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .collection('notifications')
+          .orderBy('createdAt', descending: true)
+          .limit(20)
+          .snapshots()
+          .listen((snapshot) {
+        if (_isFirstNotificationBatch) {
+          for (final doc in snapshot.docs) {
+            _initialSeenDocIds.add(doc.id);
+          }
+          _isFirstNotificationBatch = false;
+          return;
+        }
+
+        for (final change in snapshot.docChanges) {
+          if (change.type == DocumentChangeType.added) {
+            final doc = change.doc;
+            if (!_initialSeenDocIds.contains(doc.id)) {
+              _initialSeenDocIds.add(doc.id);
+              final data = doc.data() as Map<String, dynamic>?;
+              if (data != null && data['isRead'] != true) {
+                final title = data['title'] as String? ?? 'Caregiver Reminder';
+                final body = data['body'] as String? ?? 'You have a new cognitive health reminder.';
+                NotificationService().showNotification(
+                  id: (doc.id.hashCode).abs() % 100000,
+                  title: title,
+                  body: body,
+                );
+              }
+            }
+          }
+        }
+      }, onError: (_) {});
+    } catch (_) {}
+
+    try {
+      _announcementsSub = FirebaseFirestore.instance
+          .collection('announcements')
+          .orderBy('createdAt', descending: true)
+          .limit(10)
+          .snapshots()
+          .listen((snapshot) {
+        if (_isFirstAnnouncementBatch) {
+          for (final doc in snapshot.docs) {
+            _initialSeenDocIds.add(doc.id);
+          }
+          _isFirstAnnouncementBatch = false;
+          return;
+        }
+
+        for (final change in snapshot.docChanges) {
+          if (change.type == DocumentChangeType.added) {
+            final doc = change.doc;
+            if (!_initialSeenDocIds.contains(doc.id)) {
+              _initialSeenDocIds.add(doc.id);
+              final data = doc.data() as Map<String, dynamic>?;
+              if (data != null) {
+                final target = data['target'] as String? ?? 'all';
+                if (target == 'all' || target == 'patient') {
+                  final title = data['title'] as String? ?? 'System Announcement';
+                  final body = data['message'] as String? ?? 'A new announcement has been posted.';
+                  NotificationService().showNotification(
+                    id: (doc.id.hashCode).abs() % 100000,
+                    title: title,
+                    body: body,
+                  );
+                }
+              }
+            }
+          }
+        }
+      }, onError: (_) {});
+    } catch (_) {}
   }
 
   @override
@@ -959,34 +1080,47 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
           // 2. Notification Button (Middle)
           StreamBuilder<QuerySnapshot>(
             stream: _getLinkRequestsStream(),
-            builder: (context, snapshot) {
-              int requestCount = snapshot.data?.docs.length ?? 0;
-              return Stack(
-                alignment: Alignment.center,
-                children: [
-                  Builder(
-                    builder: (innerContext) => IconButton(
-                      icon: const Icon(Icons.notifications_none_rounded, size: 24),
-                      tooltip: 'Notifications',
-                      onPressed: () {
-                        Scaffold.of(innerContext).openEndDrawer();
-                      },
-                    ),
-                  ),
-                  if (requestCount > 0)
-                    Positioned(
-                      right: 8,
-                      top: 8,
-                      child: Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: const BoxDecoration(
-                          color: Colors.redAccent,
-                          shape: BoxShape.circle,
+            builder: (context, linkSnap) {
+              final requestCount = linkSnap.data?.docs.length ?? 0;
+              return StreamBuilder<QuerySnapshot>(
+                stream: _getDirectNotificationsStream(),
+                builder: (context, notifSnap) {
+                  final unreadNotifs = (notifSnap.data?.docs ?? [])
+                      .where((d) => (d.data() as Map<String, dynamic>)['isRead'] != true)
+                      .length;
+                  final totalCount = requestCount + unreadNotifs;
+
+                  return Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Builder(
+                        builder: (innerContext) => IconButton(
+                          icon: const Icon(Icons.notifications_none_rounded, size: 24),
+                          tooltip: 'Notifications',
+                          onPressed: () {
+                            Scaffold.of(innerContext).openEndDrawer();
+                          },
                         ),
-                        child: Text('$requestCount', style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
                       ),
-                    ),
-                ],
+                      if (totalCount > 0)
+                        Positioned(
+                          right: 8,
+                          top: 8,
+                          child: Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: const BoxDecoration(
+                              color: Colors.redAccent,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Text(
+                              '$totalCount',
+                              style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                },
               );
             },
           ),
@@ -1163,324 +1297,667 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
           Expanded(
             child: StreamBuilder<QuerySnapshot>(
               stream: _getLinkRequestsStream(),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                final docs = snapshot.data?.docs ?? [];
-                if (docs.isEmpty) {
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(32.0),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(22),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: const Color(0xFF00796B).withOpacity(0.08),
-                              border: Border.all(color: const Color(0xFF00796B).withOpacity(0.2), width: 2),
-                            ),
-                            child: const Icon(
-                              Icons.done_all_rounded,
-                              size: 44,
-                              color: Color(0xFF00796B),
+              builder: (context, linkSnap) {
+                return StreamBuilder<QuerySnapshot>(
+                  stream: _getDirectNotificationsStream(),
+                  builder: (context, notifSnap) {
+                    return StreamBuilder<QuerySnapshot>(
+                      stream: _getAnnouncementsStream(),
+                      builder: (context, announceSnap) {
+                        if (linkSnap.connectionState == ConnectionState.waiting &&
+                            notifSnap.connectionState == ConnectionState.waiting &&
+                            announceSnap.connectionState == ConnectionState.waiting) {
+                          return const Center(child: CircularProgressIndicator());
+                        }
+
+                        final linkDocs = linkSnap.data?.docs ?? [];
+                        final notifDocs = notifSnap.data?.docs ?? [];
+                        final announceDocs = (announceSnap.data?.docs ?? []).where((d) {
+                          final data = d.data() as Map<String, dynamic>;
+                          final t = data['target'] as String? ?? 'all';
+                          return t == 'all' || t == 'patient';
+                        }).toList();
+
+                        final totalItems = linkDocs.length + notifDocs.length + announceDocs.length;
+                        if (totalItems == 0) {
+                          return _buildEmptyNotificationsView(isDark);
+                        }
+
+                        return ListView(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                          children: [
+                            // 1. Link Requests (if any)
+                            if (linkDocs.isNotEmpty) ...[
+                              _buildSectionTag('CARE PARTNER INVITATIONS', Icons.link_rounded, const Color(0xFF00796B)),
+                              const SizedBox(height: 8),
+                              for (final doc in linkDocs)
+                                _buildConnectionRequestCard(doc, isDark),
+                              const SizedBox(height: 14),
+                            ],
+
+                            // 2. Direct Caregiver Reminders (if any)
+                            if (notifDocs.isNotEmpty) ...[
+                              _buildSectionTag('CAREGIVER REMINDERS', Icons.notifications_active_rounded, const Color(0xFF00BFA5)),
+                              const SizedBox(height: 8),
+                              for (final doc in notifDocs)
+                                _buildCaregiverReminderCard(doc, isDark),
+                              const SizedBox(height: 14),
+                            ],
+
+                            // 3. Admin Announcements (if any)
+                            if (announceDocs.isNotEmpty) ...[
+                              _buildSectionTag('SYSTEM ANNOUNCEMENTS', Icons.campaign_rounded, Colors.amber.shade800),
+                              const SizedBox(height: 8),
+                              for (final doc in announceDocs)
+                                _buildAnnouncementCard(doc, isDark),
+                            ],
+                          ],
+                        );
+                      },
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyNotificationsView(bool isDark) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32.0),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(22),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xFF00796B).withOpacity(0.08),
+                border: Border.all(color: const Color(0xFF00796B).withOpacity(0.2), width: 2),
+              ),
+              child: const Icon(
+                Icons.done_all_rounded,
+                size: 44,
+                color: Color(0xFF00796B),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Text(
+              context.tr('no_pending_invitations'),
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.bold,
+                color: isDark ? Colors.white : Colors.black87,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'No new reminders or invitations right now. You are all caught up!',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                color: isDark ? Colors.white60 : Colors.grey.shade600,
+                height: 1.45,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSectionTag(String title, IconData icon, Color color) {
+    return Row(
+      children: [
+        Icon(icon, size: 14, color: color),
+        const SizedBox(width: 6),
+        Text(
+          title,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 0.5,
+            color: color,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildConnectionRequestCard(DocumentSnapshot doc, bool isDark) {
+    final data = doc.data() as Map<String, dynamic>;
+    final requestId = doc.id;
+    final caregiverName = data['caregiverName'] ?? 'Unknown Caregiver';
+    final caregiverId = data['caregiverId'] as String? ?? '';
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1E2829) : Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: const Color(0xFF00796B).withOpacity(isDark ? 0.35 : 0.2),
+          width: 1.5,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF00796B).withOpacity(isDark ? 0.15 : 0.08),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            decoration: BoxDecoration(
+              color: const Color(0xFF00796B).withOpacity(0.08),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFF00796B),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      context.tr('caregiver_link_request'),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF00796B),
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                  ],
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: Colors.amber.shade500.withOpacity(0.15),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    context.tr('pending_approval'),
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.amber.shade800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Stack(
+                      children: [
+                        CircleAvatar(
+                          radius: 26,
+                          backgroundColor: const Color(0xFF00796B),
+                          child: Text(
+                            caregiverName.isNotEmpty ? caregiverName[0].toUpperCase() : 'C',
+                            style: const TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
                             ),
                           ),
-                          const SizedBox(height: 18),
+                        ),
+                        Positioned(
+                          right: 0,
+                          bottom: 0,
+                          child: Container(
+                            padding: const EdgeInsets.all(3),
+                            decoration: const BoxDecoration(
+                              color: Color(0xFF004D40),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.volunteer_activism_rounded,
+                              size: 12,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Text(
-                            context.tr('no_pending_invitations'),
+                            caregiverName,
                             style: TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.bold,
                               color: isDark ? Colors.white : Colors.black87,
                             ),
                           ),
-                          const SizedBox(height: 8),
-                          Text(
-                            context.tr('no_pending_invitations_sub'),
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: isDark ? Colors.white60 : Colors.grey.shade600,
-                              height: 1.45,
-                            ),
+                          const SizedBox(height: 3),
+                          Row(
+                            children: [
+                              Icon(Icons.shield_outlined, size: 13, color: isDark ? Colors.white60 : Colors.grey.shade600),
+                              const SizedBox(width: 4),
+                              Text(
+                                context.tr('verified_caregiver'),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                  color: isDark ? Colors.white60 : Colors.grey.shade600,
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
                     ),
-                  );
-                }
-
-                return ListView.builder(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: docs.length,
-                  itemBuilder: (context, index) {
-                    final data = docs[index].data() as Map<String, dynamic>;
-                    final requestId = docs[index].id;
-                    final caregiverName = data['caregiverName'] ?? 'Unknown Caregiver';
-                    final caregiverId = data['caregiverId'];
-
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 16),
-                      decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF1E2829) : Colors.white,
-                        borderRadius: BorderRadius.circular(22),
-                        border: Border.all(
-                          color: const Color(0xFF00796B).withOpacity(isDark ? 0.35 : 0.2),
-                          width: 1.5,
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: isDark ? Colors.white.withOpacity(0.04) : Colors.grey.shade50,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: isDark ? Colors.white12 : Colors.grey.shade200),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Icons.info_outline_rounded,
+                        size: 16,
+                        color: Color(0xFF00796B),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          context.tr('caregiver_link_desc', params: {'name': caregiverName}),
+                          style: TextStyle(
+                            fontSize: 12,
+                            height: 1.45,
+                            color: isDark ? Colors.white70 : Colors.grey.shade700,
+                          ),
                         ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF00796B).withOpacity(isDark ? 0.15 : 0.08),
-                            blurRadius: 16,
-                            offset: const Offset(0, 6),
-                          ),
-                        ],
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Top Ribbon Header
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF00796B).withOpacity(0.08),
-                              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Row(
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: OutlinedButton.icon(
+                        onPressed: () async {
+                          await context.read<FirebaseLinkService>().rejectLinkRequest(requestId);
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('Declined invitation from $caregiverName.'),
+                                backgroundColor: Colors.grey.shade800,
+                              ),
+                            );
+                          }
+                        },
+                        icon: const Icon(Icons.close_rounded, size: 16, color: Colors.redAccent),
+                        label: const Text(
+                          'Decline',
+                          style: TextStyle(fontWeight: FontWeight.bold, color: Colors.redAccent, fontSize: 13),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          side: BorderSide(color: Colors.redAccent.withOpacity(0.4)),
+                          backgroundColor: Colors.redAccent.withOpacity(0.06),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 3,
+                      child: ElevatedButton.icon(
+                        onPressed: () async {
+                          await context.read<FirebaseLinkService>().acceptLinkRequest(requestId, caregiverId);
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Row(
                                   children: [
-                                    Container(
-                                      width: 8,
-                                      height: 8,
-                                      decoration: const BoxDecoration(
-                                        color: Color(0xFF00796B),
-                                        shape: BoxShape.circle,
-                                      ),
-                                    ),
+                                    const Icon(Icons.check_circle_rounded, color: Colors.white, size: 18),
                                     const SizedBox(width: 8),
-                                    Text(
-                                      context.tr('caregiver_link_request'),
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.bold,
-                                        color: Color(0xFF00796B),
-                                        letterSpacing: 0.3,
-                                      ),
-                                    ),
+                                    Expanded(child: Text('Connected with $caregiverName! 🎉')),
                                   ],
                                 ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: Colors.amber.shade500.withOpacity(0.15),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    context.tr('pending_approval'),
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.amber.shade800,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          // Caregiver Info Body
-                          Padding(
-                            padding: const EdgeInsets.all(16.0),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    // Caregiver Avatar with verified icon
-                                    Stack(
-                                      children: [
-                                        CircleAvatar(
-                                          radius: 26,
-                                          backgroundColor: const Color(0xFF00796B),
-                                          child: Text(
-                                            caregiverName.isNotEmpty ? caregiverName[0].toUpperCase() : 'C',
-                                            style: const TextStyle(
-                                              fontSize: 22,
-                                              fontWeight: FontWeight.bold,
-                                              color: Colors.white,
-                                            ),
-                                          ),
-                                        ),
-                                        Positioned(
-                                          right: 0,
-                                          bottom: 0,
-                                          child: Container(
-                                            padding: const EdgeInsets.all(3),
-                                            decoration: const BoxDecoration(
-                                              color: Color(0xFF004D40),
-                                              shape: BoxShape.circle,
-                                            ),
-                                            child: const Icon(
-                                              Icons.volunteer_activism_rounded,
-                                              size: 12,
-                                              color: Colors.white,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(width: 14),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            caregiverName,
-                                            style: TextStyle(
-                                              fontSize: 17,
-                                              fontWeight: FontWeight.bold,
-                                              color: isDark ? Colors.white : Colors.black87,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 3),
-                                          Row(
-                                            children: [
-                                              Icon(Icons.shield_outlined, size: 13, color: isDark ? Colors.white60 : Colors.grey.shade600),
-                                              const SizedBox(width: 4),
-                                              Text(
-                                                context.tr('verified_caregiver'),
-                                                style: TextStyle(
-                                                  fontSize: 12,
-                                                  fontWeight: FontWeight.w500,
-                                                  color: isDark ? Colors.white60 : Colors.grey.shade600,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 14),
-
-                                // Description Context Box
-                                Container(
-                                  padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(
-                                    color: isDark ? Colors.white.withOpacity(0.04) : Colors.grey.shade50,
-                                    borderRadius: BorderRadius.circular(14),
-                                    border: Border.all(color: isDark ? Colors.white12 : Colors.grey.shade200),
-                                  ),
-                                  child: Row(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      const Icon(
-                                        Icons.info_outline_rounded,
-                                        size: 16,
-                                        color: Color(0xFF00796B),
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                        child: Text(
-                                          context.tr('caregiver_link_desc', params: {'name': caregiverName}),
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            height: 1.45,
-                                            color: isDark ? Colors.white70 : Colors.grey.shade700,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(height: 16),
-
-                                // Action Buttons Row
-                                Row(
-                                  children: [
-                                    // Decline Button
-                                    Expanded(
-                                      flex: 2,
-                                      child: OutlinedButton.icon(
-                                        onPressed: () async {
-                                          await context.read<FirebaseLinkService>().rejectLinkRequest(requestId);
-                                          if (context.mounted) {
-                                            ScaffoldMessenger.of(context).showSnackBar(
-                                              SnackBar(
-                                                content: Text('Declined invitation from $caregiverName.'),
-                                                backgroundColor: Colors.grey.shade800,
-                                              ),
-                                            );
-                                          }
-                                        },
-                                        icon: const Icon(Icons.close_rounded, size: 16, color: Colors.redAccent),
-                                        label: const Text(
-                                          'Decline',
-                                          style: TextStyle(fontWeight: FontWeight.bold, color: Colors.redAccent, fontSize: 13),
-                                        ),
-                                        style: OutlinedButton.styleFrom(
-                                          side: BorderSide(color: Colors.redAccent.withOpacity(0.4)),
-                                          backgroundColor: Colors.redAccent.withOpacity(0.06),
-                                          padding: const EdgeInsets.symmetric(vertical: 12),
-                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-
-                                    // Accept & Connect Button
-                                    Expanded(
-                                      flex: 3,
-                                      child: ElevatedButton.icon(
-                                        onPressed: () async {
-                                          await context.read<FirebaseLinkService>().acceptLinkRequest(requestId, caregiverId);
-                                          if (context.mounted) {
-                                            ScaffoldMessenger.of(context).showSnackBar(
-                                              SnackBar(
-                                                content: Row(
-                                                  children: [
-                                                    const Icon(Icons.check_circle_rounded, color: Colors.white),
-                                                    const SizedBox(width: 8),
-                                                    Expanded(child: Text('Connected with $caregiverName! 🎉')),
-                                                  ],
-                                                ),
-                                                backgroundColor: const Color(0xFF00796B),
-                                              ),
-                                            );
-                                          }
-                                        },
-                                        icon: const Icon(Icons.check_rounded, size: 18, color: Colors.white),
-                                        label: const Text(
-                                          'Accept & Connect',
-                                          style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 13),
-                                        ),
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: const Color(0xFF00796B),
-                                          foregroundColor: Colors.white,
-                                          elevation: 2,
-                                          shadowColor: const Color(0xFF00796B).withOpacity(0.4),
-                                          padding: const EdgeInsets.symmetric(vertical: 12),
-                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
+                                backgroundColor: const Color(0xFF00796B),
+                              ),
+                            );
+                          }
+                        },
+                        icon: const Icon(Icons.check_rounded, size: 18, color: Colors.white),
+                        label: const Text(
+                          'Accept & Connect',
+                          style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 13),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF00796B),
+                          foregroundColor: Colors.white,
+                          elevation: 2,
+                          shadowColor: const Color(0xFF00796B).withOpacity(0.4),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
                       ),
-                    );
-                  },
-                );
-              },
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCaregiverReminderCard(DocumentSnapshot doc, bool isDark) {
+    final data = doc.data() as Map<String, dynamic>;
+    final title = data['title'] as String? ?? 'Reminder';
+    final body = data['body'] as String? ?? '';
+    final senderName = data['senderName'] as String? ?? 'Caregiver';
+    final isHighPriority = data['isHighPriority'] == true;
+    final isRead = data['isRead'] == true;
+    final type = data['type'] as String? ?? 'game_reminder';
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+
+    IconData icon = Icons.notifications_active_rounded;
+    Color iconColor = const Color(0xFF00BFA5);
+    if (title.contains('Brain') || title.contains('Game') || type == 'game_reminder') {
+      icon = Icons.psychology_rounded;
+      iconColor = const Color(0xFF00BFA5);
+    } else if (title.contains('Hydrat') || title.contains('Water')) {
+      icon = Icons.water_drop_rounded;
+      iconColor = const Color(0xFF0288D1);
+    } else if (title.contains('Medic') || title.contains('Pill')) {
+      icon = Icons.medication_rounded;
+      iconColor = const Color(0xFFE91E63);
+    } else if (title.contains('Wellness') || title.contains('Check')) {
+      icon = Icons.favorite_rounded;
+      iconColor = const Color(0xFFFF9800);
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1E2829) : Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: isHighPriority
+              ? Colors.redAccent.withOpacity(isDark ? 0.6 : 0.4)
+              : iconColor.withOpacity(isDark ? 0.35 : 0.2),
+          width: isHighPriority ? 1.8 : 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: (isHighPriority ? Colors.redAccent : iconColor).withOpacity(isDark ? 0.12 : 0.06),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(
+              color: iconColor.withOpacity(0.08),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(19)),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Icon(icon, size: 16, color: iconColor),
+                    const SizedBox(width: 8),
+                    Text(
+                      'From $senderName',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: iconColor,
+                      ),
+                    ),
+                  ],
+                ),
+                if (isHighPriority)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: Colors.redAccent.withOpacity(0.15),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: const Text(
+                      'URGENT',
+                      style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Colors.redAccent),
+                    ),
+                  )
+                else if (!isRead)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: iconColor.withOpacity(0.15),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      'NEW',
+                      style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: iconColor),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(14.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: isDark ? Colors.white : Colors.black87,
+                  ),
+                ),
+                if (body.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    body,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.4,
+                      color: isDark ? Colors.white70 : Colors.grey.shade700,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    if (type == 'game_reminder' || title.contains('Brain') || title.contains('Exercise'))
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: () async {
+                            if (uid != null) {
+                              try {
+                                await FirebaseFirestore.instance
+                                    .collection('users')
+                                    .doc(uid)
+                                    .collection('notifications')
+                                    .doc(doc.id)
+                                    .update({'isRead': true});
+                              } catch (_) {}
+                            }
+                            if (mounted) {
+                              Navigator.of(context).pop();
+                              setState(() => _currentIndex = 1);
+                            }
+                          },
+                          icon: const Icon(Icons.play_arrow_rounded, size: 16),
+                          label: const Text('Play Games', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF00796B),
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          ),
+                        ),
+                      ),
+                    if (type == 'game_reminder' || title.contains('Brain') || title.contains('Exercise'))
+                      const SizedBox(width: 8),
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        if (uid != null) {
+                          try {
+                            await FirebaseFirestore.instance
+                                .collection('users')
+                                .doc(uid)
+                                .collection('notifications')
+                                .doc(doc.id)
+                                .update({'isRead': true});
+                          } catch (_) {}
+                        }
+                      },
+                      icon: Icon(isRead ? Icons.done_all_rounded : Icons.check_rounded, size: 14, color: isRead ? Colors.grey : const Color(0xFF00796B)),
+                      label: Text(
+                        isRead ? 'Done' : 'Mark Done',
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: isRead ? Colors.grey : const Color(0xFF00796B)),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                        side: BorderSide(color: (isRead ? Colors.grey : const Color(0xFF00796B)).withOpacity(0.3)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAnnouncementCard(DocumentSnapshot doc, bool isDark) {
+    final data = doc.data() as Map<String, dynamic>;
+    final title = data['title'] as String? ?? 'Announcement';
+    final message = data['message'] as String? ?? '';
+    final priority = data['priority'] as String? ?? 'normal';
+    final isHigh = priority == 'urgent' || priority == 'high';
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1E2829) : Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: (isHigh ? Colors.amber.shade700 : const Color(0xFF00796B)).withOpacity(isDark ? 0.35 : 0.2),
+          width: 1.2,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(
+              color: (isHigh ? Colors.amber : const Color(0xFF00796B)).withOpacity(0.08),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(19)),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.campaign_rounded, size: 16, color: isHigh ? Colors.amber.shade800 : const Color(0xFF00796B)),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Admin Broadcast',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: isHigh ? Colors.amber.shade800 : const Color(0xFF00796B),
+                      ),
+                    ),
+                  ],
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: (isHigh ? Colors.amber : const Color(0xFF00796B)).withOpacity(0.15),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    isHigh ? 'IMPORTANT' : 'SYSTEM',
+                    style: TextStyle(
+                      fontSize: 9,
+                      fontWeight: FontWeight.bold,
+                      color: isHigh ? Colors.amber.shade800 : const Color(0xFF00796B),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(14.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: isDark ? Colors.white : Colors.black87,
+                  ),
+                ),
+                if (message.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    message,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.4,
+                      color: isDark ? Colors.white70 : Colors.grey.shade700,
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
         ],
