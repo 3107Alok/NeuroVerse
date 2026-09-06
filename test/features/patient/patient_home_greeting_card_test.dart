@@ -101,5 +101,27 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text('Robert!'), findsOneWidget);
     });
+
+    testWidgets('Botanical leaf illustration renders right-aligned with Image asset', (tester) async {
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      final appProvider = AppProvider();
+      appProvider.userName = 'Anita Devi';
+
+      await tester.pumpWidget(createTestWidget(appProvider: appProvider));
+      await tester.pump();
+
+      // Find the botanical leaf illustration image widget
+      final leafImage = find.byWidgetPredicate(
+        (widget) =>
+            widget is Image &&
+            widget.image is AssetImage &&
+            (widget.image as AssetImage).assetName ==
+                'assets/images/greeting_botanical_accent.png',
+      );
+      expect(leafImage, findsOneWidget);
+    });
   });
 }

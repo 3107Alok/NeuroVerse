@@ -121,13 +121,12 @@ class PatientHomeTab extends StatelessWidget {
                           ),
                           // Decorative green botanical leaf illustration on the right side
                           Positioned(
-                            right: 18,
-                            bottom: 8,
+                            right: 4,
+                            bottom: 0,
                             child: IgnorePointer(
                               child: _GreetingLeafIllustration(
                                 isDark: isDark,
-                                width: 46,
-                                height: 68,
+                                height: 92,
                               ),
                             ),
                           ),
@@ -184,7 +183,7 @@ class PatientHomeTab extends StatelessWidget {
                                   ),
                                 ),
                                 // Reserve breathing room for the botanical leaf illustration on the right
-                                const SizedBox(width: 48),
+                                const SizedBox(width: 64),
                               ],
                             ),
                           ),
@@ -788,197 +787,29 @@ class PatientHomeTab extends StatelessWidget {
   }
 }
 
-/// Decorative natural-green botanical leaf illustration displayed on the
-/// right side of the Wish/Greeting card on the Patient Home page.
+/// Decorative botanical leaf illustration displayed on the right side of the
+/// Wish/Greeting card on the Patient Home page.
 ///
-/// Designed to match the soft, organic North-East botanical style of the
-/// reference design: a slender curving stem with 5 naturally-spaced,
-/// softly-shaded leaves that blend into the card's landscape background.
+/// Features an elegant, full botanical composition with curved stems,
+/// soft layered foliage, and an organic flowing ribbon base that seamlessly
+/// integrates with the card's North-East landscape theme.
 class _GreetingLeafIllustration extends StatelessWidget {
   final bool isDark;
-  final double width;
   final double height;
 
   const _GreetingLeafIllustration({
     required this.isDark,
-    this.width = 46,
-    this.height = 68,
+    this.height = 92,
   });
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: width,
+    return Image.asset(
+      'assets/images/greeting_botanical_accent.png',
       height: height,
-      child: CustomPaint(
-        painter: _GreetingLeafPainter(isDark: isDark),
-      ),
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.high,
+      errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),
     );
   }
-}
-
-class _GreetingLeafPainter extends CustomPainter {
-  final bool isDark;
-  _GreetingLeafPainter({required this.isDark});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    // 1. Soft ambient watercolor glow behind the sprig to blend into the card background
-    final glowCenter = Offset(w * 0.52, h * 0.46);
-    final glowRadius = w * 0.88;
-    final glowPaint = Paint()
-      ..shader = RadialGradient(
-        colors: [
-          (isDark ? const Color(0xFF43A047) : const Color(0xFF81C784))
-              .withValues(alpha: isDark ? 0.14 : 0.20),
-          (isDark ? const Color(0xFF2E7D32) : const Color(0xFFA5D6A7))
-              .withValues(alpha: isDark ? 0.05 : 0.08),
-          Colors.transparent,
-        ],
-        stops: const [0.0, 0.55, 1.0],
-      ).createShader(Rect.fromCircle(center: glowCenter, radius: glowRadius));
-
-    canvas.drawCircle(glowCenter, glowRadius, glowPaint);
-
-    // 2. Slender, organic stem curving gracefully upward
-    final stemColor = isDark
-        ? const Color(0xFF66BB6A).withValues(alpha: 0.82)
-        : const Color(0xFF2E7D32).withValues(alpha: 0.88);
-
-    final stemPaint = Paint()
-      ..color = stemColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6
-      ..strokeCap = StrokeCap.round;
-
-    final stemPath = Path();
-    stemPath.moveTo(w * 0.58, h * 0.98);
-    stemPath.cubicTo(
-      w * 0.53, h * 0.70,
-      w * 0.46, h * 0.40,
-      w * 0.44, h * 0.16,
-    );
-    canvas.drawPath(stemPath, stemPaint);
-
-    // Color tones for soft natural depth (deeper at base, fresher towards apex)
-    final deepGreen = isDark ? const Color(0xFF2E7D32) : const Color(0xFF1B5E20);
-    final midGreen = isDark ? const Color(0xFF388E3C) : const Color(0xFF2E7D32);
-    final freshGreen = isDark ? const Color(0xFF4CAF50) : const Color(0xFF388E3C);
-    final tipGreen = isDark ? const Color(0xFF81C784) : const Color(0xFF4CAF50);
-
-    // 3. Exactly 5 naturally spaced leaves matching the reference photo
-
-    // Lower pair (Pair 1)
-    _drawBotanicalLeaf(
-      canvas,
-      origin: Offset(w * 0.52, h * 0.65),
-      angle: -0.92, // ~53° left-up
-      length: 19.5,
-      width: 9.0,
-      baseColor: deepGreen.withValues(alpha: isDark ? 0.85 : 0.88),
-      tipColor: midGreen.withValues(alpha: isDark ? 0.90 : 0.92),
-    );
-    _drawBotanicalLeaf(
-      canvas,
-      origin: Offset(w * 0.54, h * 0.61),
-      angle: 0.80, // ~46° right-up
-      length: 19.5,
-      width: 9.0,
-      baseColor: deepGreen.withValues(alpha: isDark ? 0.85 : 0.88),
-      tipColor: midGreen.withValues(alpha: isDark ? 0.90 : 0.92),
-    );
-
-    // Upper pair (Pair 2)
-    _drawBotanicalLeaf(
-      canvas,
-      origin: Offset(w * 0.47, h * 0.40),
-      angle: -0.80, // ~46° left-up
-      length: 18.0,
-      width: 8.5,
-      baseColor: midGreen.withValues(alpha: isDark ? 0.88 : 0.90),
-      tipColor: freshGreen.withValues(alpha: isDark ? 0.92 : 0.94),
-    );
-    _drawBotanicalLeaf(
-      canvas,
-      origin: Offset(w * 0.49, h * 0.36),
-      angle: 0.72, // ~41° right-up
-      length: 18.0,
-      width: 8.5,
-      baseColor: midGreen.withValues(alpha: isDark ? 0.88 : 0.90),
-      tipColor: freshGreen.withValues(alpha: isDark ? 0.92 : 0.94),
-    );
-
-    // Terminal leaf at apex
-    _drawBotanicalLeaf(
-      canvas,
-      origin: Offset(w * 0.44, h * 0.16),
-      angle: -0.10, // ~6° natural slight tilt
-      length: 16.5,
-      width: 7.5,
-      baseColor: freshGreen.withValues(alpha: isDark ? 0.90 : 0.92),
-      tipColor: tipGreen.withValues(alpha: isDark ? 0.95 : 0.96),
-    );
-  }
-
-  void _drawBotanicalLeaf(
-    Canvas canvas, {
-    required Offset origin,
-    required double angle,
-    required double length,
-    required double width,
-    required Color baseColor,
-    required Color tipColor,
-  }) {
-    canvas.save();
-    canvas.translate(origin.dx, origin.dy);
-    canvas.rotate(angle);
-
-    final leafPath = Path();
-    leafPath.moveTo(0, 0);
-    // Smooth natural botanical contour tapering to a soft pointed tip
-    leafPath.cubicTo(
-      width * 0.88, -length * 0.28,
-      width * 0.80, -length * 0.72,
-      0, -length,
-    );
-    leafPath.cubicTo(
-      -width * 0.80, -length * 0.72,
-      -width * 0.88, -length * 0.28,
-      0, 0,
-    );
-
-    // Subtle natural directional gradient along the leaf
-    final gradient = LinearGradient(
-      begin: Alignment.bottomCenter,
-      end: Alignment.topCenter,
-      colors: [baseColor, tipColor],
-    );
-
-    final leafPaint = Paint()
-      ..shader = gradient.createShader(Rect.fromLTWH(-width, -length, width * 2, length))
-      ..style = PaintingStyle.fill;
-
-    canvas.drawPath(leafPath, leafPaint);
-
-    // Delicate, translucent midrib line for gentle organic depth
-    final veinColor = isDark
-        ? Colors.white.withValues(alpha: 0.12)
-        : Colors.white.withValues(alpha: 0.18);
-    final veinPaint = Paint()
-      ..color = veinColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.65
-      ..strokeCap = StrokeCap.round;
-
-    canvas.drawLine(const Offset(0, -1), Offset(0, -length * 0.70), veinPaint);
-
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant _GreetingLeafPainter oldDelegate) =>
-      oldDelegate.isDark != isDark;
 }
