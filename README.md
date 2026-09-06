@@ -115,7 +115,7 @@ flowchart TD
     %% TIER 2: On-Device Intelligent Engine
     subgraph TIER2["🧠 TIER 2: ON-DEVICE INTELLIGENCE & OFFLINE VAULT"]
         direction TB
-        QL["🤖 Adaptive Q-Learning RL Engine\nState: Accuracy / Latency / Mistakes\nAction: Difficulty Adjust [-1, 0, +1]"]
+        QL["🤖 Adaptive Q-Learning RL Engine\nState: Accuracy / Latency / Mistakes\nAction: Difficulty Adjust (-1, 0, +1)"]
         TELEMETRY["📈 Longitudinal Biomarker Logger\n• Reaction Variance • Hesitation Spikes\n• Hint Dependency Curves"]
         NOTIF["⏰ Smart Notification Scheduler\n• Asia/Kolkata (IST) Zone-Aware\n• 10 PM - 7 AM Quiet-Hours Gate"]
         HIVE[("🗄️ Encrypted Hive Local Storage\n• 100% Offline Game Sessions\n• Secure Patient Profile Vault")]
@@ -146,7 +146,7 @@ flowchart TD
     QL -->|Optimal Flow Adjustment| UI_PATIENT
     TELEMETRY -->|Biomarker Packets| HIVE
 
-    HIVE <==>|Bi-Directional SyncService\n(Auto-Retry and Exponential Backoff)| FIRESTORE
+    HIVE <-->|"Bi-Directional SyncService<br/>Auto-Retry and Exponential Backoff"| FIRESTORE
     AUTH -->|Security Token| FIRESTORE
     FIRESTORE -->|Real-Time Triggers| FUNCTIONS
     FUNCTIONS -->|Smart Alerts| UI_CG
@@ -162,7 +162,7 @@ flowchart TD
     class UI_PATIENT,UI_VOICE,UI_CG,PROVIDER clientStyle;
     class QL,TELEMETRY,NOTIF aiStyle;
     class AUTH,FUNCTIONS,ABDM cloudStyle;
-    class HIVE,FIRESTORE storageStyle;
+    HIVE <-->|"Bi-Directional SyncService<br/>Auto-Retry and Exponential Backoff"| FIRESTORE
     class P,CG1,CG2,DOC actorStyle;
 ```
 
