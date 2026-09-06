@@ -7087,13 +7087,36 @@ class _CaregiverSyncDialogState extends State<_CaregiverSyncDialog> with SingleT
     required IconData trendIcon,
     required int avgAcc,
     required bool isDark,
+  }) => showCaregiverTrendDetailsSheet(
+    context: context,
+    patientName: patientName,
+    sessionMaps: sessionMaps,
+    trendText: trendText,
+    trendColor: trendColor,
+    trendIcon: trendIcon,
+    avgAcc: avgAcc,
+    isDark: isDark,
+  );
+
+  void showCaregiverTrendDetailsSheet({
+    required BuildContext context,
+    required String patientName,
+    required List<Map<String, dynamic>> sessionMaps,
+    required String trendText,
+    required Color trendColor,
+    required IconData trendIcon,
+    required int avgAcc,
+    required bool isDark,
   }) {
     final mediaQuery = MediaQuery.of(context);
     final screenH = mediaQuery.size.height;
-    final sheetBg = isDark ? const Color(0xFF141C1A) : Colors.white;
-    final cardBg = isDark ? const Color(0xFF1A2624) : const Color(0xFFF7FAF9);
-    final cardBorder = isDark ? const Color(0xFF2B3D39) : const Color(0xFFE2ECE8);
+    final screenW = mediaQuery.size.width;
+    final isSmall = screenW < 360;
+    final sheetBg = isDark ? const Color(0xFF131A18) : Colors.white;
+    final cardBg = isDark ? const Color(0xFF1A2422) : const Color(0xFFF8FAFA);
+    final cardBorder = isDark ? const Color(0xFF293B37) : const Color(0xFFE2ECE8);
     final titleColor = isDark ? Colors.white : const Color(0xFF0F172A);
+    final subtitleColor = isDark ? Colors.white60 : const Color(0xFF64748B);
 
     // Extract chronological accuracy values (oldest to newest for proper trend direction)
     // Limit to latest 7 sessions for clean spacing on any screen width
@@ -7119,12 +7142,21 @@ class _CaregiverSyncDialogState extends State<_CaregiverSyncDialog> with SingleT
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useRootNavigator: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) {
+        final mq = MediaQuery.of(ctx);
+        final parentMq = MediaQuery.of(context);
+        final bottomInset = mq.viewPadding.bottom > 0
+            ? mq.viewPadding.bottom
+            : (parentMq.viewPadding.bottom > 0
+                ? parentMq.viewPadding.bottom
+                : (mq.padding.bottom > 0 ? mq.padding.bottom : parentMq.padding.bottom));
+
         return ConstrainedBox(
           constraints: BoxConstraints(
             maxWidth: 560,
-            maxHeight: screenH * 0.88,
+            maxHeight: screenH * 0.90,
           ),
           child: Container(
             decoration: BoxDecoration(
@@ -7132,40 +7164,47 @@ class _CaregiverSyncDialogState extends State<_CaregiverSyncDialog> with SingleT
               borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.15),
-                  blurRadius: 24,
-                  offset: const Offset(0, -4),
+                  color: Colors.black.withValues(alpha: isDark ? 0.45 : 0.16),
+                  blurRadius: 28,
+                  offset: const Offset(0, -6),
                 ),
               ],
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // 1. Drag Handle & Header
+                // 1. Drag Handle & Modern Header Banner
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 14, 16, 12),
+                  padding: EdgeInsets.fromLTRB(isSmall ? 16 : 20, 12, isSmall ? 12 : 16, 12),
                   child: Column(
                     children: [
                       Center(
                         child: Container(
-                          width: 44,
-                          height: 5,
+                          width: 42,
+                          height: 4.5,
                           decoration: BoxDecoration(
-                            color: isDark ? Colors.white24 : const Color(0xFFD1E0DC),
+                            color: isDark ? Colors.white24 : const Color(0xFFCFDCD8),
                             borderRadius: BorderRadius.circular(10),
                           ),
                         ),
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 12),
                       Row(
                         children: [
                           Container(
-                            padding: const EdgeInsets.all(8),
+                            width: 42,
+                            height: 42,
                             decoration: BoxDecoration(
-                              color: trendColor.withValues(alpha: 0.14),
-                              borderRadius: BorderRadius.circular(12),
+                              color: trendColor.withValues(alpha: isDark ? 0.20 : 0.12),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: trendColor.withValues(alpha: isDark ? 0.35 : 0.25),
+                                width: 1.2,
+                              ),
                             ),
-                            child: Icon(trendIcon, color: trendColor, size: 22),
+                            child: Center(
+                              child: Icon(trendIcon, color: trendColor, size: 22),
+                            ),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -7175,19 +7214,21 @@ class _CaregiverSyncDialogState extends State<_CaregiverSyncDialog> with SingleT
                                 Text(
                                   'Performance Trend & Graph',
                                   style: TextStyle(
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.bold,
+                                    fontSize: isSmall ? 16 : 17.5,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -0.3,
                                     color: titleColor,
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
-                                const SizedBox(height: 2),
+                                const SizedBox(height: 2.5),
                                 Text(
                                   'Real-time cognitive trajectory • $patientName',
                                   style: TextStyle(
                                     fontSize: 11.5,
-                                    color: isDark ? Colors.white60 : const Color(0xFF64748B),
+                                    fontWeight: FontWeight.w500,
+                                    color: subtitleColor,
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -7195,266 +7236,556 @@ class _CaregiverSyncDialogState extends State<_CaregiverSyncDialog> with SingleT
                               ],
                             ),
                           ),
-                          IconButton(
-                            icon: Icon(Icons.close_rounded, color: isDark ? Colors.white70 : Colors.grey.shade600),
-                            onPressed: () => Navigator.pop(ctx),
+                          const SizedBox(width: 6),
+                          Container(
+                            decoration: BoxDecoration(
+                              color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.04),
+                              shape: BoxShape.circle,
+                            ),
+                            child: IconButton(
+                              icon: Icon(Icons.close_rounded, size: 20, color: isDark ? Colors.white70 : const Color(0xFF64748B)),
+                              padding: const EdgeInsets.all(8),
+                              constraints: const BoxConstraints(),
+                              onPressed: () => Navigator.pop(ctx),
+                              tooltip: 'Close',
+                            ),
                           ),
                         ],
                       ),
                     ],
                   ),
                 ),
-                Divider(height: 1, color: isDark ? const Color(0xFF243330) : const Color(0xFFEAEFEF)),
+                Divider(height: 1, color: isDark ? const Color(0xFF243330) : const Color(0xFFE8EFEF)),
 
                 // 2. Scrollable Body
                 Flexible(
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-                    children: [
-                      // 3 Summary Metric Badges
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _buildTrendStatBadge(
-                              title: 'Current Trend',
-                              value: trendText.split('(').first.trim(),
-                              badgeColor: trendColor,
-                              isDark: isDark,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: _buildTrendStatBadge(
-                              title: 'Avg Accuracy',
-                              value: '$avgAcc%',
-                              badgeColor: const Color(0xFF00897B),
-                              isDark: isDark,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: _buildTrendStatBadge(
-                              title: 'Peak Score',
-                              value: '${maxAcc.round()}%',
-                              badgeColor: const Color(0xFF2563EB),
-                              isDark: isDark,
-                            ),
-                          ),
-                        ],
+                  child: SafeArea(
+                    top: false,
+                    bottom: true,
+                    minimum: const EdgeInsets.only(bottom: 16),
+                    child: ListView(
+                      padding: EdgeInsets.fromLTRB(
+                        isSmall ? 16 : 20,
+                        16,
+                        isSmall ? 16 : 20,
+                        8.0 + (bottomInset > 0 ? 4.0 : 0.0),
                       ),
-                      const SizedBox(height: 18),
-
-                      // Visual Performance Chart Card
-                      Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: cardBg,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: cardBorder, width: 1.1),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // 3 Summary Metric Badges
+                        Row(
                           children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Row(
-                                    children: [
-                                      const Icon(Icons.insights_rounded, size: 17, color: Color(0xFF00897B)),
-                                      const SizedBox(width: 6),
-                                      Expanded(
-                                        child: Text(
+                            Expanded(
+                              child: _buildTrendStatBadge(
+                                title: 'Current Trend',
+                                value: trendText.split('(').first.trim(),
+                                badgeColor: trendColor,
+                                isDark: isDark,
+                                icon: trendIcon,
+                              ),
+                            ),
+                            SizedBox(width: isSmall ? 6 : 8),
+                            Expanded(
+                              child: _buildTrendStatBadge(
+                                title: 'Avg Accuracy',
+                                value: '$avgAcc%',
+                                badgeColor: const Color(0xFF00897B),
+                                isDark: isDark,
+                                icon: Icons.speed_rounded,
+                              ),
+                            ),
+                            SizedBox(width: isSmall ? 6 : 8),
+                            Expanded(
+                              child: _buildTrendStatBadge(
+                                title: 'Peak Score',
+                                value: '${maxAcc.round()}%',
+                                badgeColor: const Color(0xFF2563EB),
+                                isDark: isDark,
+                                icon: Icons.emoji_events_rounded,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+
+                        // Visual Performance Chart Card
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: cardBg,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: cardBorder, width: 1.1),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.03),
+                                blurRadius: 12,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(6),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF00796B).withValues(alpha: isDark ? 0.2 : 0.1),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: const Icon(Icons.insights_rounded, size: 16, color: Color(0xFF00796B)),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
                                           'Session Accuracy',
                                           style: TextStyle(
-                                            fontSize: 13.5,
-                                            fontWeight: FontWeight.bold,
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w800,
                                             color: titleColor,
                                           ),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                         ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
-                                  decoration: BoxDecoration(
-                                    color: trendColor.withValues(alpha: 0.12),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    trendText,
-                                    style: TextStyle(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.bold,
-                                      color: trendColor,
-                                    ),
-                                    maxLines: 1,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              'Chronological accuracy (%) across last ${chartAccuracies.length} exercises',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                color: isDark ? Colors.white54 : const Color(0xFF64748B),
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 14),
-
-                            // Chart Canvas
-                            ClipRect(
-                              child: SizedBox(
-                                width: double.infinity,
-                                height: 165,
-                                child: CustomPaint(
-                                  painter: _TrendPerformanceChartPainter(
-                                    accuracies: chartAccuracies,
-                                    lineColor: trendColor,
-                                    isDark: isDark,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-
-                      // AI Clinical Interpretation Card (Dynamic based on Trend & Performance)
-                      Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: trendColor.withValues(alpha: isDark ? 0.12 : 0.08),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: trendColor.withValues(alpha: 0.3),
-                            width: 1,
-                          ),
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(Icons.psychology_alt_rounded, size: 22, color: trendColor),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Cognitive Assessment Insight',
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.bold,
-                                      color: trendColor,
+                                        const SizedBox(height: 1),
+                                        Text(
+                                          'Chronological accuracy (%) across last ${chartAccuracies.length} exercises',
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            color: subtitleColor,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    dynamicInsight,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      height: 1.35,
-                                      color: isDark ? Colors.white70 : const Color(0xFF1E293B),
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: trendColor.withValues(alpha: isDark ? 0.2 : 0.12),
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(color: trendColor.withValues(alpha: 0.3), width: 1),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Container(
+                                          width: 6,
+                                          height: 6,
+                                          decoration: BoxDecoration(
+                                            color: trendColor,
+                                            shape: BoxShape.circle,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 5),
+                                        Text(
+                                          trendText,
+                                          style: TextStyle(
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.bold,
+                                            color: trendColor,
+                                          ),
+                                          maxLines: 1,
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ],
                               ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
+                              const SizedBox(height: 16),
 
-                      // Recent Sessions List
-                      Text(
-                        'Recent Sessions Breakdown',
-                        style: TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.bold,
-                          color: titleColor,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      ...sessionMaps.take(5).map((s) {
-                        final acc = (s['accuracyPercentage'] ?? 0) as num;
-                        final lvl = s['difficultyLevel'] ?? 1;
-                        final gameId = s['gameId'] ?? 'game';
-                        final timeStr = s['timestamp']?.toString() ?? '';
-
-                        return Container(
-                          margin: const EdgeInsets.only(bottom: 8),
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                          decoration: BoxDecoration(
-                            color: cardBg,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: cardBorder, width: 1),
-                          ),
-                          child: Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(6),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF00796B).withValues(alpha: 0.1),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: const Icon(Icons.videogame_asset_rounded, size: 16, color: Color(0xFF00796B)),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      gameId.replaceAll('_', ' ').toUpperCase(),
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.bold,
-                                        color: titleColor,
-                                      ),
+                              // Chart Canvas
+                              ClipRect(
+                                child: SizedBox(
+                                  width: double.infinity,
+                                  height: 165,
+                                  child: CustomPaint(
+                                    painter: _TrendPerformanceChartPainter(
+                                      accuracies: chartAccuracies,
+                                      lineColor: trendColor,
+                                      isDark: isDark,
                                     ),
-                                    Text(
-                                      'Level $lvl • ${timeStr.length > 10 ? timeStr.substring(0, 10) : 'Recent'}',
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        color: isDark ? Colors.white54 : const Color(0xFF64748B),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                decoration: BoxDecoration(
-                                  color: acc >= 75
-                                      ? const Color(0xFF16A34A).withValues(alpha: 0.15)
-                                      : (acc >= 50
-                                          ? const Color(0xFFD97706).withValues(alpha: 0.15)
-                                          : const Color(0xFFDC2626).withValues(alpha: 0.15)),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  '${acc.round()}%',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                    color: acc >= 75
-                                        ? const Color(0xFF16A34A)
-                                        : (acc >= 50 ? const Color(0xFFD97706) : const Color(0xFFDC2626)),
                                   ),
                                 ),
                               ),
                             ],
                           ),
-                        );
-                      }),
-                    ],
+                        ),
+                        const SizedBox(height: 16),
+
+                        // AI Clinical Interpretation Card (Dynamic based on Trend & Performance)
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: trendColor.withValues(alpha: isDark ? 0.12 : 0.07),
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: trendColor.withValues(alpha: isDark ? 0.35 : 0.28),
+                              width: 1.1,
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(6),
+                                    decoration: BoxDecoration(
+                                      color: trendColor.withValues(alpha: isDark ? 0.22 : 0.14),
+                                      borderRadius: BorderRadius.circular(9),
+                                    ),
+                                    child: Icon(Icons.psychology_alt_rounded, size: 18, color: trendColor),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      'Cognitive Assessment Insight',
+                                      style: TextStyle(
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: trendColor,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                                    decoration: BoxDecoration(
+                                      color: trendColor.withValues(alpha: isDark ? 0.2 : 0.12),
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(Icons.auto_awesome_rounded, size: 10, color: trendColor),
+                                        const SizedBox(width: 3),
+                                        Text(
+                                          'AI Telemetry',
+                                          style: TextStyle(
+                                            fontSize: 9.5,
+                                            fontWeight: FontWeight.w700,
+                                            letterSpacing: 0.3,
+                                            color: trendColor,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                dynamicInsight,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  height: 1.45,
+                                  color: isDark ? Colors.white70 : const Color(0xFF1E293B),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+
+                        // Recent Sessions List Section Header
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Recent Sessions Breakdown',
+                                style: TextStyle(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: titleColor,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (sessionMaps.isNotEmpty) ...[
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+                                decoration: BoxDecoration(
+                                  color: isDark ? Colors.white10 : const Color(0xFFF1F5F9),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  '${sessionMaps.take(5).length} latest',
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: subtitleColor,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+
+                        // Session Cards (with GameHubIllustration)
+                        if (sessionMaps.isEmpty)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+                            decoration: BoxDecoration(
+                              color: isDark ? const Color(0xFF1B2624) : Colors.white,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: isDark ? const Color(0xFF2B3D39) : const Color(0xFFE2ECE8),
+                                width: 1.15,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.03),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Center(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(
+                                      color: isDark ? Colors.white.withValues(alpha: 0.06) : const Color(0xFFF1F5F9),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(Icons.history_rounded, size: 32, color: subtitleColor),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    'No recorded sessions yet',
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: titleColor,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'Completed cognitive exercises will appear here with game breakdowns.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(fontSize: 11.5, color: subtitleColor, height: 1.35),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )
+                        else
+                          ...sessionMaps.take(5).map((s) {
+                            final acc = (s['accuracyPercentage'] ?? 0) as num;
+                            final lvl = s['difficultyLevel'] ?? 1;
+                            final gameId = (s['gameId'] ?? 'game').toString();
+                            final durationSec = (s['completionTimeSeconds'] as num?)?.toInt();
+                            final dateStr = _formatTrendSessionTimestamp(s['timestamp']);
+
+                            GameHubVisual? visual;
+                            IconData fallbackIcon;
+                            String gameTitle;
+                            Color accentColor;
+                            Color iconBg;
+                            Color iconBorder;
+
+                            if (gameId == 'focus_finder') {
+                              visual = GameHubVisual.focusFinder;
+                              fallbackIcon = Icons.center_focus_strong_rounded;
+                              gameTitle = 'Focus Finder';
+                              accentColor = const Color(0xFFD97706);
+                              iconBg = isDark ? const Color(0xFF2E2314) : const Color(0xFFFFFBEB);
+                              iconBorder = isDark ? Colors.white12 : const Color(0xFFFDE68A);
+                            } else if (gameId == 'memory_match') {
+                              visual = GameHubVisual.memoryMatch;
+                              fallbackIcon = Icons.psychology_rounded;
+                              gameTitle = 'Memory Match';
+                              accentColor = const Color(0xFFD81B60);
+                              iconBg = isDark ? const Color(0xFF2E1420) : const Color(0xFFFFF5F7);
+                              iconBorder = isDark ? Colors.white12 : const Color(0xFFFED7E2);
+                            } else if (gameId == 'pattern_path') {
+                              visual = GameHubVisual.patternPath;
+                              fallbackIcon = Icons.extension_rounded;
+                              gameTitle = 'Pattern Path';
+                              accentColor = const Color(0xFF16A34A);
+                              iconBg = isDark ? const Color(0xFF122E1F) : const Color(0xFFF0FDF4);
+                              iconBorder = isDark ? Colors.white12 : const Color(0xFFBBF7D0);
+                            } else if (gameId == 'memory_recall') {
+                              visual = GameHubVisual.memoryRecall;
+                              fallbackIcon = Icons.history_edu_rounded;
+                              gameTitle = 'Memory Recall';
+                              accentColor = const Color(0xFF2563EB);
+                              iconBg = isDark ? const Color(0xFF142238) : const Color(0xFFF0F4F8);
+                              iconBorder = isDark ? Colors.white12 : const Color(0xFFD1E2EE);
+                            } else {
+                              visual = null;
+                              fallbackIcon = Icons.sports_esports_rounded;
+                              gameTitle = (s['gameCategory'] ?? gameId.replaceAll('_', ' ')).toString();
+                              gameTitle = gameTitle
+                                  .split(' ')
+                                  .map((w) => w.isNotEmpty ? '${w[0].toUpperCase()}${w.substring(1)}' : '')
+                                  .join(' ');
+                              accentColor = const Color(0xFF00796B);
+                              iconBg = isDark ? const Color(0xFF122824) : const Color(0xFFE0F2F1);
+                              iconBorder = isDark ? Colors.white12 : const Color(0xFFB2DFDB);
+                            }
+
+                            Color accTextColor;
+                            Color accBgColor;
+                            Color accBorderColor;
+                            if (acc >= 75) {
+                              accTextColor = const Color(0xFF16A34A);
+                              accBgColor = isDark ? const Color(0xFF132D1F) : const Color(0xFFE8F5E9);
+                              accBorderColor = isDark ? const Color(0xFF1D5235) : const Color(0xFFC8E6C9);
+                            } else if (acc >= 50) {
+                              accTextColor = const Color(0xFFD97706);
+                              accBgColor = isDark ? const Color(0xFF2E2010) : const Color(0xFFFFF3E0);
+                              accBorderColor = isDark ? const Color(0xFF523919) : const Color(0xFFFFE0B2);
+                            } else {
+                              accTextColor = const Color(0xFFDC2626);
+                              accBgColor = isDark ? const Color(0xFF2E1214) : const Color(0xFFFFEBEE);
+                              accBorderColor = isDark ? const Color(0xFF571E24) : const Color(0xFFFFCDD2);
+                            }
+
+                            return Container(
+                              margin: const EdgeInsets.only(bottom: 10),
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                              decoration: BoxDecoration(
+                                color: isDark ? const Color(0xFF1B2624) : Colors.white,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: isDark ? const Color(0xFF2B3D39) : const Color(0xFFE2ECE8),
+                                  width: 1.15,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.03),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                              child: Row(
+                                children: [
+                                  // Game Visual Container (Exact GameHubVisual illustration)
+                                  Container(
+                                    width: 46,
+                                    height: 46,
+                                    padding: const EdgeInsets.all(4),
+                                    decoration: BoxDecoration(
+                                      color: iconBg,
+                                      borderRadius: BorderRadius.circular(13),
+                                      border: Border.all(color: iconBorder, width: 1.2),
+                                    ),
+                                    child: Center(
+                                      child: visual != null
+                                          ? GameHubIllustration(visual: visual, size: 36)
+                                          : Icon(fallbackIcon, color: accentColor, size: 22),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          gameTitle,
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w700,
+                                            letterSpacing: -0.2,
+                                            color: titleColor,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Row(
+                                          children: [
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                                              decoration: BoxDecoration(
+                                                color: isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFF1F5F9),
+                                                borderRadius: BorderRadius.circular(5),
+                                              ),
+                                              child: Text(
+                                                'Level $lvl',
+                                                style: TextStyle(
+                                                  fontSize: 10.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: isDark ? Colors.white70 : const Color(0xFF475569),
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 6),
+                                            if (durationSec != null && durationSec > 0) ...[
+                                              Icon(
+                                                Icons.timer_outlined,
+                                                size: 11.5,
+                                                color: subtitleColor,
+                                              ),
+                                              const SizedBox(width: 3),
+                                              Text(
+                                                '${durationSec}s',
+                                                style: TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w500,
+                                                  color: subtitleColor,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 6),
+                                            ],
+                                            Expanded(
+                                              child: Text(
+                                                dateStr,
+                                                style: TextStyle(
+                                                  fontSize: 10.5,
+                                                  fontWeight: FontWeight.w500,
+                                                  color: subtitleColor,
+                                                ),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4.5),
+                                    decoration: BoxDecoration(
+                                      color: accBgColor,
+                                      borderRadius: BorderRadius.circular(9),
+                                      border: Border.all(color: accBorderColor, width: 1.0),
+                                    ),
+                                    child: Text(
+                                      '${acc.round()}%',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: -0.2,
+                                        color: accTextColor,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }),
+                        // Comfortable trailing breathing room ensuring the last card is never obscured
+                        const SizedBox(height: 8),
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -7508,45 +7839,81 @@ class _CaregiverSyncDialogState extends State<_CaregiverSyncDialog> with SingleT
     }
   }
 
+  String _formatTrendSessionTimestamp(dynamic timestamp) {
+    DateTime? dt;
+    if (timestamp == null) return 'Recent';
+    if (timestamp is Timestamp) {
+      dt = timestamp.toDate();
+    } else if (timestamp is DateTime) {
+      dt = timestamp;
+    } else if (timestamp is String) {
+      dt = DateTime.tryParse(timestamp);
+    } else if (timestamp is int) {
+      dt = DateTime.fromMillisecondsSinceEpoch(timestamp);
+    }
+
+    if (dt == null) return 'Recent';
+    final now = DateTime.now();
+    final diff = now.difference(dt);
+    if (diff.inMinutes < 60) {
+      return '${diff.inMinutes}m ago';
+    } else if (diff.inHours < 24 && dt.day == now.day) {
+      return '${diff.inHours}h ago';
+    } else if (diff.inDays < 2) {
+      return 'Yesterday';
+    } else {
+      return '${dt.day}/${dt.month}';
+    }
+  }
+
   Widget _buildTrendStatBadge({
     required String title,
     required String value,
     required Color badgeColor,
     required bool isDark,
+    IconData? icon,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
       decoration: BoxDecoration(
-        color: badgeColor.withValues(alpha: isDark ? 0.14 : 0.08),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: badgeColor.withValues(alpha: 0.3), width: 1),
+        color: badgeColor.withValues(alpha: isDark ? 0.12 : 0.07),
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: badgeColor.withValues(alpha: isDark ? 0.32 : 0.22), width: 1.1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              title,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                color: isDark ? Colors.white60 : const Color(0xFF64748B),
+          Row(
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 12, color: badgeColor),
+                const SizedBox(width: 4),
+              ],
+              Expanded(
+                child: Text(
+                  title.toUpperCase(),
+                  style: TextStyle(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.4,
+                    color: isDark ? Colors.white60 : const Color(0xFF64748B),
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-              maxLines: 1,
-            ),
+            ],
           ),
-          const SizedBox(height: 3),
+          const SizedBox(height: 4),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(
               value,
               style: TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.bold,
+                fontSize: 14.5,
+                fontWeight: FontWeight.w800,
                 color: badgeColor,
               ),
               maxLines: 1,
@@ -7688,25 +8055,52 @@ class _TrendPerformanceChartPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (accuracies.isEmpty) return;
-
-    final gridPaint = Paint()
-      ..color = (isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06))
-      ..strokeWidth = 1.0;
-
-    // Horizontal guideline steps (25%, 50%, 75%, 100%)
-    const steps = [0.25, 0.50, 0.75, 1.0];
-    for (var step in steps) {
-      final y = size.height - (size.height * step * 0.76) - 18;
-      canvas.drawLine(Offset(28, y), Offset(size.width - 8, y), gridPaint);
+    if (accuracies.isEmpty) {
+      final textSpan = TextSpan(
+        text: 'No session data recorded yet',
+        style: TextStyle(
+          color: isDark ? Colors.white38 : const Color(0xFF94A3B8),
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+        ),
+      );
+      final tp = TextPainter(text: textSpan, textDirection: TextDirection.ltr);
+      tp.layout();
+      tp.paint(canvas, Offset((size.width - tp.width) / 2, (size.height - tp.height) / 2));
+      return;
     }
 
     final double left = 32.0;
-    final double right = size.width - 16.0;
-    final double top = 22.0;
+    final double right = size.width - 12.0;
+    final double top = 20.0;
     final double bottom = size.height - 24.0;
     final double chartW = right - left;
     final double chartH = bottom - top;
+
+    final gridPaint = Paint()
+      ..color = (isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05))
+      ..strokeWidth = 1.0;
+
+    // Horizontal guideline steps (0%, 25%, 50%, 75%, 100%) aligned to chart coordinates
+    const steps = [0.0, 0.25, 0.50, 0.75, 1.0];
+    for (var step in steps) {
+      final y = bottom - (chartH * step);
+      canvas.drawLine(Offset(left, y), Offset(right, y), gridPaint);
+
+      if (step > 0 && step <= 1.0) {
+        final labelSpan = TextSpan(
+          text: '${(step * 100).toInt()}%',
+          style: TextStyle(
+            color: isDark ? Colors.white30 : const Color(0xFF94A3B8),
+            fontSize: 8.0,
+            fontWeight: FontWeight.w600,
+          ),
+        );
+        final ltp = TextPainter(text: labelSpan, textDirection: TextDirection.ltr);
+        ltp.layout();
+        ltp.paint(canvas, Offset(left - ltp.width - 4, y - (ltp.height / 2)));
+      }
+    }
 
     final List<Offset> points = [];
     final int count = accuracies.length;
@@ -7740,7 +8134,7 @@ class _TrendPerformanceChartPainter extends CustomPainter {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            lineColor.withValues(alpha: 0.32),
+            lineColor.withValues(alpha: isDark ? 0.35 : 0.25),
             lineColor.withValues(alpha: 0.0),
           ],
         ).createShader(Rect.fromLTRB(left, top, right, bottom));
@@ -7769,8 +8163,9 @@ class _TrendPerformanceChartPainter extends CustomPainter {
       canvas.drawPath(linePath, strokePaint);
     }
 
-    // Draw Points & Value Badges
-    final dotPaint = Paint()..color = isDark ? const Color(0xFF1E293B) : Colors.white;
+    // Draw Points & Value Badges with glowing halos
+    final haloPaint = Paint()..color = lineColor.withValues(alpha: 0.20);
+    final dotPaint = Paint()..color = isDark ? const Color(0xFF141C1A) : Colors.white;
     final dotBorderPaint = Paint()
       ..color = lineColor
       ..strokeWidth = 2.5
@@ -7778,8 +8173,12 @@ class _TrendPerformanceChartPainter extends CustomPainter {
 
     for (int i = 0; i < points.length; i++) {
       final pt = points[i];
-      canvas.drawCircle(pt, 5.0, dotPaint);
-      canvas.drawCircle(pt, 5.0, dotBorderPaint);
+      // Soft glowing halo
+      canvas.drawCircle(pt, 7.5, haloPaint);
+      // Center fill
+      canvas.drawCircle(pt, 4.5, dotPaint);
+      // Border ring
+      canvas.drawCircle(pt, 4.5, dotBorderPaint);
 
       // Value text above dot
       final textSpan = TextSpan(
