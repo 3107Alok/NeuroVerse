@@ -162,7 +162,7 @@ flowchart TD
     class UI_PATIENT,UI_VOICE,UI_CG,PROVIDER clientStyle;
     class QL,TELEMETRY,NOTIF aiStyle;
     class AUTH,FUNCTIONS,ABDM cloudStyle;
-    HIVE <-->|"Bi-Directional SyncService<br/>Auto-Retry and Exponential Backoff"| FIRESTORE
+    class HIVE,FIRESTORE storageStyle;
     class P,CG1,CG2,DOC actorStyle;
 ```
 
