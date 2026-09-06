@@ -10,6 +10,7 @@ import '../../../../core/models/game_session.dart';
 import '../../../../data/local/hive_service.dart' as app_hive;
 import '../../../../core/services/adaptive_intelligence_service.dart';
 import '../../../../core/services/sync_service.dart';
+import '../../../../core/services/voice_service.dart';
 import '../common/game_results_screen.dart';
 import '../common/ner_illustrations.dart';
 import '../../../../providers/app_provider.dart';
@@ -77,6 +78,26 @@ class _FocusFinderScreenState extends State<FocusFinderScreen> {
     
     _stopwatch.reset();
     _stopwatch.start();
+
+    // Voice prompt
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      try {
+        final appProvider = context.read<AppProvider>();
+        final lang = appProvider.voiceLanguage ?? appProvider.userLanguage ?? 'hi';
+        final cleanLang = AppTranslations.normalizeLangCode(lang);
+        final fallback = cleanLang == 'en'
+            ? "Find the odd one out."
+            : AppTranslations.get(cleanLang, 'find_odd_one');
+        context.read<VoiceService>().speakKey(
+          'focus_find',
+          lang: lang,
+          fallbackText: fallback.isNotEmpty ? fallback : "Find the odd one out.",
+        );
+      } catch (e) {
+        debugPrint("FocusFinder voice prompt error: $e");
+      }
+    });
   }
 
   void _onTileTap(int index) {

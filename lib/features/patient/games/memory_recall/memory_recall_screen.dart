@@ -7,6 +7,7 @@ import '../../../../core/models/game_session.dart';
 import '../../../../data/local/hive_service.dart' as app_hive;
 import '../../../../core/services/adaptive_intelligence_service.dart';
 import '../../../../core/services/sync_service.dart';
+import '../../../../core/services/voice_service.dart';
 import '../../../../providers/app_provider.dart';
 import '../common/game_results_screen.dart';
 import '../../../../core/localization/app_translations.dart';
@@ -92,6 +93,26 @@ class _MemoryRecallScreenState extends State<MemoryRecallScreen> {
         });
         _stopwatch.reset();
         _stopwatch.start();
+      }
+    });
+
+    // Voice prompt
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      try {
+        final appProvider = context.read<AppProvider>();
+        final lang = appProvider.voiceLanguage ?? appProvider.userLanguage ?? 'hi';
+        final cleanLang = AppTranslations.normalizeLangCode(lang);
+        final fallback = cleanLang == 'en'
+            ? "Memorize these words."
+            : AppTranslations.get(cleanLang, 'memorize_words').replaceAll(':', '').trim();
+        context.read<VoiceService>().speakKey(
+          'recall_words',
+          lang: lang,
+          fallbackText: fallback.isNotEmpty ? fallback : "Memorize these words.",
+        );
+      } catch (e) {
+        debugPrint("MemoryRecall voice prompt error: $e");
       }
     });
   }

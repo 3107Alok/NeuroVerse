@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:neuroverse_app/core/services/voice_service.dart';
+import 'package:neuroverse_app/providers/app_provider.dart';
 import 'package:neuroverse_app/features/patient/games/common/ner_illustrations.dart';
 import 'package:neuroverse_app/features/patient/games/memory_match/memory_match_screen.dart';
 import 'package:neuroverse_app/features/patient/games/pattern_path/pattern_path_screen.dart';
@@ -18,6 +19,7 @@ void main() {
   Widget buildTestableWidget(Widget child) {
     return MultiProvider(
       providers: [
+        ChangeNotifierProvider<AppProvider>(create: (_) => AppProvider()),
         Provider<VoiceService>(create: (_) => FakeVoiceService()),
       ],
       child: MaterialApp(
@@ -76,7 +78,7 @@ void main() {
 
       // Header and banner are visible
       expect(find.text("Focus Finder"), findsOneWidget);
-      expect(find.text("Tap the odd one out!"), findsOneWidget);
+      expect(find.text("Find the Odd One Out"), findsOneWidget);
       expect(find.text("Spot the single unique symbol among the group"), findsOneWidget);
 
       // Grid of 3x3 = 9 tiles all render NerIllustration
