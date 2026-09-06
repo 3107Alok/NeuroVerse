@@ -1527,17 +1527,9 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                                     Navigator.pop(sheetContext);
                                   }
 
-                                  if (mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          'Reminder successfully sent to ${selectedPatientIds.length} patient(s)!',
-                                        ),
-                                        backgroundColor: const Color(0xFF00796B),
-                                        behavior: SnackBarBehavior.floating,
-                                      ),
-                                    );
-                                  }
+                                   if (mounted) {
+                                     _showNotificationSuccessDialog(context, selectedPatientIds.length);
+                                   }
                                 } catch (e) {
                                   setSheetState(() => isSending = false);
                                   if (mounted) {
@@ -1583,6 +1575,155 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
         );
       },
     );
+  }
+
+  void _showNotificationSuccessDialog(BuildContext parentContext, int count) {
+    bool isClosed = false;
+    Timer? autoRedirectTimer;
+
+    showDialog(
+      context: parentContext,
+      barrierDismissible: true,
+      builder: (dialogCtx) {
+        final isDark = Theme.of(dialogCtx).brightness == Brightness.dark;
+
+        autoRedirectTimer = Timer(const Duration(milliseconds: 2400), () {
+          if (!isClosed && dialogCtx.mounted) {
+            isClosed = true;
+            Navigator.of(dialogCtx).pop();
+            if (mounted) {
+              setState(() => _currentIndex = 0);
+            }
+          }
+        });
+
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 32),
+          child: Container(
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF1B2425) : Colors.white,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(
+                color: const Color(0xFF00796B).withValues(alpha: isDark ? 0.4 : 0.25),
+                width: 1.5,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.15),
+                  blurRadius: 24,
+                  offset: const Offset(0, 10),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Align(
+                  alignment: Alignment.topRight,
+                  child: InkWell(
+                    onTap: () {
+                      if (!isClosed) {
+                        isClosed = true;
+                        autoRedirectTimer?.cancel();
+                        Navigator.of(dialogCtx).pop();
+                        if (mounted) {
+                          setState(() => _currentIndex = 0);
+                        }
+                      }
+                    },
+                    borderRadius: BorderRadius.circular(20),
+                    child: Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: isDark ? Colors.white10 : Colors.grey.shade100,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.close_rounded,
+                        size: 18,
+                        color: isDark ? Colors.white70 : Colors.black54,
+                      ),
+                    ),
+                  ),
+                ),
+                Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF00796B).withValues(alpha: 0.12),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: const Color(0xFF00796B).withValues(alpha: 0.35),
+                      width: 2,
+                    ),
+                  ),
+                  child: const Icon(
+                    Icons.check_circle_rounded,
+                    color: Color(0xFF00796B),
+                    size: 38,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Sent Successfully!',
+                  style: TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.bold,
+                    color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                    letterSpacing: -0.3,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Your reminder has been sent to $count connected patient${count == 1 ? '' : 's'}.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    color: isDark ? Colors.white70 : Colors.grey.shade700,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF00796B).withValues(alpha: isDark ? 0.2 : 0.08),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const SizedBox(
+                        width: 12,
+                        height: 12,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF00796B)),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Redirecting to Home...',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: isDark ? const Color(0xFF80CBC4) : const Color(0xFF00796B),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    ).then((_) {
+      isClosed = true;
+      autoRedirectTimer?.cancel();
+    });
   }
 
   Widget _buildRecentSessionsTimeline(List<String> patients) {
