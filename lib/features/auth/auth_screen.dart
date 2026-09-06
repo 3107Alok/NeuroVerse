@@ -270,6 +270,28 @@ class _AuthScreenState extends State<AuthScreen> {
                       ),
                     ),
                   ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'NEUROVERSE',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 2.0,
+                      color: const Color(0xFF00796B),
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Care Together. Grow Together.',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.2,
+                      color: isDark ? Colors.white60 : const Color(0xFF4A6B63),
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
                   const SizedBox(height: 12),
                   Text(
                     _isLogin ? 'Welcome Back' : 'Create Account',
@@ -729,37 +751,60 @@ class _GoogleGLogo extends StatelessWidget {
 class _GoogleGLogoPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final center = Offset(w / 2, h / 2);
-    final radius = w * 0.44;
-    final strokeWidth = w * 0.20;
+    final scale = size.width / 24.0;
+    canvas.save();
+    canvas.scale(scale, scale);
 
-    final rect = Rect.fromCircle(center: center, radius: radius);
+    // 1. Red Top Arc (Official Google coordinates)
+    final redPath = Path()
+      ..moveTo(12, 4.75)
+      ..cubicTo(13.77, 4.75, 15.35, 5.36, 16.6, 6.55)
+      ..lineTo(20.02, 3.13)
+      ..cubicTo(17.95, 1.19, 15.24, 0, 12, 0)
+      ..cubicTo(7.33, 0, 3.26, 2.64, 1.25, 6.58)
+      ..lineTo(5.28, 9.73)
+      ..cubicTo(6.23, 6.9, 8.88, 4.75, 12, 4.75)
+      ..close();
+    canvas.drawPath(redPath, Paint()..color = const Color(0xFFEA4335)..style = PaintingStyle.fill);
 
-    // Blue horizontal bar
-    final barPaint = Paint()
-      ..color = const Color(0xFF4285F4)
-      ..style = PaintingStyle.fill;
-    final barRect = Rect.fromLTWH(center.dx - w * 0.05, center.dy - strokeWidth / 2, radius + w * 0.05, strokeWidth);
-    canvas.drawRect(barRect, barPaint);
+    // 2. Yellow Left Arc
+    final yellowPath = Path()
+      ..moveTo(5.28, 14.27)
+      ..cubicTo(5.03, 13.55, 4.9, 12.78, 4.9, 12)
+      ..cubicTo(4.9, 11.22, 5.03, 10.45, 5.28, 9.73)
+      ..lineTo(1.25, 6.58)
+      ..cubicTo(0.45, 8.18, 0, 9.99, 0, 12)
+      ..cubicTo(0, 14.01, 0.45, 15.82, 1.25, 17.42)
+      ..lineTo(5.28, 14.27)
+      ..close();
+    canvas.drawPath(yellowPath, Paint()..color = const Color(0xFFFBBC05)..style = PaintingStyle.fill);
 
-    final arcPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth
-      ..strokeCap = StrokeCap.butt;
+    // 3. Green Bottom Arc
+    final greenPath = Path()
+      ..moveTo(12, 24)
+      ..cubicTo(15.24, 24, 17.95, 22.92, 19.93, 21.09)
+      ..lineTo(16.05, 18.04)
+      ..cubicTo(14.97, 18.76, 13.6, 19.2, 12, 19.2)
+      ..cubicTo(8.88, 19.2, 6.23, 17.05, 5.28, 14.22)
+      ..lineTo(1.25, 17.37)
+      ..cubicTo(3.26, 21.36, 7.33, 24, 12, 24)
+      ..close();
+    canvas.drawPath(greenPath, Paint()..color = const Color(0xFF34A853)..style = PaintingStyle.fill);
 
-    // Blue arc (right edge)
-    canvas.drawArc(rect, -0.78, 1.2, false, arcPaint..color = const Color(0xFF4285F4));
+    // 4. Blue Right & Crossbar
+    final bluePath = Path()
+      ..moveTo(23.75, 12.27)
+      ..cubicTo(23.75, 11.57, 23.69, 10.87, 23.56, 10.2)
+      ..lineTo(12, 10.2)
+      ..lineTo(12, 14.71)
+      ..lineTo(18.6, 14.71)
+      ..cubicTo(18.31, 16.23, 17.46, 17.53, 16.2, 18.39)
+      ..lineTo(20.08, 21.44)
+      ..cubicTo(22.35, 19.35, 23.75, 16.27, 23.75, 12.27)
+      ..close();
+    canvas.drawPath(bluePath, Paint()..color = const Color(0xFF4285F4)..style = PaintingStyle.fill);
 
-    // Green arc (bottom right & bottom)
-    canvas.drawArc(rect, 0.42, 1.7, false, arcPaint..color = const Color(0xFF34A853));
-
-    // Yellow arc (bottom left & left)
-    canvas.drawArc(rect, 2.12, 1.35, false, arcPaint..color = const Color(0xFFFBBC05));
-
-    // Red arc (top left & top)
-    canvas.drawArc(rect, 3.47, 1.5, false, arcPaint..color = const Color(0xFFEA4335));
+    canvas.restore();
   }
 
   @override

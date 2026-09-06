@@ -6,6 +6,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../data/local/hive_service.dart';
 import '../../auth/auth_screen.dart';
+import '../../../../core/services/notification_service.dart';
 
 class AdminMainScreen extends StatefulWidget {
   const AdminMainScreen({super.key});
@@ -213,9 +214,93 @@ class _AdminMainScreenState extends State<AdminMainScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
 
-            // System Status Telemetry Card
+            // 1. Send Notification / Broadcast Announcement Card (ABOVE System Status)
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF0D47A1), Color(0xFF1976D2)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF1976D2).withOpacity(0.25),
+                    blurRadius: 14,
+                    offset: const Offset(0, 5),
+                  ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.2),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.campaign_rounded, color: Colors.white, size: 24),
+                      ),
+                      const SizedBox(width: 14),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Broadcast Notification',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                            SizedBox(height: 2),
+                            Text(
+                              'Send manual alert or update to all app users',
+                              style: TextStyle(fontSize: 12, color: Colors.white70),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: () => _showBroadcastNotificationDialog(context),
+                      icon: const Icon(Icons.send_rounded, size: 16, color: Color(0xFF0D47A1)),
+                      label: const Text(
+                        'Send Notification',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF0D47A1),
+                        ),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: const Color(0xFF0D47A1),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        elevation: 0,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // 2. System Status Telemetry Card
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
@@ -250,7 +335,7 @@ class _AdminMainScreenState extends State<AdminMainScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'System Status: Optimal 🟢',
+                          'System Status: Optimal',
                           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.black87),
                         ),
                         const SizedBox(height: 3),
@@ -798,23 +883,37 @@ class _AdminMainScreenState extends State<AdminMainScreen> {
                             title: const Text('Promote to Admin', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                             subtitle: const Text('Grant full admin console privileges', style: TextStyle(fontSize: 12)),
                             onTap: () {
-                              FirebaseFirestore.instance.collection('users').doc(uid).update({'role': 'admin'});
-                              Navigator.pop(ctx);
-                              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$name promoted to Admin.')));
+                              _confirmPromoteToAdmin(context, ctx, uid, name);
                             },
                           ),
                           const Divider(height: 1),
                           ListTile(
                             leading: Container(
                               padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(color: Colors.red.shade50, borderRadius: BorderRadius.circular(10)),
-                              child: const Icon(Icons.block_rounded, color: Colors.red, size: 20),
+                              decoration: BoxDecoration(
+                                color: (data['isSuspended'] == true) ? Colors.green.shade50 : Colors.red.shade50,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Icon(
+                                (data['isSuspended'] == true) ? Icons.check_circle_outline_rounded : Icons.block_rounded,
+                                color: (data['isSuspended'] == true) ? Colors.green : Colors.red,
+                                size: 20,
+                              ),
                             ),
-                            title: const Text('Suspend Account', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.red)),
-                            subtitle: const Text('Temporarily disable access', style: TextStyle(fontSize: 12)),
+                            title: Text(
+                              (data['isSuspended'] == true) ? 'Reactivate Account' : 'Suspend Account',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                                color: (data['isSuspended'] == true) ? Colors.green : Colors.red,
+                              ),
+                            ),
+                            subtitle: Text(
+                              (data['isSuspended'] == true) ? 'Restore full app access' : 'Temporarily disable user access',
+                              style: const TextStyle(fontSize: 12),
+                            ),
                             onTap: () {
-                              Navigator.pop(ctx);
-                              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Account suspended.')));
+                              _confirmToggleSuspension(context, ctx, uid, name, data['isSuspended'] == true);
                             },
                           ),
                         ],
@@ -1192,6 +1291,401 @@ class _AdminMainScreenState extends State<AdminMainScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  void _confirmPromoteToAdmin(BuildContext parentCtx, BuildContext sheetCtx, String uid, String name) {
+    showDialog(
+      context: parentCtx,
+      builder: (dCtx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Row(
+          children: [
+            Icon(Icons.admin_panel_settings_rounded, color: Color(0xFF5E35B1)),
+            SizedBox(width: 10),
+            Text('Promote to Admin', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+          ],
+        ),
+        content: Text(
+          'Are you sure you want to promote "$name" to System Administrator?\n\nThey will receive full, unrestricted access to all user profiles, system telemetry, and platform configurations.',
+          style: const TextStyle(fontSize: 14, height: 1.4),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dCtx),
+            child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF5E35B1),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            onPressed: () async {
+              Navigator.pop(dCtx);
+              Navigator.pop(sheetCtx);
+              try {
+                await FirebaseFirestore.instance.collection('users').doc(uid).update({'role': 'admin'});
+                if (mounted) {
+                  ScaffoldMessenger.of(parentCtx).showSnackBar(
+                    SnackBar(
+                      backgroundColor: const Color(0xFF5E35B1),
+                      content: Text('👑 "$name" is now a System Administrator!'),
+                    ),
+                  );
+                }
+              } catch (e) {
+                if (mounted) {
+                  ScaffoldMessenger.of(parentCtx).showSnackBar(
+                    SnackBar(backgroundColor: Colors.red, content: Text('Failed to promote user: $e')),
+                  );
+                }
+              }
+            },
+            child: const Text('Promote', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _confirmToggleSuspension(BuildContext parentCtx, BuildContext sheetCtx, String uid, String name, bool currentlySuspended) {
+    final willSuspend = !currentlySuspended;
+    showDialog(
+      context: parentCtx,
+      builder: (dCtx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Row(
+          children: [
+            Icon(
+              willSuspend ? Icons.block_rounded : Icons.check_circle_rounded,
+              color: willSuspend ? Colors.red : Colors.green,
+            ),
+            const SizedBox(width: 10),
+            Text(
+              willSuspend ? 'Suspend Account' : 'Reactivate Account',
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+            ),
+          ],
+        ),
+        content: Text(
+          willSuspend
+              ? 'Are you sure you want to suspend "$name"?\n\nThey will be immediately blocked from logging in or using the app until reactivated.'
+              : 'Are you sure you want to reactivate "$name"?\n\nTheir app access will be fully restored.',
+          style: const TextStyle(fontSize: 14, height: 1.4),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dCtx),
+            child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: willSuspend ? Colors.red : Colors.green,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            onPressed: () async {
+              Navigator.pop(dCtx);
+              Navigator.pop(sheetCtx);
+              try {
+                await FirebaseFirestore.instance.collection('users').doc(uid).update({
+                  'isSuspended': willSuspend,
+                });
+                if (mounted) {
+                  ScaffoldMessenger.of(parentCtx).showSnackBar(
+                    SnackBar(
+                      backgroundColor: willSuspend ? Colors.red.shade800 : Colors.green.shade800,
+                      content: Text(
+                        willSuspend ? '🚫 "$name" has been suspended.' : '✅ "$name" has been reactivated.',
+                      ),
+                    ),
+                  );
+                }
+              } catch (e) {
+                if (mounted) {
+                  ScaffoldMessenger.of(parentCtx).showSnackBar(
+                    SnackBar(backgroundColor: Colors.red, content: Text('Error updating account: $e')),
+                  );
+                }
+              }
+            },
+            child: Text(
+              willSuspend ? 'Suspend' : 'Reactivate',
+              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showBroadcastNotificationDialog(BuildContext context) {
+    final titleController = TextEditingController();
+    final messageController = TextEditingController();
+    String target = 'all';
+    String priority = 'info';
+    bool isSending = false;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (bCtx) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            return Padding(
+              padding: EdgeInsets.only(bottom: MediaQuery.of(bCtx).viewInsets.bottom),
+              child: Container(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(bCtx).size.height * 0.85,
+                ),
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+                ),
+                child: ListView(
+                  padding: const EdgeInsets.all(22),
+                  shrinkWrap: true,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 44,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade300,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF1976D2).withOpacity(0.12),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.campaign_rounded, color: Color(0xFF1976D2), size: 24),
+                        ),
+                        const SizedBox(width: 12),
+                        const Expanded(
+                          child: Text(
+                            'Broadcast Announcement',
+                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87),
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: () => Navigator.pop(bCtx),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+
+                    // Target Audience Radio Selection
+                    const Text('Target Audience', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.black87)),
+                    const SizedBox(height: 6),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade50,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: Colors.grey.shade200),
+                      ),
+                      child: Column(
+                        children: [
+                          RadioListTile<String>(
+                            title: const Text('All Users (Patients & Caregivers)', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                            value: 'all',
+                            groupValue: target,
+                            activeColor: const Color(0xFF1976D2),
+                            dense: true,
+                            onChanged: (val) {
+                              if (val != null) setSheetState(() => target = val);
+                            },
+                          ),
+                          const Divider(height: 1),
+                          RadioListTile<String>(
+                            title: const Text('Patients Only', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                            value: 'patient',
+                            groupValue: target,
+                            activeColor: const Color(0xFF1976D2),
+                            dense: true,
+                            onChanged: (val) {
+                              if (val != null) setSheetState(() => target = val);
+                            },
+                          ),
+                          const Divider(height: 1),
+                          RadioListTile<String>(
+                            title: const Text('Caregivers Only', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                            value: 'caregiver',
+                            groupValue: target,
+                            activeColor: const Color(0xFF1976D2),
+                            dense: true,
+                            onChanged: (val) {
+                              if (val != null) setSheetState(() => target = val);
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Title Field
+                    const Text('Notification Title', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.black87)),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: titleController,
+                      decoration: InputDecoration(
+                        hintText: 'e.g., Platform Update, New Exercises Available',
+                        filled: true,
+                        fillColor: Colors.grey.shade50,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Message Field
+                    const Text('Notification Message', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.black87)),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: messageController,
+                      minLines: 3,
+                      maxLines: 5,
+                      decoration: InputDecoration(
+                        hintText: 'Type your message body here...',
+                        filled: true,
+                        fillColor: Colors.grey.shade50,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Priority / Type Radio Selection
+                    const Text('Notification Type', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.black87)),
+                    const SizedBox(height: 6),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade50,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: Colors.grey.shade200),
+                      ),
+                      child: Column(
+                        children: [
+                          RadioListTile<String>(
+                            title: const Text('General Announcement', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                            value: 'info',
+                            groupValue: priority,
+                            activeColor: const Color(0xFF1976D2),
+                            dense: true,
+                            onChanged: (val) {
+                              if (val != null) setSheetState(() => priority = val);
+                            },
+                          ),
+                          const Divider(height: 1),
+                          RadioListTile<String>(
+                            title: const Text('Important / Urgent Alert', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                            value: 'urgent',
+                            groupValue: priority,
+                            activeColor: Colors.red.shade700,
+                            dense: true,
+                            onChanged: (val) {
+                              if (val != null) setSheetState(() => priority = val);
+                            },
+                          ),
+                          const Divider(height: 1),
+                          RadioListTile<String>(
+                            title: const Text('Health Tip & Encouragement', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                            value: 'motivation',
+                            groupValue: priority,
+                            activeColor: Colors.green.shade700,
+                            dense: true,
+                            onChanged: (val) {
+                              if (val != null) setSheetState(() => priority = val);
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+
+                    // Send Button
+                    SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF1976D2),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          elevation: 2,
+                        ),
+                        onPressed: isSending
+                            ? null
+                            : () async {
+                                final t = titleController.text.trim();
+                                final m = messageController.text.trim();
+                                if (t.isEmpty || m.isEmpty) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text('Please enter both Title and Message.')),
+                                  );
+                                  return;
+                                }
+
+                                setSheetState(() => isSending = true);
+                                try {
+                                  await FirebaseFirestore.instance.collection('announcements').add({
+                                    'title': t,
+                                    'message': m,
+                                    'target': target,
+                                    'priority': priority,
+                                    'createdAt': FieldValue.serverTimestamp(),
+                                    'sentBy': 'Admin',
+                                  });
+
+                                  // Local test push notification
+                                  try {
+                                    await NotificationService().showNotification(
+                                      id: 1001,
+                                      title: t,
+                                      body: m,
+                                    );
+                                  } catch (_) {}
+
+                                  if (context.mounted) {
+                                    Navigator.pop(bCtx);
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        backgroundColor: Colors.green.shade700,
+                                        content: Text('Announcement broadcasted to ${target == 'all' ? 'all users' : target + 's'}.'),
+                                      ),
+                                    );
+                                  }
+                                } catch (e) {
+                                  setSheetState(() => isSending = false);
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(backgroundColor: Colors.red, content: Text('Error broadcasting announcement: $e')),
+                                    );
+                                  }
+                                }
+                              },
+                        icon: isSending
+                            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                            : const Icon(Icons.send_rounded, color: Colors.white, size: 18),
+                        label: Text(
+                          isSending ? 'Broadcasting...' : 'Broadcast to Users',
+                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }

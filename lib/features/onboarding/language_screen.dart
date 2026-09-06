@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../providers/app_provider.dart';
 import 'setup_profile_screen.dart';
 
 class LanguageScreen extends StatefulWidget {
@@ -11,13 +13,13 @@ class LanguageScreen extends StatefulWidget {
 class _LanguageScreenState extends State<LanguageScreen> {
   String _selectedLanguage = 'English';
 
-  final List<String> _languages = [
-    'অসমীয়া (Assamese)',
-    'মণিপুরী (Manipuri)',
-    'Khasi',
-    'Mizo',
-    'English',
-    'বাংলা (Bengali)'
+  final List<Map<String, String>> _languages = const [
+    {'code': 'en', 'name': 'English', 'native': 'English'},
+    {'code': 'hi', 'name': 'Hindi', 'native': 'हिंदी'},
+    {'code': 'bn', 'name': 'Bengali', 'native': 'বাংলা'},
+    {'code': 'as', 'name': 'Assamese', 'native': 'অসমীয়া'},
+    {'code': 'mni', 'name': 'Manipuri', 'native': 'মৈতৈলোন / মণিপুরী'},
+    {'code': 'miz', 'name': 'Mizo', 'native': 'Mizo ṭawng'},
   ];
 
   @override
@@ -26,7 +28,11 @@ class _LanguageScreenState extends State<LanguageScreen> {
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () {}, // Handled by standard navigation if pushed, but this is root-like
+          onPressed: () {
+            if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+            }
+          },
         ),
       ),
       body: SafeArea(
@@ -40,30 +46,38 @@ class _LanguageScreenState extends State<LanguageScreen> {
                 style: Theme.of(context).textTheme.displayLarge?.copyWith(fontSize: 32),
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 40),
+              const SizedBox(height: 8),
+              Text(
+                'Select your primary language. You can customize voice and display languages separately anytime in settings.',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Colors.grey.shade600),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 28),
               Expanded(
                 child: ListView.builder(
                   itemCount: _languages.length,
                   itemBuilder: (context, index) {
-                    final lang = _languages[index];
-                    final isSelected = _selectedLanguage == lang;
+                    final item = _languages[index];
+                    final langName = item['name']!;
+                    final isSelected = _selectedLanguage == langName;
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 12.0),
                       child: InkWell(
                         onTap: () {
                           setState(() {
-                            _selectedLanguage = lang;
+                            _selectedLanguage = langName;
                           });
                         },
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(14),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
                           decoration: BoxDecoration(
+                            color: isSelected ? Theme.of(context).primaryColor.withOpacity(0.06) : Colors.transparent,
                             border: Border.all(
                               color: isSelected ? Theme.of(context).primaryColor : Colors.grey.shade300,
-                              width: 1.5,
+                              width: isSelected ? 2.0 : 1.2,
                             ),
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(14),
                           ),
                           child: Row(
                             children: [
@@ -72,13 +86,35 @@ class _LanguageScreenState extends State<LanguageScreen> {
                                 color: isSelected ? Theme.of(context).primaryColor : Colors.grey.shade400,
                               ),
                               const SizedBox(width: 16),
-                              Text(
-                                lang,
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      item['native']!,
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                                        color: isSelected ? Theme.of(context).primaryColor : null,
+                                      ),
+                                    ),
+                                    if (item['native'] != item['name'])
+                                      Text(
+                                        item['name']!,
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          color: Colors.grey.shade600,
+                                        ),
+                                      ),
+                                  ],
                                 ),
                               ),
+                              if (isSelected)
+                                Icon(
+                                  Icons.check_circle,
+                                  color: Theme.of(context).primaryColor,
+                                  size: 20,
+                                ),
                             ],
                           ),
                         ),
@@ -89,8 +125,16 @@ class _LanguageScreenState extends State<LanguageScreen> {
               ),
               ElevatedButton(
                 onPressed: () {
+                  final provider = context.read<AppProvider>();
+                  provider.setAppLanguage(_selectedLanguage);
+                  provider.setVoiceLanguage(_selectedLanguage);
+
                   Navigator.of(context).pushReplacement(
-                    MaterialPageRoute(builder: (context) => const SetupProfileScreen()),
+                    MaterialPageRoute(
+                      builder: (context) => SetupProfileScreen(
+                        initialLanguage: _selectedLanguage,
+                      ),
+                    ),
                   );
                 },
                 child: const Row(

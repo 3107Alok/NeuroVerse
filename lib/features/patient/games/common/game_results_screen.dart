@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import '../../../../core/localization/app_translations.dart';
 
 class GameResultsScreen extends StatefulWidget {
   final int totalChallenges;
@@ -156,11 +157,11 @@ class _GameResultsScreenState extends State<GameResultsScreen> with TickerProvid
     return widget.accuracy.clamp(0.0, 1.0);
   }
 
-  String _getPerformanceRating(double acc) {
-    if (acc >= 0.85) return '⭐⭐⭐ Excellent!';
-    if (acc >= 0.65) return '⭐⭐ Good Job!';
-    if (acc >= 0.40) return '⭐ Well Played!';
-    return '💪 Keep Practicing!';
+  String _getPerformanceRating(BuildContext context, double acc) {
+    if (acc >= 0.85) return context.tr('rating_excellent');
+    if (acc >= 0.65) return context.tr('rating_good');
+    if (acc >= 0.40) return context.tr('rating_well_played');
+    return context.tr('rating_keep_practicing');
   }
 
   Color _getAccuracyColor(double acc) {
@@ -178,7 +179,7 @@ class _GameResultsScreenState extends State<GameResultsScreen> with TickerProvid
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Game Summary', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        title: Text(context.tr('game_summary'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
         centerTitle: true,
         elevation: 0,
         leading: IconButton(
@@ -273,13 +274,13 @@ class _GameResultsScreenState extends State<GameResultsScreen> with TickerProvid
 
                             // Title & Subtitle
                             Text(
-                              'Great Work!',
+                              context.tr('great_work'),
                               style: theme.textTheme.displayLarge?.copyWith(fontSize: 26, fontWeight: FontWeight.bold),
                               textAlign: TextAlign.center,
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              'Session recorded successfully',
+                              context.tr('session_recorded'),
                               style: theme.textTheme.bodyMedium?.copyWith(
                                 color: isDark ? Colors.white60 : Colors.grey.shade600,
                                 fontSize: 14,
@@ -316,7 +317,7 @@ class _GameResultsScreenState extends State<GameResultsScreen> with TickerProvid
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
                                           Text(
-                                            isLevelUp ? 'Level Advanced! 🚀' : 'Difficulty Calibrated 🎯',
+                                            isLevelUp ? context.tr('level_advanced') : context.tr('difficulty_calibrated'),
                                             style: TextStyle(
                                               fontWeight: FontWeight.bold,
                                               fontSize: 14,
@@ -326,8 +327,8 @@ class _GameResultsScreenState extends State<GameResultsScreen> with TickerProvid
                                           const SizedBox(height: 2),
                                           Text(
                                             isLevelUp 
-                                              ? 'NeuroVerse adjusted your level to Level ${widget.nextLevel} based on strong performance.'
-                                              : 'Adjusted to Level ${widget.nextLevel} to maintain ideal cognitive comfort.',
+                                              ? context.tr('level_advanced_desc', params: {'level': '${widget.nextLevel}'})
+                                              : context.tr('difficulty_calibrated_desc', params: {'level': '${widget.nextLevel}'}),
                                             style: TextStyle(
                                               fontSize: 12,
                                               color: isDark ? Colors.white70 : Colors.grey.shade700,
@@ -363,15 +364,15 @@ class _GameResultsScreenState extends State<GameResultsScreen> with TickerProvid
                                     _buildStatRow(
                                       icon: Icons.military_tech_outlined,
                                       iconColor: const Color(0xFF00796B),
-                                      label: 'Current Level',
-                                      value: 'Level ${widget.currentLevel}',
+                                      label: context.tr('current_level'),
+                                      value: context.tr('level_fmt', params: {'level': '${widget.currentLevel}'}),
                                     ),
                                     const Divider(height: 22),
                                   ],
                                   _buildStatRow(
                                     icon: Icons.track_changes_rounded,
                                     iconColor: _getAccuracyColor(_normalizedAccuracy),
-                                    label: 'Accuracy',
+                                    label: context.tr('accuracy_label'),
                                     value: '${(_normalizedAccuracy * 100).toInt()}%',
                                     valueColor: _getAccuracyColor(_normalizedAccuracy),
                                   ),
@@ -379,16 +380,16 @@ class _GameResultsScreenState extends State<GameResultsScreen> with TickerProvid
                                   _buildStatRow(
                                     icon: Icons.star_outline_rounded,
                                     iconColor: Colors.amber.shade700,
-                                    label: 'Performance',
-                                    value: _getPerformanceRating(_normalizedAccuracy),
+                                    label: context.tr('performance'),
+                                    value: _getPerformanceRating(context, _normalizedAccuracy),
                                   ),
                                   if (widget.nextLevel != null) ...[
                                     const Divider(height: 22),
                                     _buildStatRow(
                                       icon: Icons.next_plan_outlined,
                                       iconColor: const Color(0xFF00796B),
-                                      label: 'Next Target',
-                                      value: 'Level ${widget.nextLevel}',
+                                      label: context.tr('next_target'),
+                                      value: context.tr('level_fmt', params: {'level': '${widget.nextLevel}'}),
                                       valueColor: const Color(0xFF00796B),
                                     ),
                                   ],
@@ -410,7 +411,7 @@ class _GameResultsScreenState extends State<GameResultsScreen> with TickerProvid
                                       side: BorderSide(color: isDark ? Colors.white24 : Colors.grey.shade300),
                                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                                     ),
-                                    child: const Text('Back to Home', style: TextStyle(fontWeight: FontWeight.bold)),
+                                    child: Text(context.tr('back_to_home'), style: const TextStyle(fontWeight: FontWeight.bold)),
                                   ),
                                 ),
                                 const SizedBox(width: 12),
@@ -429,12 +430,12 @@ class _GameResultsScreenState extends State<GameResultsScreen> with TickerProvid
                                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                                       elevation: 2,
                                     ),
-                                    child: const Row(
+                                    child: Row(
                                       mainAxisAlignment: MainAxisAlignment.center,
                                       children: [
-                                        Text('Play Next', style: TextStyle(fontWeight: FontWeight.bold)),
-                                        SizedBox(width: 6),
-                                        Icon(Icons.arrow_forward_rounded, size: 18),
+                                        Text(context.tr('play_next'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                                        const SizedBox(width: 6),
+                                        const Icon(Icons.arrow_forward_rounded, size: 18),
                                       ],
                                     ),
                                   ),

@@ -14,9 +14,42 @@ class NotificationService {
   Future<void> init() async {
     if (_isInitialized) return;
 
-    // Initialize local timezones for scheduling exact morning reminders
+    // Initialize local timezones for scheduling exact reminders in the user's real timezone
     try {
       tz.initializeTimeZones();
+      final Duration offset = DateTime.now().timeZoneOffset;
+      tz.Location? localLoc;
+
+      // 1. Check for standard Indian Standard Time (+5:30 / 330 mins)
+      if (offset.inMinutes == 330) {
+        try {
+          localLoc = tz.getLocation('Asia/Kolkata');
+        } catch (_) {}
+      }
+
+      // 2. Try device timeZoneName
+      if (localLoc == null) {
+        try {
+          localLoc = tz.getLocation(DateTime.now().timeZoneName);
+        } catch (_) {}
+      }
+
+      // 3. Match from database by exact offset
+      if (localLoc == null) {
+        final nowUtc = DateTime.now().toUtc();
+        for (final loc in tz.timeZoneDatabase.locations.values) {
+          final tzTime = tz.TZDateTime.from(nowUtc, loc);
+          if (Duration(milliseconds: tzTime.timeZoneOffset.inMilliseconds) == offset) {
+            localLoc = loc;
+            break;
+          }
+        }
+      }
+
+      if (localLoc != null) {
+        tz.setLocalLocation(localLoc);
+        debugPrint('Notification local timezone set to: ${localLoc.name} (offset: ${offset.inHours}h ${offset.inMinutes % 60}m)');
+      }
     } catch (e) {
       debugPrint('Timezone initialization note: $e');
     }
@@ -54,6 +87,13 @@ class NotificationService {
   }) async {
     if (!_isInitialized) await init();
 
+    // Quiet hours guard: Never disturb users between 10:00 PM and 7:00 AM for non-critical notifications
+    final currentHour = DateTime.now().hour;
+    if (currentHour >= 22 || currentHour < 7) {
+      debugPrint('Suppressing non-critical notification during quiet hours ($currentHour:00).');
+      return;
+    }
+
     const AndroidNotificationDetails androidPlatformChannelSpecifics = AndroidNotificationDetails(
       'neuroverse_channel_id',
       'NeuroVerse Alerts',
@@ -80,13 +120,14 @@ class NotificationService {
   tz.TZDateTime _nextInstanceOfTime(int hour, int minute) {
     final tz.TZDateTime now = tz.TZDateTime.now(tz.local);
     tz.TZDateTime scheduledDate = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
-    if (scheduledDate.isBefore(now)) {
+    // If the scheduled time has already passed today, schedule for TOMORROW
+    if (scheduledDate.isBefore(now) || scheduledDate.isAtSameMomentAs(now)) {
       scheduledDate = scheduledDate.add(const Duration(days: 1));
     }
     return scheduledDate;
   }
 
-  /// Schedules daily morning reminder (defaults to 9:00 AM every single morning)
+  /// Schedules daily morning reminder (defaults to 9:00 AM local time every single morning)
   Future<void> scheduleDailyReminder({int hour = 9, int minute = 0}) async {
     if (!_isInitialized) await init();
 
@@ -115,31 +156,22 @@ class NotificationService {
 
     try {
       await _flutterLocalNotificationsPlugin.zonedSchedule(
-        id: 999, // Fixed ID for daily reminder
+        id: 999, // Fixed ID for morning reminder
         title: 'Daily Brain Training 🧠',
         body: 'Good morning! Ready for your quick cognitive exercises today? Let\'s keep your mind sharp!',
         scheduledDate: scheduledDate,
         notificationDetails: platformChannelSpecifics,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        matchDateTimeComponents: DateTimeComponents.time, // Exact daily repetition at this hour/minute
+        matchDateTimeComponents: DateTimeComponents.time, // Exact daily repetition at 9:00 AM local time
       );
-      debugPrint('Daily reminder scheduled successfully for $hour:${minute.toString().padLeft(2, '0')} every morning.');
+      debugPrint('Daily morning reminder scheduled for local: $scheduledDate');
     } catch (e) {
-      debugPrint('Error scheduling zoned daily reminder: $e');
-      // Fallback to periodicallyShow if zonedSchedule fails on older devices
-      await _flutterLocalNotificationsPlugin.periodicallyShow(
-        id: 999,
-        title: 'Daily Brain Training 🧠',
-        body: 'Good morning! Ready for your quick cognitive exercises today? Let\'s keep your mind sharp!',
-        repeatInterval: RepeatInterval.daily,
-        notificationDetails: platformChannelSpecifics,
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      );
+      debugPrint('Error scheduling zoned daily morning reminder: $e');
     }
   }
 
-  /// Schedules evening catch-up reminder (defaults to 7:00 PM / 19:00)
-  /// Triggers if user hasn't completed exercises today.
+  /// Schedules evening catch-up reminder (defaults to 7:00 PM / 19:00 local time)
+  /// Triggers only if user hasn't completed exercises today.
   Future<void> scheduleEveningReminder({int hour = 19, int minute = 0}) async {
     if (!_isInitialized) await init();
 
@@ -173,9 +205,9 @@ class NotificationService {
         scheduledDate: scheduledDate,
         notificationDetails: platformChannelSpecifics,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        matchDateTimeComponents: DateTimeComponents.time,
+        matchDateTimeComponents: DateTimeComponents.time, // Exact daily repetition at 7:00 PM local time
       );
-      debugPrint('Evening reminder scheduled successfully for $hour:${minute.toString().padLeft(2, '0')}.');
+      debugPrint('Evening reminder scheduled for local: $scheduledDate');
     } catch (e) {
       debugPrint('Error scheduling zoned evening reminder: $e');
     }
@@ -191,7 +223,7 @@ class NotificationService {
     }
   }
 
-  /// Schedules both morning (9:00 AM) and evening catch-up (7:00 PM) reminders
+  /// Schedules both morning (9:00 AM local) and evening catch-up (7:00 PM local) reminders
   Future<void> scheduleDailyReminders() async {
     await scheduleDailyReminder(hour: 9, minute: 0);
     await scheduleEveningReminder(hour: 19, minute: 0);

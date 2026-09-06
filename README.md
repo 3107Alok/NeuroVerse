@@ -22,31 +22,34 @@
 ## ✨ Features
 
 ### 👴 Patient Dashboard
-- **Game Hub** — Four dedicated cognitive mini-games that scale in difficulty using an on-device Q-Learning engine
-- **Dementia-Friendly Game Onboarding** — Clear, culturally-grounded North-East Indian visual cues and structured 3-step guides
-- **In-Game Assistance (Hint Engine)** — Dementia-friendly hints across all games (distractor dimming, next-tile pathway glow, card peek, and letter clues) with hint usage analytics
-- **Celebration & Rewards** — Screen-wide 3D paper confetti celebration with performance breakdown (Accuracy, Difficulty Level, Hints Used, Time Duration)
-- **Progress Tab** — Live performance analytics: streaks, accuracy trends, active day logs, and daily telemetry
-- **Voice Mode** — Text-to-speech instructions and gentle encouragement via `VoiceService` (TTS + STT)
-- **Profile & Settings** — Personalized profiles with dark/light mode, font scaling, and cloud sync status
-- **Reliable Daily Reminders** — Dual-tier exact notifications:
-  - 🌅 **9:00 AM Morning Reminder** — Encourages daily morning cognitive training
-  - 🌙 **7:00 PM Evening Catch-Up Reminder** — Nudges if no games have been played today (auto-cancels upon playing)
+- **Game Hub** — Four dedicated cognitive mini-games that scale in difficulty dynamically using an on-device Q-Learning engine (automatically lowering difficulty when patients struggle to eliminate frustration).
+- **100% Multilingual Parity (6 Languages)** — Complete support for English, Hindi, Bengali, Assamese, Manipuri, and Mizo with 224 keys and zero-restart reactive re-rendering.
+- **Dementia-Friendly Game Onboarding** — Clear, culturally-grounded North-East Indian visual cues and structured 3-step guides.
+- **In-Game Assistance (Hint Engine)** — Dementia-friendly hints across all games (distractor dimming, next-tile pathway glow, card peek, and letter clues) with hint usage analytics.
+- **Celebration & Rewards** — Screen-wide 3D paper confetti celebration with performance breakdown (Accuracy, Difficulty Level, Hints Used, Time Duration).
+- **Progress Tab & Active Days Dialog** — Live performance analytics: streaks, accuracy trends, 14-day interactive activity calendar, and daily telemetry.
+- **Hybrid Edge-First Voice Assistant** — Pre-generated studio audio cues for zero-latency instructions, automatic multilingual keyword detection, and compassionate emotional triage for geriatric anxiety.
+- **Profile & Settings** — Personalized profiles with dark/light mode, independent App Display vs. Voice Assistant language selection, sound effects toggle, and cloud sync status.
+- **Reliable Daily Reminders & Quiet Hours Guard** — Programmatic suppression between 10:00 PM and 7:00 AM, exact Asia/Kolkata (IST +5:30) timezone scheduling:
+  - 🌅 **9:00 AM Morning Reminder** — Encourages daily morning cognitive training.
+  - 🌙 **7:00 PM Evening Catch-Up Reminder** — Nudges if no games have been played today (auto-cancels as soon as workout is played).
 
 ### 🧑‍⚕️ Caregiver Dashboard
-- **Patient Overview** — Real-time telemetry cards showing linked patients' cognitive health score, accuracy trends, and streak status with time-aware greetings
-- **Multi-Patient Task Dropdown Accordion** — Tap any linked patient card to smoothly expand and reveal their real-time cognitive tasks, accuracy %, difficulty level, and duration
-- **Real-Time Cloud Sync** — Sync button with live status indicator (Green dot = synced, Orange = pending) and 2.3-second auto-closing confirmation modal
+- **Dual & Multi-Caregiver Support** — Multiple family members or nurses can simultaneously link to a single patient's profile using the secure 6-character `Connect Code`.
+- **Consent-Driven Handshake** — Connection requests arrive in the patient's in-app Notification Drawer, requiring patient review and approval before linking.
+- **Patient Overview** — Real-time telemetry cards showing linked patients' cognitive health score, accuracy trends, and streak status with time-aware greetings.
+- **Multi-Patient Task Dropdown Accordion** — Tap any linked patient card to smoothly expand and reveal their real-time cognitive tasks, accuracy %, difficulty level, and duration.
+- **Real-Time Cloud Sync** — Sync button with live status indicator (Green dot = synced, Orange = pending) and 2.3-second auto-closing confirmation modal.
+- **Direct Game & Health Reminders** — Instantly send high-priority push notifications and in-app alerts to one or multiple linked patients to prompt daily brain exercises, hydration, or medication routines.
 - **Smart Alerts Engine** — Automatically analyzes last 10 sessions and surfaces alerts for:
-  - 🔴 *Repeated Struggle* — accuracy repeatedly below threshold
-  - 🟡 *Activity Gaps* — no gameplay for 3+ days
-  - 🟠 *Unusual Decline* — significant performance drop
-- **Push Notifications** — Critical alerts trigger real-time local push notifications
-- **Secure Linking** — Patients generate a unique 6-character `Connect Code`. Caregivers enter the code to send a request; patient accepts via notification drawer.
+  - 🔴 *Repeated Struggle* — accuracy repeatedly below threshold (>20% plunge).
+  - 🟡 *Activity Gaps* — no gameplay for 48+ hours.
+  - 🟠 *Unusual Decline* — significant performance or reaction-time deviation.
+- **Push Notifications** — Critical alerts trigger real-time local push notifications.
 
 ### 🔐 Admin Console
-- Platform health dashboard with aggregated stats (active users, sessions, distributions)
-- Privacy-first: no individual patient data exposed at admin level
+- Platform health dashboard with aggregated stats (active users, sessions, distributions).
+- Privacy-first: no individual patient data exposed at admin level.
 
 ---
 
@@ -88,52 +91,75 @@ NeuroVerse is built on **Clean Architecture** — UI never talks directly to Fir
 
 ```mermaid
 flowchart TD
-    USER["👤 User\nPatient · Caregiver · Admin"]
+    %% Roles & Actors
+    subgraph USERS["👥 Actors & User Personas"]
+        P["👴 Elderly Patient\n(Visual and Voice UX)"]
+        CG1["🧑‍⚕️ Primary Caregiver\n(Telemetry and Alerts)"]
+        CG2["👨‍👩‍👧 Secondary Caregiver\n(Shared Family Loop)"]
+        DOC["🏥 Clinical Triage\n(NIMHANS/AIIMS Sandbox)"]
+    end
 
-    subgraph APP["NeuroVerse Flutter App"]
+    %% TIER 1: Presentation & Client Tier
+    subgraph TIER1["📱 TIER 1: PRESENTATION & CLIENT TIER (Flutter 3.x)"]
         direction TB
-        UI["🖥️ UI Screens\nauth · onboarding · patient\ncaegiver · admin · games"]
-        PROVIDER["🔄 AppProvider\nGlobal state — theme, user info"]
-        
-        subgraph SERVICES["⚙️ Core Services"]
-            direction LR
-            AI["AdaptiveIntelligence\n+ QLearning"]
-            SA["SmartAlerts\nEngine"]
-            VOICE["VoiceService\nTTS + STT"]
-            NOTIF["NotificationService\n+ ReminderService"]
-            LINK["FirebaseLink\nService"]
-            SYNC["SyncService"]
-        end
-
-        subgraph DATA["💾 Data Layer"]
-            direction LR
-            HIVE["Hive\nLocal DB\nworks offline"]
-            FSVC["FirestoreService\nFirebaseAuthService"]
-        end
+        UI_PATIENT["🎮 Patient Cognitive Suite\n• Memory Match • Pattern Path\n• Focus Finder • Memory Recall"]
+        UI_VOICE["🗣️ Voice AI Companion\n• Edge-TTS Audio Assets\n• Dynamic STT Keyword Triage"]
+        UI_CG["📊 Caregiver Dashboard\n• 6-Char Connect Code Pairing\n• Live Compliance Heatmaps"]
+        PROVIDER["⚡ Reactive State Hub (AppProvider)\n• Global State and Optimistic Cache\n• Senior Accessibility & Font Scaler"]
     end
 
-    subgraph CLOUD["☁️ External"]
-        direction LR
-        FB["Firebase Auth\n+ Firestore"]
-        DEV["Device APIs\nMic · Speaker · Notifications"]
+    %% TIER 2: On-Device Intelligent Engine
+    subgraph TIER2["🧠 TIER 2: ON-DEVICE INTELLIGENCE & OFFLINE VAULT"]
+        direction TB
+        QL["🤖 Adaptive Q-Learning RL Engine\nState: Accuracy / Latency / Mistakes\nAction: Difficulty Adjust [-1, 0, +1]"]
+        TELEMETRY["📈 Longitudinal Biomarker Logger\n• Reaction Variance • Hesitation Spikes\n• Hint Dependency Curves"]
+        NOTIF["⏰ Smart Notification Scheduler\n• Asia/Kolkata (IST) Zone-Aware\n• 10 PM - 7 AM Quiet-Hours Gate"]
+        HIVE[("🗄️ Encrypted Hive Local Storage\n• 100% Offline Game Sessions\n• Secure Patient Profile Vault")]
     end
 
-    USER --> UI
-    UI <--> PROVIDER
-    UI --> SERVICES
-    AI --> HIVE
-    SYNC --> HIVE
-    SYNC --> FSVC
-    SA --> FSVC
-    LINK --> FSVC
-    VOICE --> DEV
-    NOTIF --> DEV
-    FSVC --> FB
+    %% TIER 3: Cloud Backend & Health Registry
+    subgraph TIER3["☁️ TIER 3: CLOUD BACKEND & HEALTHCARE INTEGRATION"]
+        direction TB
+        AUTH["🔐 Firebase Auth & IAM\n• Phone OTP • Google OAuth\n• Strict Role and Consent Guard"]
+        FIRESTORE[("🔥 Cloud Firestore NoSQL\n• /users • /linkRequests\n• /game_sessions • /smart_alerts")]
+        FUNCTIONS["⚡ Serverless Cloud Functions\n• Cognitive Drift Evaluator\n• Automated Emergency Push (FCM)"]
+        ABDM["🇮🇳 ABDM & FHIR Gateway\n• Ayushman Bharat ABHA ID Linking\n• Standardized Longitudinal EHR Export"]
+    end
 
-    style APP fill:#061A14,stroke:#00BFA5,color:#E0F2EE
-    style SERVICES fill:#0A2E24,stroke:#00897B,color:#E0F2EE
-    style DATA fill:#071F19,stroke:#00695C,color:#E0F2EE
-    style CLOUD fill:#020D0A,stroke:#004D40,color:#E0F2EE
+    %% Flow Connections
+    P --> UI_PATIENT & UI_VOICE
+    CG1 & CG2 --> UI_CG
+    DOC -.-> ABDM
+
+    UI_PATIENT & UI_VOICE <--> PROVIDER
+    UI_CG <--> PROVIDER
+
+    PROVIDER -->|Telemetry Stream| QL
+    PROVIDER -->|Micro-Events| TELEMETRY
+    PROVIDER <-->|Local Read/Write| HIVE
+    NOTIF -->|Adherence Triggers| P
+
+    QL -->|Optimal Flow Adjustment| UI_PATIENT
+    TELEMETRY -->|Biomarker Packets| HIVE
+
+    HIVE <==>|Bi-Directional SyncService\n(Auto-Retry and Exponential Backoff)| FIRESTORE
+    AUTH -->|Security Token| FIRESTORE
+    FIRESTORE -->|Real-Time Triggers| FUNCTIONS
+    FUNCTIONS -->|Smart Alerts| UI_CG
+    FIRESTORE -.->|Aggregated Clinical Export| ABDM
+
+    %% Style Classes
+    classDef clientStyle fill:#061A14,stroke:#00BFA5,stroke-width:2px,color:#E0F2EE;
+    classDef aiStyle fill:#0A2E24,stroke:#10B981,stroke-width:2px,color:#E0F2EE;
+    classDef cloudStyle fill:#020D1A,stroke:#3B82F6,stroke-width:2px,color:#E0F2EE;
+    classDef storageStyle fill:#071F19,stroke:#00897B,stroke-width:2px,color:#E0F2EE;
+    classDef actorStyle fill:#0F172A,stroke:#64748B,stroke-width:1.5px,color:#F8FAFC;
+
+    class UI_PATIENT,UI_VOICE,UI_CG,PROVIDER clientStyle;
+    class QL,TELEMETRY,NOTIF aiStyle;
+    class AUTH,FUNCTIONS,ABDM cloudStyle;
+    class HIVE,FIRESTORE storageStyle;
+    class P,CG1,CG2,DOC actorStyle;
 ```
 
 ---
@@ -712,6 +738,20 @@ alerts/{alertId}
   ├── type: "repeated_struggle" | "activity_gap" | "unusual_decline"
   └── timestamp, isRead
 ```
+
+---
+
+## 📑 Technical Documentation & SIH 2026 Deliverables
+
+NeuroVerse includes complete, publication-grade documentation and pitch deck materials:
+
+1. **[NeuroVerse Comprehensive App Report (`.docx`)](file:///d:/NeuroVerse/NeuroVerse_Comprehensive_App_Report.docx)**
+   - Complete technical and clinical system report (30+ pages equivalent in Word).
+   - Covers in-depth: Patient features, 4 cognitive domains, on-device Q-learning formulation, dual-caregiver tele-monitoring, hybrid edge voice evolution, quiet-hours notification engine, post-game telemetry schema, longitudinal dataset value for predictive AI, and 100% multilingual parity (6 regional languages).
+
+2. **[NeuroVerse SIH 2026 Pitch Deck (`.docx`)](file:///d:/NeuroVerse/NeuroVerse_SIH_2026_Pitch_Deck.docx)**
+   - 7-Slide presentation blueprint for the Smart India Hackathon jury.
+   - Includes: Problem & Indian demographic reality, proposed ecosystem, system design & ASCII architecture diagram, technical innovations & USPs, scientific research foundations with real academic citations (Stern, Lampit et al., Alladi et al., Schulz & Sherwood), and ABDM/clinical validation roadmap.
 
 ---
 

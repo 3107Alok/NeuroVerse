@@ -77,6 +77,24 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
           .get()
           .timeout(const Duration(seconds: 4));
       if (doc.exists && doc.data() != null) {
+        final isSuspended = doc.data()?['isSuspended'] == true;
+        if (isSuspended) {
+          await FirebaseAuth.instance.signOut();
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                backgroundColor: Colors.red,
+                content: Text('Your account has been suspended by the administrator.'),
+                duration: Duration(seconds: 5),
+              ),
+            );
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(builder: (context) => const AuthScreen()),
+            );
+          }
+          return;
+        }
+
         firestoreRole = doc.data()?['role'] as String?;
         firestoreName = doc.data()?['name'] as String?;
         firestoreCaregiverId = doc.data()?['linkedCaregiverId'] as String?;
@@ -268,12 +286,12 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
 
                   // Subtitle
                   const Text(
-                    'Minds in Motion',
+                    'Care Together. Grow Together.',
                     style: TextStyle(
-                      fontSize: 16,
+                      fontSize: 15,
                       color: Color(0xFF80CBC4),
                       fontWeight: FontWeight.w600,
-                      letterSpacing: 1.8,
+                      letterSpacing: 1.2,
                     ),
                   ),
 

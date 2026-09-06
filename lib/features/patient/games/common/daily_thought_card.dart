@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../../../core/localization/app_translations.dart';
 
 enum DailyThoughtPage { home, games }
 
@@ -29,6 +30,16 @@ class DailyThoughts {
     }
     _homeIndex = hIndex;
     _gamesIndex = gIndex;
+  }
+
+  static String getHomeThought(BuildContext context) {
+    _ensureInitialized();
+    return context.tr('thought_${_homeIndex!}');
+  }
+
+  static String getGamesThought(BuildContext context) {
+    _ensureInitialized();
+    return context.tr('thought_${_gamesIndex!}');
   }
 
   static String get homeThought {
@@ -62,8 +73,8 @@ class DailyThoughtCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final thought = page == DailyThoughtPage.home
-        ? DailyThoughts.homeThought
-        : DailyThoughts.gamesThought;
+        ? DailyThoughts.getHomeThought(context)
+        : DailyThoughts.getGamesThought(context);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),

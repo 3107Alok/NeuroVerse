@@ -5,16 +5,19 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../../providers/app_provider.dart';
 import '../../../../data/local/hive_service.dart' as app_hive;
+import '../../../../core/localization/app_translations.dart';
 
 /// Dedicated, responsive Edit Profile screen designed with a warm, calm,
 /// elderly-friendly aesthetic consistent with the NeuroVerse teal theme (#00796B).
 class EditProfileScreen extends StatefulWidget {
   final String? linkedCaregiverName;
+  final List<String>? linkedCaregiverNames;
   final Map<String, dynamic>? currentFirestoreData;
 
   const EditProfileScreen({
     super.key,
     this.linkedCaregiverName,
+    this.linkedCaregiverNames,
     this.currentFirestoreData,
   });
 
@@ -28,7 +31,19 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late final TextEditingController _ageController;
   late final TextEditingController _caretakerController;
   late String _selectedGender;
+  late String _selectedAppLanguage;
+  late String _selectedVoiceLanguage;
   bool _isSaving = false;
+
+  String _normalizeLang(String? val) {
+    final v = (val ?? '').toLowerCase();
+    if (v.contains('hindi') || v == 'hi') return 'Hindi';
+    if (v.contains('bengali') || v.contains('বাংলা') || v == 'bn') return 'Bengali';
+    if (v.contains('assam') || v.contains('অসমীয়া') || v == 'as') return 'Assamese';
+    if (v.contains('manipuri') || v.contains('মৈতৈলোন') || v == 'mni') return 'Manipuri';
+    if (v.contains('mizo') || v == 'miz') return 'Mizo';
+    return 'English';
+  }
 
   @override
   void initState() {
@@ -59,6 +74,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     } else {
       _selectedGender = 'Male';
     }
+
+    _selectedAppLanguage = _normalizeLang(provider.userLanguage ?? widget.currentFirestoreData?['language']?.toString());
+    _selectedVoiceLanguage = _normalizeLang(provider.voiceLanguage ?? widget.currentFirestoreData?['voiceLanguage']?.toString() ?? _selectedAppLanguage);
 
     _nameController = TextEditingController(text: initialName);
     _ageController = TextEditingController(text: initialAge);
@@ -91,6 +109,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       return;
     }
 
+    final successMsg = context.tr('profile_updated');
     setState(() => _isSaving = true);
     final provider = context.read<AppProvider>();
     final updatedName = _nameController.text.trim();
@@ -103,7 +122,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       updatedName,
       updatedAge,
       _selectedGender,
-      provider.userLanguage ?? 'English',
+      _selectedAppLanguage,
+      voiceLanguage: _selectedVoiceLanguage,
       caretakerName: updatedCaretaker,
     );
 
@@ -114,7 +134,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         'name': updatedName,
         'age': updatedAge,
         'gender': _selectedGender,
-        'language': provider.userLanguage ?? 'English',
+        'language': _selectedAppLanguage,
+        'voiceLanguage': _selectedVoiceLanguage,
         'role': 'patient',
         'caretakerName': updatedCaretaker,
       });
@@ -130,6 +151,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           'name': updatedName,
           'age': updatedAge,
           'gender': _selectedGender,
+          'language': _selectedAppLanguage,
+          'voiceLanguage': _selectedVoiceLanguage,
           'caretakerName': updatedCaretaker,
         }, SetOptions(merge: true));
       }
@@ -141,9 +164,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       setState(() => _isSaving = false);
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Profile updated successfully! ✨'),
-          backgroundColor: Color(0xFF00796B),
+        SnackBar(
+          content: Text(successMsg),
+          backgroundColor: const Color(0xFF00796B),
         ),
       );
     }
@@ -178,11 +201,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             color: titleColor,
             size: 24,
           ),
-          tooltip: 'Back to Profile',
+          tooltip: context.tr('back_to_profile'),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
-          'Edit Profile',
+          context.tr('edit_profile'),
           style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.bold,
@@ -225,11 +248,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           isDark: isDark,
                           cardColor: cardColor,
                           borderColor: borderColor,
-                          title: 'Personal Information',
+                          title: context.tr('personal_info'),
                           icon: Icons.badge_outlined,
                           children: [
                             // Full Name
-                            _buildFieldLabel('Full Name', isDark, isRequired: true),
+                            _buildFieldLabel(context.tr('full_name'), isDark, isRequired: true),
                             const SizedBox(height: 6),
                             TextFormField(
                               controller: _nameController,
@@ -241,19 +264,19 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                 fontWeight: FontWeight.w500,
                               ),
                               decoration: _inputDecoration(
-                                hint: 'Enter full name',
+                                hint: context.tr('enter_name'),
                                 icon: Icons.person_outline_rounded,
                                 isDark: isDark,
                                 inputBg: inputBg,
                                 inputBorder: inputBorder,
                                 primaryColor: primaryColor,
                               ),
-                              validator: (v) => (v == null || v.trim().isEmpty) ? 'Please enter your name' : null,
+                              validator: (v) => (v == null || v.trim().isEmpty) ? context.tr('please_enter_name') : null,
                             ),
                             const SizedBox(height: 16),
 
                             // Age
-                            _buildFieldLabel('Age', isDark, isRequired: true),
+                            _buildFieldLabel(context.tr('age'), isDark, isRequired: true),
                             const SizedBox(height: 6),
                             TextFormField(
                               controller: _ageController,
@@ -269,7 +292,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                 fontWeight: FontWeight.w500,
                               ),
                               decoration: _inputDecoration(
-                                hint: 'Enter age',
+                                hint: context.tr('enter_age'),
                                 icon: Icons.cake_outlined,
                                 isDark: isDark,
                                 inputBg: inputBg,
@@ -278,11 +301,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                               ),
                               validator: (v) {
                                 if (v == null || v.trim().isEmpty) {
-                                  return 'Please enter age';
+                                  return context.tr('please_enter_age');
                                 }
                                 final ageNum = int.tryParse(v.trim());
                                 if (ageNum == null || ageNum <= 0 || ageNum > 130) {
-                                  return 'Please enter a valid age';
+                                  return context.tr('enter_valid_age');
                                 }
                                 return null;
                               },
@@ -290,7 +313,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             const SizedBox(height: 16),
 
                             // Gender
-                            _buildFieldLabel('Gender', isDark),
+                            _buildFieldLabel(context.tr('gender'), isDark),
                             const SizedBox(height: 6),
                             DropdownButtonFormField<String>(
                               isExpanded: true,
@@ -301,26 +324,135 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                 fontWeight: FontWeight.w500,
                                 color: isDark ? Colors.white : const Color(0xFF1E2829),
                               ),
-                              items: ['Male', 'Female', 'Other'].map((String v) {
-                                return DropdownMenuItem<String>(
-                                  value: v,
+                              items: [
+                                DropdownMenuItem<String>(
+                                  value: 'Male',
                                   child: Text(
-                                    v,
+                                    context.tr('male'),
                                     style: TextStyle(
                                       color: isDark ? Colors.white : const Color(0xFF1E2829),
                                       fontSize: 16,
                                     ),
                                   ),
-                                );
-                              }).toList(),
+                                ),
+                                DropdownMenuItem<String>(
+                                  value: 'Female',
+                                  child: Text(
+                                    context.tr('female'),
+                                    style: TextStyle(
+                                      color: isDark ? Colors.white : const Color(0xFF1E2829),
+                                      fontSize: 16,
+                                    ),
+                                  ),
+                                ),
+                                DropdownMenuItem<String>(
+                                  value: 'Other',
+                                  child: Text(
+                                    context.tr('other'),
+                                    style: TextStyle(
+                                      color: isDark ? Colors.white : const Color(0xFF1E2829),
+                                      fontSize: 16,
+                                    ),
+                                  ),
+                                ),
+                              ],
                               onChanged: (newVal) {
                                 if (newVal != null) {
                                   setState(() => _selectedGender = newVal);
                                 }
                               },
                               decoration: _inputDecoration(
-                                hint: 'Select gender',
+                                hint: context.tr('select_gender'),
                                 icon: Icons.people_outline_rounded,
+                                isDark: isDark,
+                                inputBg: inputBg,
+                                inputBorder: inputBorder,
+                                primaryColor: primaryColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 18),
+
+                        // Language & Speech Preferences Card
+                        _buildSectionContainer(
+                          isDark: isDark,
+                          cardColor: cardColor,
+                          borderColor: borderColor,
+                          title: context.tr('language_preferences'),
+                          icon: Icons.translate_rounded,
+                          children: [
+                            _buildFieldLabel(context.tr('app_language'), isDark),
+                            const SizedBox(height: 2),
+                            Text(
+                              context.tr('app_language_desc'),
+                              style: TextStyle(fontSize: 12.5, color: subtitleColor),
+                            ),
+                            const SizedBox(height: 8),
+                            DropdownButtonFormField<String>(
+                              isExpanded: true,
+                              initialValue: _selectedAppLanguage,
+                              dropdownColor: isDark ? const Color(0xFF1B2422) : Colors.white,
+                              style: TextStyle(
+                                color: isDark ? Colors.white : const Color(0xFF1E2829),
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w500,
+                              ),
+                              items: const [
+                                DropdownMenuItem(value: 'English', child: Text('🇮🇳 English', overflow: TextOverflow.ellipsis)),
+                                DropdownMenuItem(value: 'Hindi', child: Text('🇮🇳 हिंदी (Hindi)', overflow: TextOverflow.ellipsis)),
+                                DropdownMenuItem(value: 'Bengali', child: Text('🌿 বাংলা (Bengali)', overflow: TextOverflow.ellipsis)),
+                                DropdownMenuItem(value: 'Assamese', child: Text('🌿 অসমীয়া (Assamese)', overflow: TextOverflow.ellipsis)),
+                                DropdownMenuItem(value: 'Manipuri', child: Text('🌿 মৈতৈলোন (Manipuri)', overflow: TextOverflow.ellipsis)),
+                                DropdownMenuItem(value: 'Mizo', child: Text('🌿 Mizo ṭawng (Mizo)', overflow: TextOverflow.ellipsis)),
+                              ],
+                              onChanged: (newVal) {
+                                if (newVal != null) {
+                                  setState(() => _selectedAppLanguage = newVal);
+                                }
+                              },
+                              decoration: _inputDecoration(
+                                hint: context.tr('app_language'),
+                                icon: Icons.language_rounded,
+                                isDark: isDark,
+                                inputBg: inputBg,
+                                inputBorder: inputBorder,
+                                primaryColor: primaryColor,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            _buildFieldLabel(context.tr('voice_language'), isDark),
+                            const SizedBox(height: 2),
+                            Text(
+                              context.tr('voice_language_desc'),
+                              style: TextStyle(fontSize: 12.5, color: subtitleColor),
+                            ),
+                            const SizedBox(height: 8),
+                            DropdownButtonFormField<String>(
+                              isExpanded: true,
+                              initialValue: _selectedVoiceLanguage,
+                              dropdownColor: isDark ? const Color(0xFF1B2422) : Colors.white,
+                              style: TextStyle(
+                                color: isDark ? Colors.white : const Color(0xFF1E2829),
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w500,
+                              ),
+                              items: const [
+                                DropdownMenuItem(value: 'English', child: Text('🇮🇳 English (Natural Indian)', overflow: TextOverflow.ellipsis)),
+                                DropdownMenuItem(value: 'Hindi', child: Text('🇮🇳 हिंदी (Swara Neural)', overflow: TextOverflow.ellipsis)),
+                                DropdownMenuItem(value: 'Bengali', child: Text('🌿 বাংলা (Tanishaa Neural)', overflow: TextOverflow.ellipsis)),
+                                DropdownMenuItem(value: 'Assamese', child: Text('🌿 অসমীয়া (Assamese Neural)', overflow: TextOverflow.ellipsis)),
+                                DropdownMenuItem(value: 'Manipuri', child: Text('🌿 মৈতৈলোন (Manipuri Neural)', overflow: TextOverflow.ellipsis)),
+                                DropdownMenuItem(value: 'Mizo', child: Text('🌿 Mizo ṭawng (Mizo Neural)', overflow: TextOverflow.ellipsis)),
+                              ],
+                              onChanged: (newVal) {
+                                if (newVal != null) {
+                                  setState(() => _selectedVoiceLanguage = newVal);
+                                }
+                              },
+                              decoration: _inputDecoration(
+                                hint: context.tr('voice_language'),
+                                icon: Icons.record_voice_over_rounded,
                                 isDark: isDark,
                                 inputBg: inputBg,
                                 inputBorder: inputBorder,
@@ -336,16 +468,22 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           isDark: isDark,
                           cardColor: cardColor,
                           borderColor: borderColor,
-                          title: 'Caregiver & Support',
+                          title: context.tr('caregiver_support'),
                           icon: Icons.volunteer_activism_outlined,
                           children: [
-                            if (widget.linkedCaregiverName != null && widget.linkedCaregiverName!.isNotEmpty) ...[
+                            if (widget.linkedCaregiverNames != null && widget.linkedCaregiverNames!.isNotEmpty) ...[
+                              for (final cgName in widget.linkedCaregiverNames!)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 8.0),
+                                  child: _buildLinkedCaregiverTile(cgName, isDark),
+                                ),
+                            ] else if (widget.linkedCaregiverName != null && widget.linkedCaregiverName!.isNotEmpty) ...[
                               _buildLinkedCaregiverTile(widget.linkedCaregiverName!, isDark),
                             ] else ...[
-                              _buildFieldLabel('Caretaker Name', isDark),
+                              _buildFieldLabel(context.tr('caretaker_name'), isDark),
                               const SizedBox(height: 2),
                               Text(
-                                'Family member, nurse, or friend assisting you (optional)',
+                                context.tr('caretaker_desc'),
                                 style: TextStyle(
                                   fontSize: 12.5,
                                   color: subtitleColor,
@@ -362,7 +500,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                   fontWeight: FontWeight.w500,
                                 ),
                                 decoration: _inputDecoration(
-                                  hint: 'Enter caretaker name',
+                                  hint: context.tr('enter_caretaker'),
                                   icon: Icons.shield_outlined,
                                   isDark: isDark,
                                   inputBg: inputBg,
@@ -399,14 +537,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                       strokeWidth: 2.5,
                                     ),
                                   )
-                                : const Row(
+                                : Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      Icon(Icons.check_circle_rounded, size: 22),
-                                      SizedBox(width: 8),
+                                      const Icon(Icons.check_circle_rounded, size: 22),
+                                      const SizedBox(width: 8),
                                       Text(
-                                        'Save Changes',
-                                        style: TextStyle(
+                                        context.tr('save_changes'),
+                                        style: const TextStyle(
                                           fontSize: 17,
                                           fontWeight: FontWeight.bold,
                                           letterSpacing: 0.2,
@@ -423,7 +561,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           child: TextButton(
                             onPressed: () => Navigator.of(context).pop(),
                             child: Text(
-                              'Cancel',
+                              context.tr('cancel'),
                               style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w600,
@@ -504,7 +642,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Profile Settings',
+                  context.tr('profile_settings'),
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.bold,
@@ -514,7 +652,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  'Keep your details up to date to personalize exercises and care sync.',
+                  context.tr('profile_settings_sub'),
                   style: TextStyle(
                     fontSize: 13,
                     color: subtitleColor,

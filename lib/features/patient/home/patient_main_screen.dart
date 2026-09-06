@@ -6,6 +6,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../../providers/app_provider.dart';
 import '../../../../core/services/firebase_link_service.dart';
 import '../../../../core/services/notification_service.dart';
+import '../../../../core/services/voice_service.dart';
 import 'patient_home_tab.dart';
 import '../games/game_hub/game_hub_tab.dart';
 import '../progress/patient_progress_tab.dart';
@@ -16,6 +17,9 @@ import '../../../../data/local/hive_service.dart';
 import '../../../../core/services/sync_service.dart';
 import '../../auth/auth_screen.dart';
 import '../../../../core/widgets/about_neuroverse_dialog.dart';
+import '../../../../core/localization/app_translations.dart';
+import '../common/language_selection_sheet.dart';
+import '../common/logout_confirm_dialog.dart';
 
 class PatientMainScreen extends StatefulWidget {
   const PatientMainScreen({super.key});
@@ -143,7 +147,6 @@ class PatientMainScreen extends StatefulWidget {
     }
 
     bool notifications = initialNotifications;
-    bool audio = initialAudio;
 
     showModalBottomSheet(
       context: context,
@@ -242,7 +245,7 @@ class PatientMainScreen extends StatefulWidget {
                                           crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
                                             Text(
-                                              'Patient Settings',
+                                              ctx.tr('patient_settings'),
                                               style: TextStyle(
                                                 fontSize: isSmall ? 17 : 18.5,
                                                 fontWeight: FontWeight.bold,
@@ -252,7 +255,7 @@ class PatientMainScreen extends StatefulWidget {
                                               overflow: TextOverflow.ellipsis,
                                             ),
                                             Text(
-                                              'Preferences & account options',
+                                              ctx.tr('settings_sub'),
                                               style: TextStyle(
                                                 fontSize: isSmall ? 11.5 : 12.5,
                                                 color: subtitleColor,
@@ -377,18 +380,18 @@ class PatientMainScreen extends StatefulWidget {
                                           width: 1,
                                         ),
                                       ),
-                                      child: const Row(
+                                      child: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          Icon(
+                                          const Icon(
                                             Icons.mode_edit_outline_rounded,
                                             size: 14,
                                             color: Color(0xFF00796B),
                                           ),
-                                          SizedBox(width: 4),
+                                          const SizedBox(width: 4),
                                           Text(
-                                            'Edit',
-                                            style: TextStyle(
+                                            ctx.tr('edit'),
+                                            style: const TextStyle(
                                               fontSize: 12.5,
                                               fontWeight: FontWeight.bold,
                                               color: Color(0xFF00796B),
@@ -404,7 +407,7 @@ class PatientMainScreen extends StatefulWidget {
                             const SizedBox(height: 12),
 
                             // Section 1: PREFERENCES
-                            buildSettingsSectionHeader('PREFERENCES', subtitleColor),
+                            buildSettingsSectionHeader(ctx.tr('preferences'), subtitleColor),
                             buildSettingsCardGroup(
                               cardBg: cardBg,
                               cardBorder: cardBorder,
@@ -414,8 +417,8 @@ class PatientMainScreen extends StatefulWidget {
                                   icon: provider.isDarkMode ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
                                   iconColor: provider.isDarkMode ? const Color(0xFFD97706) : const Color(0xFF00796B),
                                   iconBgColor: (provider.isDarkMode ? const Color(0xFFD97706) : const Color(0xFF00796B)).withValues(alpha: 0.1),
-                                  title: 'Dark Mode',
-                                  subtitle: provider.isDarkMode ? 'Dark theme enabled' : 'Light theme enabled',
+                                  title: ctx.tr('dark_mode'),
+                                  subtitle: provider.isDarkMode ? ctx.tr('dark_theme_on') : ctx.tr('light_theme_on'),
                                   titleColor: titleColor,
                                   subtitleColor: subtitleColor,
                                   trailing: Switch.adaptive(
@@ -436,25 +439,202 @@ class PatientMainScreen extends StatefulWidget {
 
                                 // 2. Sound & Audio Effects
                                 buildSettingsTile(
-                                  icon: Icons.volume_up_outlined,
-                                  iconColor: const Color(0xFF00796B),
-                                  iconBgColor: const Color(0xFF00796B).withValues(alpha: 0.1),
-                                  title: 'Sound & Audio Effects',
-                                  subtitle: 'In-game sound cues and voice prompt feedback',
+                                  icon: provider.isAudioEffectsEnabled ? Icons.volume_up_rounded : Icons.volume_off_rounded,
+                                  iconColor: provider.isAudioEffectsEnabled ? const Color(0xFF00796B) : (isDark ? Colors.white38 : const Color(0xFF94A3B8)),
+                                  iconBgColor: (provider.isAudioEffectsEnabled ? const Color(0xFF00796B) : Colors.grey).withValues(alpha: 0.1),
+                                  title: ctx.tr('sound_effects'),
+                                  subtitle: provider.isAudioEffectsEnabled
+                                      ? ctx.tr('sound_effects_sub')
+                                      : ctx.tr('sound_effects_off'),
                                   titleColor: titleColor,
                                   subtitleColor: subtitleColor,
                                   trailing: Switch.adaptive(
-                                    value: audio,
+                                    value: provider.isAudioEffectsEnabled,
                                     activeThumbColor: const Color(0xFF00796B),
                                     activeTrackColor: const Color(0xFF00796B).withValues(alpha: 0.5),
                                     onChanged: (val) {
-                                      setSheetState(() => audio = val);
+                                      provider.setAudioEffectsEnabled(val);
+                                      final voiceService = ctx.read<VoiceService>();
+                                      voiceService.setAudioEnabled(val);
+                                      setSheetState(() {});
                                       onAudioChanged?.call(val);
+                                      if (val) {
+                                        HapticFeedback.mediumImpact();
+                                        SystemSound.play(SystemSoundType.click);
+                                        voiceService.playAudioTestCue(lang: provider.userLanguage ?? 'en');
+                                        ScaffoldMessenger.of(ctx).showSnackBar(
+                                          SnackBar(
+                                            content: Row(
+                                              children: [
+                                                const Icon(Icons.volume_up_rounded, color: Colors.white, size: 20),
+                                                const SizedBox(width: 8),
+                                                Text(
+                                                  ctx.tr('sound_effects_on'),
+                                                  style: const TextStyle(fontWeight: FontWeight.bold),
+                                                ),
+                                              ],
+                                            ),
+                                            duration: const Duration(seconds: 2),
+                                            backgroundColor: const Color(0xFF00796B),
+                                            behavior: SnackBarBehavior.floating,
+                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                          ),
+                                        );
+                                      } else {
+                                        HapticFeedback.lightImpact();
+                                        voiceService.stopGameAudio();
+                                        ScaffoldMessenger.of(ctx).showSnackBar(
+                                          SnackBar(
+                                            content: Row(
+                                              children: [
+                                                const Icon(Icons.volume_off_rounded, color: Colors.white, size: 20),
+                                                const SizedBox(width: 8),
+                                                Text(
+                                                  ctx.tr('sound_effects_off'),
+                                                  style: const TextStyle(fontWeight: FontWeight.bold),
+                                                ),
+                                              ],
+                                            ),
+                                            duration: const Duration(seconds: 2),
+                                            backgroundColor: const Color(0xFF475569),
+                                            behavior: SnackBarBehavior.floating,
+                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                          ),
+                                        );
+                                      }
                                     },
                                   ),
                                   onTap: () {
-                                    setSheetState(() => audio = !audio);
-                                    onAudioChanged?.call(audio);
+                                    final val = !provider.isAudioEffectsEnabled;
+                                    provider.setAudioEffectsEnabled(val);
+                                    final voiceService = ctx.read<VoiceService>();
+                                    voiceService.setAudioEnabled(val);
+                                    setSheetState(() {});
+                                    onAudioChanged?.call(val);
+                                    if (val) {
+                                      HapticFeedback.mediumImpact();
+                                      SystemSound.play(SystemSoundType.click);
+                                      voiceService.playAudioTestCue(lang: provider.userLanguage ?? 'en');
+                                      ScaffoldMessenger.of(ctx).showSnackBar(
+                                        SnackBar(
+                                          content: Row(
+                                            children: [
+                                              const Icon(Icons.volume_up_rounded, color: Colors.white, size: 20),
+                                              const SizedBox(width: 8),
+                                              Text(
+                                                ctx.tr('sound_effects_on'),
+                                                style: const TextStyle(fontWeight: FontWeight.bold),
+                                              ),
+                                            ],
+                                          ),
+                                          duration: const Duration(seconds: 2),
+                                          backgroundColor: const Color(0xFF00796B),
+                                          behavior: SnackBarBehavior.floating,
+                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                        ),
+                                      );
+                                    } else {
+                                      HapticFeedback.lightImpact();
+                                      voiceService.stopGameAudio();
+                                      ScaffoldMessenger.of(ctx).showSnackBar(
+                                        SnackBar(
+                                          content: Row(
+                                            children: [
+                                              const Icon(Icons.volume_off_rounded, color: Colors.white, size: 20),
+                                              const SizedBox(width: 8),
+                                              Text(
+                                                ctx.tr('sound_effects_off'),
+                                                style: const TextStyle(fontWeight: FontWeight.bold),
+                                              ),
+                                            ],
+                                          ),
+                                          duration: const Duration(seconds: 2),
+                                          backgroundColor: const Color(0xFF475569),
+                                          behavior: SnackBarBehavior.floating,
+                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                        ),
+                                      );
+                                    }
+                                  },
+                                ),
+                                Divider(height: 1, thickness: 1, color: dividerColor),
+
+                                // 3. App Display Language
+                                buildSettingsTile(
+                                  icon: Icons.translate_rounded,
+                                  iconColor: const Color(0xFF00796B),
+                                  iconBgColor: const Color(0xFF00796B).withValues(alpha: 0.1),
+                                  title: ctx.tr('app_language'),
+                                  subtitle: ctx.tr('app_language_sub'),
+                                  titleColor: titleColor,
+                                  subtitleColor: subtitleColor,
+                                  trailing: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF00796B).withValues(alpha: 0.1),
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(
+                                        color: const Color(0xFF00796B).withValues(alpha: 0.25),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          provider.userLanguage ?? 'English',
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.bold,
+                                            color: Color(0xFF00796B),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        const Icon(Icons.edit_rounded, size: 14, color: Color(0xFF00796B)),
+                                      ],
+                                    ),
+                                  ),
+                                  onTap: () {
+                                    LanguageSelectionSheet.show(ctx, isVoice: false);
+                                  },
+                                ),
+                                Divider(height: 1, thickness: 1, color: dividerColor),
+
+                                // 4. Voice Assistant Language
+                                buildSettingsTile(
+                                  icon: Icons.record_voice_over_rounded,
+                                  iconColor: const Color(0xFF8B5CF6),
+                                  iconBgColor: const Color(0xFF8B5CF6).withValues(alpha: 0.1),
+                                  title: ctx.tr('voice_language'),
+                                  subtitle: ctx.tr('voice_language_sub'),
+                                  titleColor: titleColor,
+                                  subtitleColor: subtitleColor,
+                                  trailing: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF8B5CF6).withValues(alpha: 0.1),
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(
+                                        color: const Color(0xFF8B5CF6).withValues(alpha: 0.25),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          provider.voiceLanguage ?? provider.userLanguage ?? 'English',
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.bold,
+                                            color: Color(0xFF8B5CF6),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        const Icon(Icons.mic_rounded, size: 14, color: Color(0xFF8B5CF6)),
+                                      ],
+                                    ),
+                                  ),
+                                  onTap: () {
+                                    LanguageSelectionSheet.show(ctx, isVoice: true);
                                   },
                                 ),
                               ],
@@ -462,18 +642,18 @@ class PatientMainScreen extends StatefulWidget {
                             const SizedBox(height: 12),
 
                             // Section 2: SCHEDULE & REMINDERS
-                            buildSettingsSectionHeader('SCHEDULE & REMINDERS', subtitleColor),
+                            buildSettingsSectionHeader(ctx.tr('schedule_reminders'), subtitleColor),
                             buildSettingsCardGroup(
                               cardBg: cardBg,
                               cardBorder: cardBorder,
                               children: [
-                                // 3. Exercise Reminders
+                                // 5. Exercise Reminders
                                 buildSettingsTile(
                                   icon: Icons.notifications_active_outlined,
                                   iconColor: const Color(0xFF00796B),
                                   iconBgColor: const Color(0xFF00796B).withValues(alpha: 0.1),
-                                  title: 'Exercise Reminders',
-                                  subtitle: 'Daily notifications to complete brain games',
+                                  title: ctx.tr('daily_notifications'),
+                                  subtitle: ctx.tr('daily_notifications_sub'),
                                   titleColor: titleColor,
                                   subtitleColor: subtitleColor,
                                   trailing: Switch.adaptive(
@@ -495,48 +675,39 @@ class PatientMainScreen extends StatefulWidget {
                             const SizedBox(height: 12),
 
                             // Section 3: APPLICATION INFO
-                            buildSettingsSectionHeader('APPLICATION INFO', subtitleColor),
+                            buildSettingsSectionHeader(ctx.tr('application_info'), subtitleColor),
                             buildSettingsCardGroup(
                               cardBg: cardBg,
                               cardBorder: cardBorder,
                               children: [
-                                // 4. About NeuroVerse
+                                buildSettingsTile(
+                                  icon: Icons.shield_outlined,
+                                  iconColor: const Color(0xFF00796B),
+                                  iconBgColor: const Color(0xFF00796B).withValues(alpha: 0.1),
+                                  title: ctx.tr('privacy_policy'),
+                                  titleColor: titleColor,
+                                  subtitleColor: subtitleColor,
+                                  trailing: const Icon(
+                                    Icons.chevron_right_rounded,
+                                    size: 20,
+                                    color: Colors.grey,
+                                  ),
+                                  onTap: () {
+                                    showAboutNeuroVerseDialog(ctx);
+                                  },
+                                ),
+                                Divider(height: 1, thickness: 1, color: dividerColor),
                                 buildSettingsTile(
                                   icon: Icons.info_outline_rounded,
                                   iconColor: const Color(0xFF00796B),
                                   iconBgColor: const Color(0xFF00796B).withValues(alpha: 0.1),
-                                  title: 'About NeuroVerse',
-                                  subtitle: 'Clinical cognitive therapy platform',
+                                  title: ctx.tr('app_version'),
                                   titleColor: titleColor,
                                   subtitleColor: subtitleColor,
-                                  trailing: Icon(
-                                    Icons.chevron_right_rounded,
-                                    size: 20,
-                                    color: isDark ? Colors.white38 : Colors.grey.shade400,
-                                  ),
-                                  onTap: () {
-                                    Navigator.pop(ctx);
-                                    showAboutNeuroVerseDialog(context);
-                                  },
-                                ),
-                                Divider(height: 1, thickness: 1, color: dividerColor),
-
-                                // 5. Version
-                                buildSettingsTile(
-                                  icon: Icons.verified_outlined,
-                                  iconColor: const Color(0xFF64748B),
-                                  iconBgColor: const Color(0xFF64748B).withValues(alpha: 0.1),
-                                  title: 'Version',
-                                  titleColor: titleColor,
-                                  subtitleColor: subtitleColor,
-                                  trailing: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFF00796B).withValues(alpha: 0.1),
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: const Text(
-                                      'Prototype',
+                                  trailing: const Padding(
+                                    padding: EdgeInsets.symmetric(horizontal: 4),
+                                    child: Text(
+                                      'v1.0.0',
                                       style: TextStyle(
                                         fontSize: 12,
                                         color: Color(0xFF00796B),
@@ -550,17 +721,17 @@ class PatientMainScreen extends StatefulWidget {
                             const SizedBox(height: 12),
 
                             // Section 4: ACCOUNT
-                            buildSettingsSectionHeader('ACCOUNT', subtitleColor),
+                            buildSettingsSectionHeader(ctx.tr('account'), subtitleColor),
                             buildSettingsCardGroup(
                               cardBg: isDark ? const Color(0xFF241616) : const Color(0xFFFFF7F7),
                               cardBorder: isDark ? const Color(0xFF422222) : const Color(0xFFFED7D7),
                               children: [
-                                // 6. Logout
+                                // Logout
                                 buildSettingsTile(
                                   icon: Icons.logout_rounded,
                                   iconColor: const Color(0xFFDC2626),
                                   iconBgColor: const Color(0xFFDC2626).withValues(alpha: 0.1),
-                                  title: 'Logout',
+                                  title: ctx.tr('logout'),
                                   titleColor: const Color(0xFFDC2626),
                                   subtitleColor: subtitleColor,
                                   trailing: const Icon(
@@ -569,11 +740,8 @@ class PatientMainScreen extends StatefulWidget {
                                     color: Color(0xFFDC2626),
                                   ),
                                   onTap: () {
-                                    if (onSignOut != null) {
-                                      onSignOut();
-                                    } else {
-                                      Navigator.pop(ctx);
-                                    }
+                                    Navigator.pop(ctx);
+                                    LogoutConfirmDialog.show(context);
                                   },
                                 ),
                               ],
@@ -603,7 +771,6 @@ class PatientMainScreen extends StatefulWidget {
 class _PatientMainScreenState extends State<PatientMainScreen> with TickerProviderStateMixin {
   int _currentIndex = 0;
   bool _notifications = true;
-  bool _audio = true;
   late AnimationController _syncController;
   late AnimationController _micPulseController;
   late Animation<double> _micBorderPulse;
@@ -669,6 +836,7 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
+        titleSpacing: 12,
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -676,12 +844,12 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
               borderRadius: BorderRadius.circular(8),
               child: Image.asset(
                 'assets/images/app_icon.jpg',
-                width: 30,
-                height: 30,
+                width: 32,
+                height: 32,
                 fit: BoxFit.cover,
                 errorBuilder: (context, error, stackTrace) => Container(
-                  width: 30,
-                  height: 30,
+                  width: 32,
+                  height: 32,
                   decoration: BoxDecoration(
                     color: const Color(0xFF00796B),
                     borderRadius: BorderRadius.circular(8),
@@ -690,19 +858,34 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
                 ),
               ),
             ),
-            const SizedBox(width: 10),
-            Flexible(
-              child: Text(
-                'NeuroVerse',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 21,
-                  letterSpacing: 0.3,
-                  color: isDark ? Colors.white : Colors.black87,
+            const SizedBox(width: 9),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'NeuroVerse',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 18.5,
+                    letterSpacing: 0.2,
+                    color: isDark ? Colors.white : Colors.black87,
+                  ),
+                  maxLines: 1,
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+                Text(
+                  'Care Together. Grow Together.',
+                  style: TextStyle(
+                    fontSize: 9.6,
+                    fontWeight: FontWeight.w500,
+                    color: isDark ? Colors.white60 : Colors.grey.shade600,
+                    letterSpacing: -0.25,
+                  ),
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.visible,
+                ),
+              ],
             ),
           ],
         ),
@@ -880,11 +1063,11 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              Expanded(child: _buildNavItem(icon: Icons.home_outlined, activeIcon: Icons.home, label: 'Home', index: 0)),
-              Expanded(child: _buildNavItem(icon: Icons.sports_esports_outlined, activeIcon: Icons.sports_esports, label: 'Games', index: 1)),
+              Expanded(child: _buildNavItem(icon: Icons.home_outlined, activeIcon: Icons.home, label: context.tr('nav_home'), index: 0)),
+              Expanded(child: _buildNavItem(icon: Icons.sports_esports_outlined, activeIcon: Icons.sports_esports, label: context.tr('nav_games'), index: 1)),
               const SizedBox(width: 48), // Empty space for FAB
-              Expanded(child: _buildNavItem(icon: Icons.bar_chart_rounded, activeIcon: Icons.bar_chart_rounded, label: 'Progress', index: 2)),
-              Expanded(child: _buildNavItem(icon: Icons.person_outline, activeIcon: Icons.person, label: 'Profile', index: 3)),
+              Expanded(child: _buildNavItem(icon: Icons.bar_chart_rounded, activeIcon: Icons.bar_chart_rounded, label: context.tr('nav_progress'), index: 2)),
+              Expanded(child: _buildNavItem(icon: Icons.person_outline, activeIcon: Icons.person, label: context.tr('nav_profile'), index: 3)),
             ],
           ),
         ),
@@ -939,12 +1122,12 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
-                        children: const [
-                          Icon(Icons.mark_chat_unread_rounded, color: Colors.white, size: 14),
-                          SizedBox(width: 6),
+                        children: [
+                          const Icon(Icons.mark_chat_unread_rounded, color: Colors.white, size: 14),
+                          const SizedBox(width: 6),
                           Text(
-                            'Invitations & Alerts',
-                            style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
+                            context.tr('invitations_alerts'),
+                            style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
                           ),
                         ],
                       ),
@@ -963,13 +1146,13 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
                   ],
                 ),
                 const SizedBox(height: 14),
-                const Text(
-                  'Notifications',
-                  style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold, letterSpacing: -0.5),
+                Text(
+                  context.tr('notifications'),
+                  style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold, letterSpacing: -0.5),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Caregiver connection requests & updates',
+                  context.tr('caregiver_requests_sub'),
                   style: TextStyle(color: Colors.white.withOpacity(0.85), fontSize: 13),
                 ),
               ],
@@ -1007,7 +1190,7 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
                           ),
                           const SizedBox(height: 18),
                           Text(
-                            'No Pending Invitations',
+                            context.tr('no_pending_invitations'),
                             style: TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.bold,
@@ -1016,7 +1199,7 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            'You are all caught up! When a caregiver sends a link request with your Connect Code, it will show up here.',
+                            context.tr('no_pending_invitations_sub'),
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 13,
@@ -1080,9 +1263,9 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
                                       ),
                                     ),
                                     const SizedBox(width: 8),
-                                    const Text(
-                                      'Caregiver Link Request',
-                                      style: TextStyle(
+                                    Text(
+                                      context.tr('caregiver_link_request'),
+                                      style: const TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.bold,
                                         color: Color(0xFF00796B),
@@ -1098,7 +1281,7 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Text(
-                                    'Pending Approval',
+                                    context.tr('pending_approval'),
                                     style: TextStyle(
                                       fontSize: 10,
                                       fontWeight: FontWeight.bold,
@@ -1170,7 +1353,7 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
                                               Icon(Icons.shield_outlined, size: 13, color: isDark ? Colors.white60 : Colors.grey.shade600),
                                               const SizedBox(width: 4),
                                               Text(
-                                                'Verified Caregiver',
+                                                context.tr('verified_caregiver'),
                                                 style: TextStyle(
                                                   fontSize: 12,
                                                   fontWeight: FontWeight.w500,
@@ -1205,7 +1388,7 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
                                       const SizedBox(width: 10),
                                       Expanded(
                                         child: Text(
-                                          'Connecting will allow $caregiverName to follow your cognitive therapy journey, track daily game scores, and receive vital health notifications.',
+                                          context.tr('caregiver_link_desc', params: {'name': caregiverName}),
                                           style: TextStyle(
                                             fontSize: 12,
                                             height: 1.45,
@@ -1342,16 +1525,17 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
     PatientMainScreen.openSettingsSheet(
       context,
       initialNotifications: _notifications,
-      initialAudio: _audio,
+      initialAudio: context.read<AppProvider>().isAudioEffectsEnabled,
       onNotificationsChanged: (val) => setState(() => _notifications = val),
-      onAudioChanged: (val) => setState(() => _audio = val),
+      onAudioChanged: (val) {},
       onEditProfile: () => setState(() => _currentIndex = 3),
       onSignOut: () => _handleSignOut(context),
     );
   }
 
   Future<void> _handleSignOut(BuildContext? sheetContext) async {
-    final isSynced = context.read<AppProvider>().isDataSynced;
+    final appProvider = context.read<AppProvider>();
+    final isSynced = appProvider.isDataSynced;
     final hive = context.read<HiveService>();
     final syncService = SyncService(hive);
     final nav = Navigator.of(context);
@@ -1359,28 +1543,28 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
     if (!isSynced) {
       final syncedNow = await syncService.syncLocalDataToCloud();
       if (syncedNow && mounted) {
-        context.read<AppProvider>().setSyncStatus(true);
+        appProvider.setSyncStatus(true);
       } else {
         if (!mounted) return;
         final bool? proceed = await showDialog<bool>(
           context: context,
           builder: (dialogCtx) => AlertDialog(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            title: const Row(
+            title: Row(
               children: [
-                Icon(Icons.warning_amber_rounded, color: Colors.orange, size: 28),
-                SizedBox(width: 10),
-                Text('Unsynced Data', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+                const Icon(Icons.warning_amber_rounded, color: Colors.orange, size: 28),
+                const SizedBox(width: 10),
+                Text(context.tr('unsynced_data'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
               ],
             ),
-            content: const Text(
-              'Your offline game progress has not been synchronized with the cloud.\n\nSigning out now may cause un-synced data to be lost.\n\nAre you sure you want to sign out anyway?',
-              style: TextStyle(fontSize: 14, height: 1.4),
+            content: Text(
+              context.tr('unsynced_data_desc'),
+              style: const TextStyle(fontSize: 14, height: 1.4),
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogCtx, false),
-                child: const Text('Cancel & Stay', style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold)),
+                child: Text(context.tr('cancel_stay'), style: const TextStyle(color: Colors.grey, fontWeight: FontWeight.bold)),
               ),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
@@ -1389,7 +1573,7 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
                 onPressed: () => Navigator.pop(dialogCtx, true),
-                child: const Text('Sign Out Anyway'),
+                child: Text(context.tr('sign_out_anyway')),
               ),
             ],
           ),
@@ -1401,14 +1585,14 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
         context: context,
         builder: (dialogCtx) => AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Text('Logout?'),
-          content: const Text('Are you sure you want to log out of your account?'),
+          title: Text(context.tr('logout_title')),
+          content: Text(context.tr('logout_confirm')),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogCtx, false), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.pop(dialogCtx, false), child: Text(context.tr('cancel'))),
             ElevatedButton(
               onPressed: () => Navigator.pop(dialogCtx, true),
               style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
-              child: const Text('Logout'),
+              child: Text(context.tr('logout')),
             ),
           ],
         ),
@@ -1427,8 +1611,8 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
     if (mounted) {
       await hive.clearGameSessions();
       await hive.saveUserProfile({});
-      context.read<AppProvider>().clearProgress();
-      context.read<AppProvider>().setSyncStatus(true);
+      appProvider.clearProgress();
+      appProvider.setSyncStatus(true);
       nav.pushAndRemoveUntil(
         MaterialPageRoute(builder: (context) => const AuthScreen()),
         (route) => false,
@@ -1491,7 +1675,7 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
                       ),
                       const SizedBox(height: 14),
                       Text(
-                        'Data Already Synced',
+                        context.tr('data_already_synced'),
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 17,
@@ -1501,7 +1685,7 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Everything is up to date ☁️',
+                        context.tr('everything_up_to_date'),
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 13,
@@ -1554,8 +1738,17 @@ class _SyncDialog extends StatefulWidget {
 class _SyncDialogState extends State<_SyncDialog> with SingleTickerProviderStateMixin {
   late AnimationController _spinController;
   bool _isDone = false;
-  String _title = "Syncing with Cloud...";
-  String _subtitle = "Saving your progress & cognitive scores";
+  String _title = "";
+  String _subtitle = "";
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_title.isEmpty) {
+      _title = context.tr('syncing_cloud');
+      _subtitle = context.tr('saving_progress');
+    }
+  }
 
   @override
   void initState() {
@@ -1582,15 +1775,15 @@ class _SyncDialogState extends State<_SyncDialog> with SingleTickerProviderState
         context.read<AppProvider>().setSyncStatus(true);
         setState(() {
           _isDone = true;
-          _title = "Synced Successfully!";
-          _subtitle = "Your progress is saved securely in cloud.";
+          _title = context.tr('synced_success');
+          _subtitle = context.tr('progress_saved_cloud');
         });
         await Future.delayed(const Duration(milliseconds: 1400));
         if (mounted) Navigator.of(context).pop(true);
       } else {
         setState(() {
-          _title = "Sync Failed";
-          _subtitle = "Check your internet connection and try again.";
+          _title = context.tr('sync_failed');
+          _subtitle = context.tr('sync_failed_sub');
         });
         await Future.delayed(const Duration(milliseconds: 1800));
         if (mounted) Navigator.of(context).pop(false);

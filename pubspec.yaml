@@ -25,6 +25,7 @@ dependencies:
   uuid: ^4.6.0
   intl: ^0.20.3
   timezone: ^0.11.1
+  audioplayers: ^6.1.2
 
 dev_dependencies:
   flutter_test:
@@ -45,3 +46,9 @@ flutter:
 
   assets:
     - assets/images/
+    - assets/audio/voice/hi/
+    - assets/audio/voice/en/
+    - assets/audio/voice/bn/
+    - assets/audio/voice/as/
+    - assets/audio/voice/mni/
+    - assets/audio/voice/miz/

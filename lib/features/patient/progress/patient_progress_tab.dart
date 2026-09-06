@@ -4,6 +4,7 @@ import '../../../../providers/app_provider.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/models/game_session.dart';
 import '../../../../core/widgets/active_days_dialog.dart';
+import '../../../../core/localization/app_translations.dart';
 
 class PatientProgressTab extends StatelessWidget {
   const PatientProgressTab({super.key});
@@ -69,7 +70,7 @@ class PatientProgressTab extends StatelessWidget {
                             ),
                             const SizedBox(height: 20),
                             Text(
-                              'No Analytics Yet',
+                              context.tr('no_analytics'),
                               style: TextStyle(
                                 fontSize: 20,
                                 fontWeight: FontWeight.bold,
@@ -78,7 +79,7 @@ class PatientProgressTab extends StatelessWidget {
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              'Play your first cognitive game to start tracking your daily streaks, level progression, and accuracy!',
+                              context.tr('no_analytics_sub'),
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontSize: 14,
@@ -161,7 +162,7 @@ class PatientProgressTab extends StatelessWidget {
                       children: [
                         Expanded(
                           child: Text(
-                            'Daily Level Tracking',
+                            context.tr('daily_tracking'),
                             style: TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.bold,
@@ -180,9 +181,9 @@ class PatientProgressTab extends StatelessWidget {
                               width: 1,
                             ),
                           ),
-                          child: const Text(
-                            'Daily Reset Active',
-                            style: TextStyle(
+                          child: Text(
+                            context.tr('daily_reset_active'),
+                            style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
                               color: Color(0xFF00796B),
@@ -193,7 +194,7 @@ class PatientProgressTab extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Track which levels you conquered each day.',
+                      context.tr('daily_tracking_sub'),
                       style: TextStyle(
                         fontSize: 13,
                         color: isDark ? Colors.white60 : const Color(0xFF64748B),
@@ -206,7 +207,7 @@ class PatientProgressTab extends StatelessWidget {
 
                     // 4. Game-wise Analytics
                     Text(
-                      'Game Performance',
+                      context.tr('game_performance'),
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.bold,
@@ -216,7 +217,7 @@ class PatientProgressTab extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Overall statistics and accuracy by exercise.',
+                      context.tr('game_performance_sub'),
                       style: TextStyle(
                         fontSize: 13,
                         color: isDark ? Colors.white60 : const Color(0xFF64748B),
@@ -240,7 +241,7 @@ class PatientProgressTab extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Analytics',
+          context.tr('analytics'),
           style: TextStyle(
             fontSize: 24,
             fontWeight: FontWeight.bold,
@@ -250,7 +251,7 @@ class PatientProgressTab extends StatelessWidget {
         ),
         const SizedBox(height: 2),
         Text(
-          'Track your cognitive journey & daily milestones',
+          context.tr('analytics_sub'),
           style: TextStyle(
             fontSize: 13.5,
             color: isDark ? Colors.white60 : const Color(0xFF4A6B63),
@@ -270,9 +271,9 @@ class PatientProgressTab extends StatelessWidget {
 
     String displayDate;
     if (isToday) {
-      displayDate = 'Today (${DateFormat('MMM d').format(firstDate)})';
+      displayDate = context.tr('today_date_fmt', params: {'date': DateFormat('MMM d').format(firstDate)});
     } else if (isYesterday) {
-      displayDate = 'Yesterday (${DateFormat('MMM d').format(firstDate)})';
+      displayDate = context.tr('yesterday_date_fmt', params: {'date': DateFormat('MMM d').format(firstDate)});
     } else {
       displayDate = DateFormat('EEE, MMM d, yyyy').format(firstDate);
     }
@@ -363,19 +364,19 @@ class PatientProgressTab extends StatelessWidget {
                   IconData gIcon = Icons.sports_esports_rounded;
                   Color gColor = const Color(0xFFD97706);
                   if (gId.contains('memory_match')) {
-                    gName = 'Memory Match';
+                    gName = context.tr('memory_match');
                     gIcon = Icons.psychology_rounded;
                     gColor = const Color(0xFF9333EA);
                   } else if (gId.contains('pattern')) {
-                    gName = 'Pattern Path';
+                    gName = context.tr('pattern_path');
                     gIcon = Icons.route_rounded;
                     gColor = const Color(0xFF16A34A);
                   } else if (gId.contains('focus')) {
-                    gName = 'Focus Finder';
+                    gName = context.tr('focus_finder');
                     gIcon = Icons.center_focus_strong_rounded;
                     gColor = const Color(0xFFD97706);
                   } else if (gId.contains('recall')) {
-                    gName = 'Memory Recall';
+                    gName = context.tr('memory_recall');
                     gIcon = Icons.psychology_alt_rounded;
                     gColor = const Color(0xFF00796B);
                   }
@@ -407,7 +408,10 @@ class PatientProgressTab extends StatelessWidget {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Best Accuracy: $bestAcc% • Plays: ${gSessions.length}',
+                                context.tr('best_acc_plays_fmt', params: {
+                                  'acc': bestAcc.toString(),
+                                  'count': gSessions.length.toString(),
+                                }),
                                 style: TextStyle(
                                   fontSize: 12.5,
                                   color: isDark ? Colors.white60 : const Color(0xFF64748B),
@@ -458,7 +462,7 @@ class PatientProgressTab extends StatelessWidget {
         Expanded(
           child: _buildSummaryBox(
             context,
-            'Total Games',
+            context.tr('total_games'),
             total.toString(),
             Icons.sports_esports_rounded,
             const Color(0xFF0284C7),
@@ -469,7 +473,7 @@ class PatientProgressTab extends StatelessWidget {
         Expanded(
           child: _buildSummaryBox(
             context,
-            'Avg Accuracy',
+            context.tr('avg_accuracy'),
             '${avgAcc.toStringAsFixed(0)}%',
             Icons.check_circle_rounded,
             const Color(0xFF16A34A),
@@ -480,7 +484,7 @@ class PatientProgressTab extends StatelessWidget {
         Expanded(
           child: _buildSummaryBox(
             context,
-            'Cognitive Score',
+            context.tr('cognitive_score'),
             avgCog.toStringAsFixed(1),
             Icons.psychology_rounded,
             const Color(0xFF7C3AED),
@@ -565,19 +569,19 @@ class PatientProgressTab extends StatelessWidget {
     Color color = const Color(0xFFD97706);
 
     if (gameId.contains('memory_match')) {
-      gameName = 'Memory Match';
+      gameName = context.tr('memory_match');
       gameIcon = Icons.psychology_rounded;
       color = const Color(0xFF9333EA);
     } else if (gameId.contains('pattern')) {
-      gameName = 'Pattern Path';
+      gameName = context.tr('pattern_path');
       gameIcon = Icons.route_rounded;
       color = const Color(0xFF16A34A);
     } else if (gameId.contains('focus')) {
-      gameName = 'Focus Finder';
+      gameName = context.tr('focus_finder');
       gameIcon = Icons.center_focus_strong_rounded;
       color = const Color(0xFFD97706);
     } else if (gameId.contains('recall')) {
-      gameName = 'Memory Recall';
+      gameName = context.tr('memory_recall');
       gameIcon = Icons.psychology_alt_rounded;
       color = const Color(0xFF00796B);
     }
@@ -636,7 +640,7 @@ class PatientProgressTab extends StatelessWidget {
                     Icon(Icons.military_tech_rounded, size: 16, color: color),
                     const SizedBox(width: 3),
                     Text(
-                      'Best: Lvl $maxLevel',
+                      context.tr('best_level_fmt', params: {'level': maxLevel.toString()}),
                       style: TextStyle(
                         color: color,
                         fontWeight: FontWeight.bold,
@@ -652,11 +656,11 @@ class PatientProgressTab extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _buildMetric('Avg Accuracy', '${avgAcc.toStringAsFixed(0)}%', isDark),
+              _buildMetric(context.tr('avg_accuracy'), '${avgAcc.toStringAsFixed(0)}%', isDark),
               Container(width: 1, height: 28, color: isDark ? Colors.white12 : const Color(0xFFE2E8F0)),
-              _buildMetric('Avg Time', '${avgTime.toStringAsFixed(1)}s', isDark),
+              _buildMetric(context.tr('avg_time'), '${avgTime.toStringAsFixed(1)}s', isDark),
               Container(width: 1, height: 28, color: isDark ? Colors.white12 : const Color(0xFFE2E8F0)),
-              _buildMetric('Total Plays', '${sessions.length}', isDark),
+              _buildMetric(context.tr('total_plays'), '${sessions.length}', isDark),
             ],
           ),
           const SizedBox(height: 16),
@@ -667,7 +671,7 @@ class PatientProgressTab extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Accuracy Level',
+                    context.tr('accuracy_level'),
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
@@ -771,7 +775,7 @@ class PatientProgressTab extends StatelessWidget {
                     children: [
                       Flexible(
                         child: Text(
-                          '$streak Day${streak == 1 ? "" : "s"} Streak!',
+                          context.tr('day_streak_banner', params: {'days': streak.toString()}),
                           style: TextStyle(
                             fontSize: 16.5,
                             fontWeight: FontWeight.bold,
@@ -788,8 +792,8 @@ class PatientProgressTab extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     streak > 0
-                        ? 'Tap to view active days & calendar'
-                        : 'Tap to see active days • Play today to start!',
+                        ? context.tr('streak_active_tip')
+                        : context.tr('streak_start_tip'),
                     style: TextStyle(
                       fontSize: 12,
                       color: subtitleColor,

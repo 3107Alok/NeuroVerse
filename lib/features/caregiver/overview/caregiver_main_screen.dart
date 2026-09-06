@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../../../core/services/smart_alerts_service.dart';
@@ -9,7 +10,9 @@ import '../../../../data/local/hive_service.dart';
 import '../../../../providers/app_provider.dart';
 import '../../../../core/services/firebase_link_service.dart';
 import '../../../../core/services/sync_service.dart';
+import '../../../../core/services/voice_service.dart';
 import '../../../../core/widgets/about_neuroverse_dialog.dart';
+import '../../../../core/services/notification_service.dart';
 import '../../patient/games/common/ner_illustrations.dart';
 
 class CaregiverMainScreen extends StatefulWidget {
@@ -220,12 +223,14 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                   Text(
                     'Care Together. Grow Together.',
                     style: TextStyle(
-                      fontSize: 10.5,
+                      fontSize: 9.8,
                       fontWeight: FontWeight.w500,
                       color: isDark ? Colors.white60 : Colors.grey.shade600,
+                      letterSpacing: -0.2,
                     ),
                     maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    softWrap: false,
+                    overflow: TextOverflow.visible,
                   ),
                 ],
               ),
@@ -408,114 +413,174 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
             28.0 + bottomInset,
           ),
           children: [
-            // Top Caregiver Greeting & Connection Header
-            Padding(
-              padding: const EdgeInsets.only(top: 4, bottom: 16),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${_getTimeGreeting()}, Caregiver ${_getTimeGreetingEmoji()}',
-                          style: TextStyle(
-                            fontSize: isSmall ? 17 : (screenWidth < 380 ? 19 : 21),
-                            fontWeight: FontWeight.bold,
-                            color: isDark ? Colors.white : const Color(0xFF1B3B36),
-                            letterSpacing: -0.3,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${patients.length} connected patient${patients.length == 1 ? '' : 's'}',
-                          style: TextStyle(
-                            fontSize: isSmall ? 12 : 13.5,
-                            fontWeight: FontWeight.w600,
-                            color: isDark ? Colors.white70 : const Color(0xFF2C3E50),
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 2),
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                'Your support makes a difference',
-                                style: TextStyle(
-                                  fontSize: isSmall ? 11 : 12,
-                                  color: isDark ? Colors.white60 : const Color(0xFF4A6B63),
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            const Text('🩵', style: TextStyle(fontSize: 11)),
-                          ],
-                        ),
-                      ],
+            // Top Caregiver Greeting & Connection Card (Matches Patient Home Aesthetic)
+            Container(
+              margin: const EdgeInsets.only(top: 4, bottom: 20),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF1B2E27) : const Color(0xFFE8F5ED),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: isDark ? const Color(0xFF2E4C3E) : const Color(0xFFC8E6C9),
+                ),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(18),
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: AnimatedNerLandscape(
+                        isDark: isDark,
+                        duration: const Duration(seconds: 14),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      SizedBox(
-                        width: (screenWidth * 0.22).clamp(60.0, 92.0),
-                        height: (screenWidth * 0.16).clamp(46.0, 68.0),
-                        child: const CustomPaint(
-                          painter: _CaregiverIllustrationPainter(),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      InkWell(
-                        onTap: _showAddPatientDialog,
-                        borderRadius: BorderRadius.circular(20),
-                        child: Container(
-                          padding: EdgeInsets.symmetric(horizontal: isSmall ? 10 : 14, vertical: isSmall ? 5 : 7),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF00796B),
-                            borderRadius: BorderRadius.circular(20),
-                            boxShadow: [
-                              BoxShadow(
-                                color: const Color(0xFF00796B).withValues(alpha: 0.25),
-                                blurRadius: 6,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: const [
-                              Icon(Icons.link_rounded, size: 15, color: Colors.white),
-                              SizedBox(width: 4),
-                              Text(
-                                'Link',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Text(
+                                      _getTimeGreetingEmoji(),
+                                      style: const TextStyle(fontSize: 16),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      '${_getTimeGreeting()},',
+                                      style: TextStyle(
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: isDark ? Colors.white70 : const Color(0xFF2E7D32),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              ),
-                            ],
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Caregiver Hub',
+                                  style: TextStyle(
+                                    fontSize: isSmall ? 19 : (screenWidth < 380 ? 21 : 23),
+                                    fontWeight: FontWeight.bold,
+                                    color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                                    letterSpacing: -0.3,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: 4),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF00796B).withValues(alpha: isDark ? 0.25 : 0.12),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(
+                                      color: const Color(0xFF00796B).withValues(alpha: 0.3),
+                                      width: 1,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(Icons.people_alt_rounded, size: 13, color: Color(0xFF00796B)),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        '${patients.length} connected patient${patients.length == 1 ? '' : 's'}',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.bold,
+                                          color: Color(0xFF00796B),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 9),
+                                Text(
+                                  'Your care and support make a difference 🩵',
+                                  style: TextStyle(
+                                    fontSize: isSmall ? 10.8 : (screenWidth < 380 ? 11.4 : 12.0),
+                                    color: isDark ? Colors.white70 : const Color(0xFF3D6158),
+                                    fontWeight: FontWeight.w500,
+                                    letterSpacing: -0.1,
+                                  ),
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  overflow: TextOverflow.visible,
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
+                          const SizedBox(width: 8),
+                          Transform.translate(
+                            offset: const Offset(0, -10),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                SizedBox(
+                                  width: (screenWidth * 0.18).clamp(52.0, 72.0),
+                                  height: (screenWidth * 0.13).clamp(38.0, 52.0),
+                                  child: const CustomPaint(
+                                    painter: _CaregiverIllustrationPainter(),
+                                  ),
+                                ),
+                                const SizedBox(height: 5),
+                                InkWell(
+                                  onTap: _showAddPatientDialog,
+                                  borderRadius: BorderRadius.circular(20),
+                                  child: Container(
+                                    padding: EdgeInsets.symmetric(horizontal: isSmall ? 9 : 12, vertical: isSmall ? 4.5 : 6),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF00796B),
+                                      borderRadius: BorderRadius.circular(20),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: const Color(0xFF00796B).withValues(alpha: 0.25),
+                                          blurRadius: 6,
+                                          offset: const Offset(0, 2),
+                                        ),
+                                      ],
+                                    ),
+                                    child: const Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(Icons.person_add_rounded, size: 13, color: Colors.white),
+                                        SizedBox(width: 4),
+                                        Text(
+                                          'Link Patient',
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
             ),
 
             // 4 Aesthetic Stat Cards (100% Live & Real Firestore Telemetry)
             _buildLiveStatCards(patients, currentUid),
-            const SizedBox(height: 24),
+            const SizedBox(height: 18),
+
+            if (patients.isNotEmpty) ...[
+              _buildSendPatientNotificationActionCard(patients),
+              const SizedBox(height: 18),
+            ],
 
             // Sessions Section Header
             Builder(
@@ -880,6 +945,605 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
     } else {
       return '${dt.day}/${dt.month}';
     }
+  }
+
+  Widget _buildSendPatientNotificationActionCard(List<String> patients) {
+    if (patients.isEmpty) return const SizedBox.shrink();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF132A26) : const Color(0xFFF0FDF4),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: const Color(0xFF00796B).withValues(alpha: isDark ? 0.35 : 0.25),
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF00796B).withValues(alpha: isDark ? 0.12 : 0.06),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: const Color(0xFF00796B).withValues(alpha: 0.15),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.notifications_active_rounded,
+              color: Color(0xFF00796B),
+              size: 24,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              'Send Patient Game Reminder',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 14.5,
+                fontWeight: FontWeight.bold,
+                color: isDark ? Colors.white : const Color(0xFF0F172A),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: () => _showSendPatientNotificationSheet(patients),
+              borderRadius: BorderRadius.circular(24),
+              child: Container(
+                padding: const EdgeInsets.all(9),
+                decoration: const BoxDecoration(
+                  color: Color(0xFF00796B),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.send_rounded,
+                  color: Colors.white,
+                  size: 16,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showSendPatientNotificationSheet(List<String> patients) {
+    if (patients.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No connected patients found to send reminders.'),
+          backgroundColor: Color(0xFFE65100),
+        ),
+      );
+      return;
+    }
+
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final selectedPatientIds = Set<String>.from(patients);
+
+    final presetTitles = [
+      '🎮 Time for Daily Brain Training!',
+      '🧠 Play Memory & Pattern Games',
+      '🎯 Complete Today\'s Cognitive Target',
+      '⚡ Quick 5-Minute Brain Workout',
+      '🌟 Great Job! Play One More Round',
+      '🧘 Mind Rest & Breathing Session',
+      '💧 Hydration & Health Check-in',
+      '✏️ Custom Reminder...',
+    ];
+
+    final defaultMessages = {
+      '🎮 Time for Daily Brain Training!':
+          'Hello! Please take 5 minutes to complete your daily brain exercises on NeuroVerse to keep your cognitive score active.',
+      '🧠 Play Memory & Pattern Games':
+          'Let\'s keep your memory sharp! Open the Game Hub and play a round of Memory Cards or Pattern Matrix.',
+      '🎯 Complete Today\'s Cognitive Target':
+          'You are close to your daily cognitive goal! Complete today\'s game session to keep your streak going.',
+      '⚡ Quick 5-Minute Brain Workout':
+          'A quick 5-minute brain workout will boost your focus and reaction speed today.',
+      '🌟 Great Job! Play One More Round':
+          'You did great in your recent session! Try playing one more round to beat your personal best.',
+      '🧘 Mind Rest & Breathing Session':
+          'Take a relaxing break! Do a gentle breathing exercise and rest your eyes before continuing.',
+      '💧 Hydration & Health Check-in':
+          'Friendly health reminder: Please stay hydrated, take any prescribed medications, and have a good rest.',
+      '✏️ Custom Reminder...': '',
+    };
+
+    String selectedTitle = presetTitles.first;
+    final customTitleController = TextEditingController();
+    final messageController = TextEditingController(text: defaultMessages[selectedTitle]);
+    bool isSending = false;
+    bool isHighPriority = true;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            return Container(
+              padding: EdgeInsets.only(
+                left: 20,
+                right: 20,
+                top: 16,
+                bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+              ),
+              decoration: BoxDecoration(
+                color: Theme.of(context).cardColor,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.18),
+                    blurRadius: 20,
+                    offset: const Offset(0, -4),
+                  ),
+                ],
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 44,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: isDark ? Colors.white24 : Colors.grey.shade300,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF00796B).withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(
+                            Icons.send_rounded,
+                            color: Color(0xFF00796B),
+                            size: 22,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Send Patient Notification',
+                                style: TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.bold,
+                                  color: isDark ? Colors.white : const Color(0xFF0F172A),
+                                ),
+                              ),
+                              Text(
+                                'Direct reminder to linked patients',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: isDark ? Colors.white60 : Colors.grey.shade600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: () => Navigator.pop(sheetContext),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Select Patient(s)',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: isDark ? Colors.white70 : const Color(0xFF475569),
+                          ),
+                        ),
+                        if (patients.length > 1)
+                          TextButton(
+                            style: TextButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              foregroundColor: const Color(0xFF00796B),
+                              padding: EdgeInsets.zero,
+                            ),
+                            onPressed: () {
+                              setSheetState(() {
+                                if (selectedPatientIds.length == patients.length) {
+                                  selectedPatientIds.clear();
+                                } else {
+                                  selectedPatientIds.addAll(patients);
+                                }
+                              });
+                            },
+                            child: Text(
+                              selectedPatientIds.length == patients.length
+                                  ? 'Deselect All'
+                                  : 'Select All',
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Container(
+                      constraints: const BoxConstraints(maxHeight: 160),
+                      decoration: BoxDecoration(
+                        color: isDark ? const Color(0xFF132A26).withValues(alpha: 0.5) : const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: isDark ? Colors.white12 : Colors.grey.shade200,
+                        ),
+                      ),
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: patients.length,
+                        separatorBuilder: (_, __) => Divider(
+                          height: 1,
+                          color: isDark ? Colors.white10 : Colors.grey.shade200,
+                        ),
+                        itemBuilder: (context, idx) {
+                          final pid = patients[idx];
+                          final isChecked = selectedPatientIds.contains(pid);
+
+                          return FutureBuilder<DocumentSnapshot>(
+                            future: FirebaseFirestore.instance.collection('users').doc(pid).get(),
+                            builder: (context, snap) {
+                              final pData = snap.data?.data() as Map<String, dynamic>?;
+                              final pName = pData?['name'] ?? 'Patient ${idx + 1}';
+                              final pCode = pData?['connectCode'] ?? '';
+
+                              return CheckboxListTile(
+                                value: isChecked,
+                                activeColor: const Color(0xFF00796B),
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
+                                dense: true,
+                                title: Text(
+                                  pName,
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: isDark ? Colors.white : const Color(0xFF0F172A),
+                                  ),
+                                ),
+                                subtitle: pCode.isNotEmpty
+                                    ? Text(
+                                        'Code: $pCode',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          color: isDark ? Colors.white54 : Colors.grey.shade600,
+                                        ),
+                                      )
+                                    : null,
+                                secondary: CircleAvatar(
+                                  radius: 14,
+                                  backgroundColor: const Color(0xFF00796B).withValues(alpha: 0.15),
+                                  child: Text(
+                                    pName.isNotEmpty ? pName[0].toUpperCase() : 'P',
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: Color(0xFF00796B),
+                                    ),
+                                  ),
+                                ),
+                                onChanged: (val) {
+                                  setSheetState(() {
+                                    if (val == true) {
+                                      selectedPatientIds.add(pid);
+                                    } else {
+                                      selectedPatientIds.remove(pid);
+                                    }
+                                  });
+                                },
+                              );
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      'Notification Title / Preset',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: isDark ? Colors.white70 : const Color(0xFF475569),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(
+                        color: isDark ? const Color(0xFF132A26).withValues(alpha: 0.5) : const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: isDark ? Colors.white12 : Colors.grey.shade300,
+                        ),
+                      ),
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<String>(
+                          value: selectedTitle,
+                          isExpanded: true,
+                          icon: const Icon(Icons.arrow_drop_down_rounded, color: Color(0xFF00796B)),
+                          dropdownColor: Theme.of(context).cardColor,
+                          borderRadius: BorderRadius.circular(14),
+                          items: presetTitles.map((title) {
+                            return DropdownMenuItem<String>(
+                              value: title,
+                              child: Text(
+                                title,
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: isDark ? Colors.white : const Color(0xFF0F172A),
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            );
+                          }).toList(),
+                          onChanged: (val) {
+                            if (val == null) return;
+                            setSheetState(() {
+                              selectedTitle = val;
+                              if (val != '✏️ Custom Reminder...') {
+                                messageController.text = defaultMessages[val] ?? '';
+                              }
+                            });
+                          },
+                        ),
+                      ),
+                    ),
+                    if (selectedTitle == '✏️ Custom Reminder...') ...[
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: customTitleController,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          color: isDark ? Colors.white : Colors.black87,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: 'Enter custom reminder title...',
+                          hintStyle: TextStyle(
+                            fontSize: 13,
+                            color: isDark ? Colors.white38 : Colors.grey.shade400,
+                          ),
+                          filled: true,
+                          fillColor: isDark ? const Color(0xFF132A26).withValues(alpha: 0.5) : const Color(0xFFF8FAFC),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(color: isDark ? Colors.white12 : Colors.grey.shade300),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(color: isDark ? Colors.white12 : Colors.grey.shade300),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(color: Color(0xFF00796B), width: 1.5),
+                          ),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 14),
+                    Text(
+                      'Message Body',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: isDark ? Colors.white70 : const Color(0xFF475569),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: messageController,
+                      maxLines: 3,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: isDark ? Colors.white : Colors.black87,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: 'Write a motivating message for the patient...',
+                        hintStyle: TextStyle(
+                          fontSize: 12.5,
+                          color: isDark ? Colors.white38 : Colors.grey.shade400,
+                        ),
+                        filled: true,
+                        fillColor: isDark ? const Color(0xFF132A26).withValues(alpha: 0.5) : const Color(0xFFF8FAFC),
+                        contentPadding: const EdgeInsets.all(12),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: isDark ? Colors.white12 : Colors.grey.shade300),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: isDark ? Colors.white12 : Colors.grey.shade300),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: const BorderSide(color: Color(0xFF00796B), width: 1.5),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.bolt_rounded,
+                              size: 18,
+                              color: isHighPriority ? const Color(0xFFE65100) : Colors.grey,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              'High Priority Notification',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: isDark ? Colors.white70 : const Color(0xFF475569),
+                              ),
+                            ),
+                          ],
+                        ),
+                        Switch(
+                          value: isHighPriority,
+                          activeColor: const Color(0xFF00796B),
+                          onChanged: (val) {
+                            setSheetState(() => isHighPriority = val);
+                          },
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: isSending
+                            ? null
+                            : () async {
+                                if (selectedPatientIds.isEmpty) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text('Please select at least one patient to notify.'),
+                                      backgroundColor: Color(0xFFE65100),
+                                    ),
+                                  );
+                                  return;
+                                }
+
+                                final finalTitle = selectedTitle == '✏️ Custom Reminder...'
+                                    ? (customTitleController.text.trim().isNotEmpty
+                                        ? customTitleController.text.trim()
+                                        : 'Caregiver Reminder')
+                                    : selectedTitle;
+
+                                final finalBody = messageController.text.trim().isNotEmpty
+                                    ? messageController.text.trim()
+                                    : 'Please complete your daily cognitive exercises.';
+
+                                setSheetState(() => isSending = true);
+
+                                try {
+                                  final user = FirebaseAuth.instance.currentUser;
+                                  final cgUid = user?.uid ?? 'caregiver';
+                                  final cgName = user?.displayName ?? 'Your Caregiver';
+
+                                  for (final pid in selectedPatientIds) {
+                                    await FirebaseFirestore.instance
+                                        .collection('users')
+                                        .doc(pid)
+                                        .collection('notifications')
+                                        .add({
+                                      'title': finalTitle,
+                                      'body': finalBody,
+                                      'senderName': cgName,
+                                      'senderId': cgUid,
+                                      'senderRole': 'caregiver',
+                                      'type': 'game_reminder',
+                                      'isHighPriority': isHighPriority,
+                                      'isRead': false,
+                                      'createdAt': FieldValue.serverTimestamp(),
+                                    });
+                                  }
+
+                                  try {
+                                    await NotificationService().showNotification(
+                                      id: 2000 + DateTime.now().millisecond,
+                                      title: finalTitle,
+                                      body: finalBody,
+                                    );
+                                  } catch (_) {}
+
+                                  if (sheetContext.mounted) {
+                                    Navigator.pop(sheetContext);
+                                  }
+
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          'Reminder successfully sent to ${selectedPatientIds.length} patient(s)!',
+                                        ),
+                                        backgroundColor: const Color(0xFF00796B),
+                                        behavior: SnackBarBehavior.floating,
+                                      ),
+                                    );
+                                  }
+                                } catch (e) {
+                                  setSheetState(() => isSending = false);
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text('Failed to send notification: $e'),
+                                        backgroundColor: Colors.redAccent,
+                                      ),
+                                    );
+                                  }
+                                }
+                              },
+                        icon: isSending
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                ),
+                              )
+                            : const Icon(Icons.send_rounded, size: 18),
+                        label: Text(
+                          isSending
+                              ? 'Sending Reminder...'
+                              : 'Send Notification (${selectedPatientIds.length})',
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF00796B),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          elevation: 0,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 
   Widget _buildRecentSessionsTimeline(List<String> patients) {
@@ -2769,6 +3433,52 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                                     setState(() {});
                                   },
                                 ),
+                                Divider(height: 1, thickness: 1, color: dividerColor),
+
+                                // 2. Sound & Audio Effects
+                                _buildSettingsTile(
+                                  icon: provider.isAudioEffectsEnabled ? Icons.volume_up_rounded : Icons.volume_off_rounded,
+                                  iconColor: provider.isAudioEffectsEnabled ? const Color(0xFF00796B) : (isDark ? Colors.white38 : const Color(0xFF94A3B8)),
+                                  iconBgColor: (provider.isAudioEffectsEnabled ? const Color(0xFF00796B) : Colors.grey).withValues(alpha: 0.1),
+                                  title: 'Sound & Audio Effects',
+                                  subtitle: provider.isAudioEffectsEnabled ? 'In-game sound cues and voice prompt feedback' : 'Sound & audio effects muted',
+                                  titleColor: titleColor,
+                                  subtitleColor: subtitleColor,
+                                  trailing: Switch.adaptive(
+                                    value: provider.isAudioEffectsEnabled,
+                                    activeThumbColor: const Color(0xFF00796B),
+                                    activeTrackColor: const Color(0xFF00796B).withValues(alpha: 0.5),
+                                    onChanged: (val) {
+                                      provider.setAudioEffectsEnabled(val);
+                                      final voiceService = ctx.read<VoiceService>();
+                                      voiceService.setAudioEnabled(val);
+                                      setSheetState(() {});
+                                      if (val) {
+                                        HapticFeedback.mediumImpact();
+                                        SystemSound.play(SystemSoundType.click);
+                                        voiceService.playAudioTestCue(lang: provider.userLanguage ?? 'en');
+                                      } else {
+                                        HapticFeedback.lightImpact();
+                                        voiceService.stopGameAudio();
+                                      }
+                                    },
+                                  ),
+                                  onTap: () {
+                                    final val = !provider.isAudioEffectsEnabled;
+                                    provider.setAudioEffectsEnabled(val);
+                                    final voiceService = ctx.read<VoiceService>();
+                                    voiceService.setAudioEnabled(val);
+                                    setSheetState(() {});
+                                    if (val) {
+                                      HapticFeedback.mediumImpact();
+                                      SystemSound.play(SystemSoundType.click);
+                                      voiceService.playAudioTestCue(lang: provider.userLanguage ?? 'en');
+                                    } else {
+                                      HapticFeedback.lightImpact();
+                                      voiceService.stopGameAudio();
+                                    }
+                                  },
+                                ),
                               ],
                             ),
                             const SizedBox(height: 12),
@@ -3133,26 +3843,28 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                       child: Text(
                         'Stay informed. Support their journey.',
                         style: TextStyle(
-                          fontSize: isSmall ? 11.5 : 13,
+                          fontSize: isSmall ? 10.5 : 11.6,
                           color: isDark ? Colors.white60 : const Color(0xFF64748B),
                           fontWeight: FontWeight.w400,
+                          letterSpacing: -0.2,
                         ),
                         maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        softWrap: false,
+                        overflow: TextOverflow.visible,
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    const Text('🩵', style: TextStyle(fontSize: 13)),
+                    const SizedBox(width: 4),
+                    const Text('🩵', style: TextStyle(fontSize: 12)),
                   ],
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
           // Right: Vector Illustration of Caregiver & Patient
           SizedBox(
-            width: (screenWidth * 0.32).clamp(84.0, 136.0),
-            height: (screenWidth * 0.22).clamp(58.0, 92.0),
+            width: (screenWidth * 0.26).clamp(72.0, 102.0),
+            height: (screenWidth * 0.18).clamp(50.0, 72.0),
             child: const CustomPaint(
               painter: _CaregiverIllustrationPainter(),
             ),
@@ -3448,6 +4160,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               child: _buildPatientTelemetryDetails(
                 patientId: patientId,
+                patientName: pName,
                 isDark: isDark,
                 isSmall: isSmall,
               ),
@@ -3459,6 +4172,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
 
   Widget _buildPatientTelemetryDetails({
     required String patientId,
+    required String patientName,
     required bool isDark,
     required bool isSmall,
   }) {
@@ -3466,6 +4180,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
       final sessionMaps = widget.mockSessions?[patientId] ?? [];
       return _buildTelemetrySubCardsFromDocs(
         sessionMaps: sessionMaps,
+        patientName: patientName,
         isDark: isDark,
         isSmall: isSmall,
       );
@@ -3491,6 +4206,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
             docs.map((d) => d.data() as Map<String, dynamic>).toList();
         return _buildTelemetrySubCardsFromDocs(
           sessionMaps: sessionMaps,
+          patientName: patientName,
           isDark: isDark,
           isSmall: isSmall,
         );
@@ -3500,6 +4216,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
 
   Widget _buildTelemetrySubCardsFromDocs({
     required List<Map<String, dynamic>> sessionMaps,
+    required String patientName,
     required bool isDark,
     required bool isSmall,
   }) {
@@ -3632,7 +4349,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
 
             return Column(
               children: [
-                // 1. Trend Direction Sub-Card
+                // 1. Trend Direction Sub-Card (Interactive with Graph & Details)
                 _buildAnalyticsSubCard(
                   isDark: isDark,
                   isSmall: isSmall,
@@ -3655,7 +4372,49 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                       fontWeight: FontWeight.w700,
                       color: trendColor,
                     ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
+                  trailing: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4.5),
+                    decoration: BoxDecoration(
+                      color: trendColor.withValues(alpha: isDark ? 0.22 : 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: trendColor.withValues(alpha: 0.35),
+                        width: 1,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.show_chart_rounded, size: 14, color: trendColor),
+                        const SizedBox(width: 4),
+                        Text(
+                          'View Graph',
+                          style: TextStyle(
+                            fontSize: isSmall ? 10 : 11,
+                            fontWeight: FontWeight.bold,
+                            color: trendColor,
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        Icon(Icons.chevron_right_rounded, size: 14, color: trendColor),
+                      ],
+                    ),
+                  ),
+                  onTap: () {
+                    _showTrendDetailsSheet(
+                      context: context,
+                      patientName: patientName,
+                      sessionMaps: sessionMaps,
+                      trendText: trendText,
+                      trendColor: trendColor,
+                      trendIcon: trendIcon,
+                      avgAcc: avgAcc,
+                      isDark: isDark,
+                    );
+                  },
                 ),
                 const SizedBox(height: 10),
 
@@ -3753,53 +4512,65 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
     required Color iconColor,
     required String title,
     required Widget subtitleWidget,
+    VoidCallback? onTap,
+    Widget? trailing,
   }) {
     return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: isSmall ? 10 : 14,
-        vertical: isSmall ? 10 : 12,
-      ),
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: borderColor, width: 1.0),
       ),
-      child: Row(
-        children: [
-          Container(
-            width: isSmall ? 34 : 40,
-            height: isSmall ? 34 : 40,
-            decoration: BoxDecoration(
-              color: iconBgColor,
-              shape: BoxShape.circle,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: isSmall ? 10 : 14,
+              vertical: isSmall ? 10 : 12,
             ),
-            alignment: Alignment.center,
-            child: Icon(
-              icon,
-              size: isSmall ? 18 : 22,
-              color: iconColor,
-            ),
-          ),
-          SizedBox(width: isSmall ? 10 : 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
+            child: Row(
               children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: isSmall ? 12.5 : 13.5,
-                    fontWeight: FontWeight.w700,
-                    color: isDark ? Colors.white : const Color(0xFF0F172A),
+                Container(
+                  width: isSmall ? 34 : 40,
+                  height: isSmall ? 34 : 40,
+                  decoration: BoxDecoration(
+                    color: iconBgColor,
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(
+                    icon,
+                    size: isSmall ? 18 : 22,
+                    color: iconColor,
                   ),
                 ),
-                const SizedBox(height: 2),
-                subtitleWidget,
+                SizedBox(width: isSmall ? 10 : 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        title,
+                        style: TextStyle(
+                          fontSize: isSmall ? 12.5 : 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: isDark ? Colors.white : const Color(0xFF0F172A),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      subtitleWidget,
+                    ],
+                  ),
+                ),
+                if (trailing != null) trailing,
               ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -6125,6 +6896,488 @@ class _CaregiverSyncDialogState extends State<_CaregiverSyncDialog> with SingleT
   }
 }
 
+
+  // --- Interactive Trend Analytics Sheet with Visual Chart ---
+  void _showTrendDetailsSheet({
+    required BuildContext context,
+    required String patientName,
+    required List<Map<String, dynamic>> sessionMaps,
+    required String trendText,
+    required Color trendColor,
+    required IconData trendIcon,
+    required int avgAcc,
+    required bool isDark,
+  }) {
+    final mediaQuery = MediaQuery.of(context);
+    final screenH = mediaQuery.size.height;
+    final sheetBg = isDark ? const Color(0xFF141C1A) : Colors.white;
+    final cardBg = isDark ? const Color(0xFF1A2624) : const Color(0xFFF7FAF9);
+    final cardBorder = isDark ? const Color(0xFF2B3D39) : const Color(0xFFE2ECE8);
+    final titleColor = isDark ? Colors.white : const Color(0xFF0F172A);
+
+    // Extract chronological accuracy values (oldest to newest for proper trend direction)
+    // Limit to latest 7 sessions for clean spacing on any screen width
+    final recentSessions = sessionMaps.take(7).toList();
+    final List<double> chartAccuracies = [
+      for (var s in recentSessions.reversed)
+        ((s['accuracyPercentage'] ?? 0) as num).toDouble(),
+    ];
+
+    double maxAcc = 0;
+    for (var a in chartAccuracies) {
+      if (a > maxAcc) maxAcc = a;
+    }
+
+    final dynamicInsight = _buildDynamicCognitiveInsight(
+      patientName: patientName,
+      trendText: trendText,
+      avgAcc: avgAcc,
+      maxAcc: maxAcc,
+      sessionMaps: sessionMaps,
+    );
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        return ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: 560,
+            maxHeight: screenH * 0.88,
+          ),
+          child: Container(
+            decoration: BoxDecoration(
+              color: sheetBg,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.15),
+                  blurRadius: 24,
+                  offset: const Offset(0, -4),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // 1. Drag Handle & Header
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 14, 16, 12),
+                  child: Column(
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 44,
+                          height: 5,
+                          decoration: BoxDecoration(
+                            color: isDark ? Colors.white24 : const Color(0xFFD1E0DC),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: trendColor.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(trendIcon, color: trendColor, size: 22),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Performance Trend & Graph',
+                                  style: TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.bold,
+                                    color: titleColor,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Real-time cognitive trajectory • $patientName',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: isDark ? Colors.white60 : const Color(0xFF64748B),
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            icon: Icon(Icons.close_rounded, color: isDark ? Colors.white70 : Colors.grey.shade600),
+                            onPressed: () => Navigator.pop(ctx),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                Divider(height: 1, color: isDark ? const Color(0xFF243330) : const Color(0xFFEAEFEF)),
+
+                // 2. Scrollable Body
+                Flexible(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                    children: [
+                      // 3 Summary Metric Badges
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _buildTrendStatBadge(
+                              title: 'Current Trend',
+                              value: trendText.split('(').first.trim(),
+                              badgeColor: trendColor,
+                              isDark: isDark,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: _buildTrendStatBadge(
+                              title: 'Avg Accuracy',
+                              value: '$avgAcc%',
+                              badgeColor: const Color(0xFF00897B),
+                              isDark: isDark,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: _buildTrendStatBadge(
+                              title: 'Peak Score',
+                              value: '${maxAcc.round()}%',
+                              badgeColor: const Color(0xFF2563EB),
+                              isDark: isDark,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 18),
+
+                      // Visual Performance Chart Card
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: cardBg,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: cardBorder, width: 1.1),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Row(
+                                    children: [
+                                      const Icon(Icons.insights_rounded, size: 17, color: Color(0xFF00897B)),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(
+                                          'Session Accuracy',
+                                          style: TextStyle(
+                                            fontSize: 13.5,
+                                            fontWeight: FontWeight.bold,
+                                            color: titleColor,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                                  decoration: BoxDecoration(
+                                    color: trendColor.withValues(alpha: 0.12),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    trendText,
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.bold,
+                                      color: trendColor,
+                                    ),
+                                    maxLines: 1,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              'Chronological accuracy (%) across last ${chartAccuracies.length} exercises',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: isDark ? Colors.white54 : const Color(0xFF64748B),
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 14),
+
+                            // Chart Canvas
+                            ClipRect(
+                              child: SizedBox(
+                                width: double.infinity,
+                                height: 165,
+                                child: CustomPaint(
+                                  painter: _TrendPerformanceChartPainter(
+                                    accuracies: chartAccuracies,
+                                    lineColor: trendColor,
+                                    isDark: isDark,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+
+                      // AI Clinical Interpretation Card (Dynamic based on Trend & Performance)
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: trendColor.withValues(alpha: isDark ? 0.12 : 0.08),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: trendColor.withValues(alpha: 0.3),
+                            width: 1,
+                          ),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(Icons.psychology_alt_rounded, size: 22, color: trendColor),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Cognitive Assessment Insight',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold,
+                                      color: trendColor,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    dynamicInsight,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      height: 1.35,
+                                      color: isDark ? Colors.white70 : const Color(0xFF1E293B),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Recent Sessions List
+                      Text(
+                        'Recent Sessions Breakdown',
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.bold,
+                          color: titleColor,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      ...sessionMaps.take(5).map((s) {
+                        final acc = (s['accuracyPercentage'] ?? 0) as num;
+                        final lvl = s['difficultyLevel'] ?? 1;
+                        final gameId = s['gameId'] ?? 'game';
+                        final timeStr = s['timestamp']?.toString() ?? '';
+
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: cardBg,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: cardBorder, width: 1),
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(6),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF00796B).withValues(alpha: 0.1),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: const Icon(Icons.videogame_asset_rounded, size: 16, color: Color(0xFF00796B)),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      gameId.replaceAll('_', ' ').toUpperCase(),
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        color: titleColor,
+                                      ),
+                                    ),
+                                    Text(
+                                      'Level $lvl • ${timeStr.length > 10 ? timeStr.substring(0, 10) : 'Recent'}',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: isDark ? Colors.white54 : const Color(0xFF64748B),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: acc >= 75
+                                      ? const Color(0xFF16A34A).withValues(alpha: 0.15)
+                                      : (acc >= 50
+                                          ? const Color(0xFFD97706).withValues(alpha: 0.15)
+                                          : const Color(0xFFDC2626).withValues(alpha: 0.15)),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  '${acc.round()}%',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: acc >= 75
+                                        ? const Color(0xFF16A34A)
+                                        : (acc >= 50 ? const Color(0xFFD97706) : const Color(0xFFDC2626)),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  String _buildDynamicCognitiveInsight({
+    required String patientName,
+    required String trendText,
+    required int avgAcc,
+    required double maxAcc,
+    required List<Map<String, dynamic>> sessionMaps,
+  }) {
+    if (sessionMaps.isEmpty) {
+      return 'No cognitive sessions recorded yet for $patientName. Encourage completing 10-15 minutes of daily brain exercises to start tracking baseline cognitive trajectory.';
+    }
+
+    final isImproving = trendText.contains('Improving') || trendText.contains('+');
+    final isAttention = trendText.contains('Attention') || trendText.contains('Declining') || trendText.contains('-');
+    final latestAcc = sessionMaps.isNotEmpty ? ((sessionMaps.first['accuracyPercentage'] ?? 0) as num).round() : avgAcc;
+
+    if (sessionMaps.length < 3) {
+      return '$patientName is establishing an early cognitive baseline with an average accuracy of $avgAcc% (Peak: ${maxAcc.round()}%). Complete at least 3-5 sessions across the week to unlock comprehensive predictive trends.';
+    }
+
+    if (isImproving) {
+      if (avgAcc >= 80) {
+        return '$patientName is showing outstanding cognitive neuroplasticity! Accuracy has reached $avgAcc% (Peak: ${maxAcc.round()}%), demonstrating heightened pattern retention, sharper working memory, and quicker visual reaction times. Continue daily reinforcement!';
+      } else if (avgAcc >= 60) {
+        return 'Solid upward cognitive trajectory detected for $patientName. Session accuracy has improved to $latestAcc%, reflecting better focus and adaptability. Consistent 10-15 minute daily exercises will solidify these cognitive gains.';
+      } else {
+        return '$patientName is making positive incremental recovery. While baseline accuracy is currently $avgAcc%, recent sessions reflect steady upward momentum. Gentle positive encouragement helps build mental stamina.';
+      }
+    } else if (isAttention) {
+      if (avgAcc < 50) {
+        return 'Recent sessions indicate cognitive fatigue or task difficulty overload (Avg: $avgAcc%, Latest: $latestAcc%). We recommend scheduling short 5-minute sessions during peak morning alertness, ensuring calm hydration and zero distractions.';
+      } else {
+        return 'A minor dip in accuracy was observed in recent exercises for $patientName. This is normal during neuro-rehab cycles. Consider revisiting familiar game levels to boost confidence before increasing difficulty.';
+      }
+    } else {
+      // Stable baseline
+      if (avgAcc >= 75) {
+        return '$patientName maintains a remarkably stable and resilient cognitive performance at $avgAcc% accuracy (Peak: ${maxAcc.round()}%). Working memory and visual processing remain steady across all sessions.';
+      } else {
+        return '$patientName is maintaining a consistent cognitive baseline around $avgAcc%. To stimulate new neural pathways and promote progress, try introducing diverse cognitive games such as word recall and spatial orientation.';
+      }
+    }
+  }
+
+  Widget _buildTrendStatBadge({
+    required String title,
+    required String value,
+    required Color badgeColor,
+    required bool isDark,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 8),
+      decoration: BoxDecoration(
+        color: badgeColor.withValues(alpha: isDark ? 0.14 : 0.08),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: badgeColor.withValues(alpha: 0.3), width: 1),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              title,
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: isDark ? Colors.white60 : const Color(0xFF64748B),
+              ),
+              maxLines: 1,
+            ),
+          ),
+          const SizedBox(height: 3),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.bold,
+                color: badgeColor,
+              ),
+              maxLines: 1,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+
 class _CaregiverIllustrationPainter extends CustomPainter {
   const _CaregiverIllustrationPainter();
 
@@ -6239,4 +7492,145 @@ class _CaregiverIllustrationPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+
+class _TrendPerformanceChartPainter extends CustomPainter {
+  final List<double> accuracies;
+  final Color lineColor;
+  final bool isDark;
+
+  _TrendPerformanceChartPainter({
+    required this.accuracies,
+    required this.lineColor,
+    required this.isDark,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (accuracies.isEmpty) return;
+
+    final gridPaint = Paint()
+      ..color = (isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06))
+      ..strokeWidth = 1.0;
+
+    // Horizontal guideline steps (25%, 50%, 75%, 100%)
+    const steps = [0.25, 0.50, 0.75, 1.0];
+    for (var step in steps) {
+      final y = size.height - (size.height * step * 0.76) - 18;
+      canvas.drawLine(Offset(28, y), Offset(size.width - 8, y), gridPaint);
+    }
+
+    final double left = 32.0;
+    final double right = size.width - 16.0;
+    final double top = 22.0;
+    final double bottom = size.height - 24.0;
+    final double chartW = right - left;
+    final double chartH = bottom - top;
+
+    final List<Offset> points = [];
+    final int count = accuracies.length;
+    final double dx = count > 1 ? chartW / (count - 1) : chartW / 2;
+
+    for (int i = 0; i < count; i++) {
+      final acc = accuracies[i].clamp(0.0, 100.0);
+      final x = count > 1 ? left + (i * dx) : left + (chartW / 2);
+      final y = bottom - (chartH * (acc / 100.0));
+      points.add(Offset(x, y));
+    }
+
+    // Gradient Fill under the line
+    if (points.length > 1) {
+      final path = Path();
+      path.moveTo(points.first.dx, bottom);
+      path.lineTo(points.first.dx, points.first.dy);
+
+      for (int i = 0; i < points.length - 1; i++) {
+        final p0 = points[i];
+        final p1 = points[i + 1];
+        final midX = (p0.dx + p1.dx) / 2;
+        path.cubicTo(midX, p0.dy, midX, p1.dy, p1.dx, p1.dy);
+      }
+
+      path.lineTo(points.last.dx, bottom);
+      path.close();
+
+      final fillPaint = Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            lineColor.withValues(alpha: 0.32),
+            lineColor.withValues(alpha: 0.0),
+          ],
+        ).createShader(Rect.fromLTRB(left, top, right, bottom));
+      canvas.drawPath(path, fillPaint);
+    }
+
+    // Stroke Path
+    final strokePaint = Paint()
+      ..color = lineColor
+      ..strokeWidth = 3.0
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    if (points.length == 1) {
+      canvas.drawCircle(points.first, 6, strokePaint);
+    } else {
+      final linePath = Path();
+      linePath.moveTo(points.first.dx, points.first.dy);
+      for (int i = 0; i < points.length - 1; i++) {
+        final p0 = points[i];
+        final p1 = points[i + 1];
+        final midX = (p0.dx + p1.dx) / 2;
+        linePath.cubicTo(midX, p0.dy, midX, p1.dy, p1.dx, p1.dy);
+      }
+      canvas.drawPath(linePath, strokePaint);
+    }
+
+    // Draw Points & Value Badges
+    final dotPaint = Paint()..color = isDark ? const Color(0xFF1E293B) : Colors.white;
+    final dotBorderPaint = Paint()
+      ..color = lineColor
+      ..strokeWidth = 2.5
+      ..style = PaintingStyle.stroke;
+
+    for (int i = 0; i < points.length; i++) {
+      final pt = points[i];
+      canvas.drawCircle(pt, 5.0, dotPaint);
+      canvas.drawCircle(pt, 5.0, dotBorderPaint);
+
+      // Value text above dot
+      final textSpan = TextSpan(
+        text: '${accuracies[i].round()}%',
+        style: TextStyle(
+          color: isDark ? Colors.white : const Color(0xFF0F172A),
+          fontSize: 9.5,
+          fontWeight: FontWeight.bold,
+        ),
+      );
+      final tp = TextPainter(text: textSpan, textDirection: TextDirection.ltr);
+      tp.layout();
+      tp.paint(canvas, Offset(pt.dx - (tp.width / 2), pt.dy - 16));
+
+      // X axis session label below dot
+      final xSpan = TextSpan(
+        text: 'S${i + 1}',
+        style: TextStyle(
+          color: isDark ? Colors.white54 : const Color(0xFF64748B),
+          fontSize: 9.0,
+          fontWeight: FontWeight.w600,
+        ),
+      );
+      final xtp = TextPainter(text: xSpan, textDirection: TextDirection.ltr);
+      xtp.layout();
+      xtp.paint(canvas, Offset(pt.dx - (xtp.width / 2), bottom + 4));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _TrendPerformanceChartPainter oldDelegate) {
+    return oldDelegate.accuracies != accuracies || oldDelegate.lineColor != lineColor;
+  }
 }

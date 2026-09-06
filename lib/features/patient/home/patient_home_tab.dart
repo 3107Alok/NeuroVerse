@@ -9,20 +9,21 @@ import '../games/common/daily_thought_card.dart';
 import '../games/memory_match/memory_match_screen.dart';
 import '../games/pattern_path/pattern_path_screen.dart';
 import '../games/focus_finder/focus_finder_screen.dart';
+import '../../../../core/localization/app_translations.dart';
 
 class PatientHomeTab extends StatelessWidget {
   const PatientHomeTab({super.key});
 
-  String _getGreeting() {
+  String _getGreeting(BuildContext context) {
     final hour = DateTime.now().hour;
     if (hour >= 5 && hour < 12) {
-      return 'Good morning';
+      return context.tr('greeting_morning');
     } else if (hour >= 12 && hour < 17) {
-      return 'Good afternoon';
+      return context.tr('greeting_afternoon');
     } else if (hour >= 17 && hour < 21) {
-      return 'Good evening';
+      return context.tr('greeting_evening');
     } else {
-      return 'Good night';
+      return context.tr('greeting_night');
     }
   }
 
@@ -39,16 +40,16 @@ class PatientHomeTab extends StatelessWidget {
     }
   }
 
-  String _getGreetingSubtitle() {
+  String _getGreetingSubtitle(BuildContext context) {
     final hour = DateTime.now().hour;
     if (hour >= 5 && hour < 12) {
-      return 'Ready to kickstart your daily brain exercises?';
+      return context.tr('subtitle_morning');
     } else if (hour >= 12 && hour < 17) {
-      return 'Great afternoon for sharp cognitive exercises.';
+      return context.tr('subtitle_afternoon');
     } else if (hour >= 17 && hour < 21) {
-      return 'Unwind your evening with light brain training.';
+      return context.tr('subtitle_evening');
     } else {
-      return 'Gentle exercises before a restful sleep.';
+      return context.tr('subtitle_night');
     }
   }
 
@@ -75,9 +76,9 @@ class PatientHomeTab extends StatelessWidget {
               final name = (appProvider.userName != null && appProvider.userName!.trim().isNotEmpty)
                   ? appProvider.userName!.trim()
                   : 'Champion';
-              final greeting = _getGreeting();
+              final greeting = _getGreeting(context);
               final icon = _getGreetingIcon();
-              final subtitle = _getGreetingSubtitle();
+              final subtitle = _getGreetingSubtitle(context);
 
               final now = DateTime.now();
               final todaySessions = appProvider.gameHistory.where((s) =>
@@ -113,8 +114,9 @@ class PatientHomeTab extends StatelessWidget {
                       child: Stack(
                         children: [
                           Positioned.fill(
-                            child: CustomPaint(
-                              painter: _NerHeaderLandscapePainter(isDark: isDark),
+                            child: AnimatedNerLandscape(
+                              isDark: isDark,
+                              duration: const Duration(seconds: 14),
                             ),
                           ),
                           Padding(
@@ -161,11 +163,6 @@ class PatientHomeTab extends StatelessWidget {
                                           ),
                                         ],
                                       ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    const NerScriptBadge(
-                                      text: 'Small Steps\nBrighter Days',
-                                      hasHeart: false,
                                     ),
                                   ],
                                 ),
@@ -225,7 +222,7 @@ class PatientHomeTab extends StatelessWidget {
                                 ),
                                 const SizedBox(width: 8),
                                 Text(
-                                  "Today's Goal",
+                                  context.tr('todays_goal'),
                                   style: TextStyle(
                                     fontSize: 13.5,
                                     fontWeight: FontWeight.bold,
@@ -250,7 +247,7 @@ class PatientHomeTab extends StatelessWidget {
                                     const SizedBox(width: 4),
                                   ],
                                   Text(
-                                    completedTasks == 3 ? 'Completed' : '$completedTasks / 3',
+                                    completedTasks == 3 ? context.tr('completed') : '$completedTasks / 3',
                                     style: TextStyle(
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.bold,
@@ -266,7 +263,7 @@ class PatientHomeTab extends StatelessWidget {
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          '$completedTasks of 3 exercises completed',
+                          context.tr('exercises_completed_fmt', params: {'completed': '$completedTasks', 'total': '3'}),
                           style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.bold,
@@ -276,8 +273,8 @@ class PatientHomeTab extends StatelessWidget {
                         const SizedBox(height: 3),
                         Text(
                           completedTasks == 3
-                              ? "Wonderful job! You've achieved your full training goal for today."
-                              : 'Keep going! Just ${3 - completedTasks} more to reach today\'s milestone.',
+                              ? context.tr('goal_achieved')
+                              : context.tr('goal_remaining', params: {'remaining': '${3 - completedTasks}'}),
                           style: TextStyle(
                             fontSize: 12.5,
                             color: completedTasks == 3 ? const Color(0xFF2E7D32) : (isDark ? Colors.white60 : Colors.grey.shade600),
@@ -337,7 +334,7 @@ class PatientHomeTab extends StatelessWidget {
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        '$streak Days',
+                                        context.tr('streak_days_fmt', params: {'days': '$streak'}),
                                         style: TextStyle(
                                           fontWeight: FontWeight.bold,
                                           fontSize: 16,
@@ -346,7 +343,7 @@ class PatientHomeTab extends StatelessWidget {
                                       ),
                                       const SizedBox(height: 1),
                                       Text(
-                                        'Daily Streak 🔥',
+                                        context.tr('daily_streak_title'),
                                         style: TextStyle(
                                           fontSize: 11.5,
                                           fontWeight: FontWeight.w500,
@@ -403,7 +400,7 @@ class PatientHomeTab extends StatelessWidget {
                                     ),
                                     const SizedBox(height: 1),
                                     Text(
-                                      "Today's Acc",
+                                      context.tr('todays_acc'),
                                       style: TextStyle(
                                         fontSize: 11.5,
                                         fontWeight: FontWeight.w500,
@@ -431,7 +428,7 @@ class PatientHomeTab extends StatelessWidget {
                           const Icon(Icons.spa_rounded, size: 18, color: Color(0xFF2E7D32)),
                           const SizedBox(width: 6),
                           Text(
-                            "TODAY'S EXERCISES",
+                            context.tr('todays_exercises'),
                             style: theme.textTheme.bodyMedium?.copyWith(
                               fontWeight: FontWeight.bold,
                               letterSpacing: 0.8,
@@ -448,7 +445,7 @@ class PatientHomeTab extends StatelessWidget {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          '$completedTasks/3 Active',
+                          context.tr('active_tasks_fmt', params: {'completed': '$completedTasks', 'total': '3'}),
                           style: const TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.bold,
@@ -474,13 +471,13 @@ class PatientHomeTab extends StatelessWidget {
                       return _buildTaskCard(
                         context: context,
                         visual: GameHubVisual.memoryMatch,
-                        title: 'Memory Match',
-                        subtitle: 'Match all pairs • Visual Memory',
+                        title: context.tr('memory_match'),
+                        subtitle: context.tr('memory_match_sub'),
                         level: mmLevel,
                         cardBg: const Color(0xFFFFF5F7),
                         borderColor: const Color(0xFFFED7E2),
                         accentColor: const Color(0xFFD81B60),
-                        statusWidget: _buildStatusWidget(isDark, isStarted, todaySessions.length, progress),
+                        statusWidget: _buildStatusWidget(context, isDark, isStarted, todaySessions.length, progress),
                         onTap: () {
                           Navigator.of(context).push(
                             MaterialPageRoute(
@@ -516,13 +513,13 @@ class PatientHomeTab extends StatelessWidget {
                       return _buildTaskCard(
                         context: context,
                         visual: GameHubVisual.focusFinder,
-                        title: 'Focus Finder',
-                        subtitle: 'Spot the difference • Attention & Speed',
+                        title: context.tr('focus_finder'),
+                        subtitle: context.tr('focus_finder_sub').split('•').first.trim(),
                         level: ffLevel,
                         cardBg: const Color(0xFFFFFBEB),
                         borderColor: const Color(0xFFFDE68A),
                         accentColor: const Color(0xFFD97706),
-                        statusWidget: _buildStatusWidget(isDark, isStarted, todaySessions.length, progress),
+                        statusWidget: _buildStatusWidget(context, isDark, isStarted, todaySessions.length, progress),
                         onTap: () {
                           Navigator.of(context).push(
                             MaterialPageRoute(
@@ -558,13 +555,13 @@ class PatientHomeTab extends StatelessWidget {
                       return _buildTaskCard(
                         context: context,
                         visual: GameHubVisual.patternPath,
-                        title: 'Pattern Path',
-                        subtitle: 'Memorize the path • Sequential Logic',
+                        title: context.tr('pattern_path'),
+                        subtitle: context.tr('pattern_path_sub'),
                         level: ppLevel,
                         cardBg: const Color(0xFFF0FDF4),
                         borderColor: const Color(0xFFBBF7D0),
                         accentColor: const Color(0xFF16A34A),
-                        statusWidget: _buildStatusWidget(isDark, isStarted, todaySessions.length, progress),
+                        statusWidget: _buildStatusWidget(context, isDark, isStarted, todaySessions.length, progress),
                         onTap: () {
                           Navigator.of(context).push(
                             MaterialPageRoute(
@@ -598,14 +595,14 @@ class PatientHomeTab extends StatelessWidget {
     );
   }
 
-  Widget _buildStatusWidget(bool isDark, bool isStarted, int playsCount, double progress) {
+  Widget _buildStatusWidget(BuildContext context, bool isDark, bool isStarted, int playsCount, double progress) {
     if (isStarted) {
       return Row(
         children: [
           const Icon(Icons.play_circle_fill, size: 15, color: Color(0xFF2E7D32)),
           const SizedBox(width: 5),
           Text(
-            'Plays: $playsCount',
+            context.tr('plays_fmt', params: {'count': '$playsCount'}),
             style: const TextStyle(
               fontWeight: FontWeight.bold,
               color: Color(0xFF2E7D32),
@@ -614,7 +611,7 @@ class PatientHomeTab extends StatelessWidget {
           ),
           const Spacer(),
           Text(
-            'Best: ${(progress * 100).toInt()}%',
+            context.tr('best_acc_fmt', params: {'acc': '${(progress * 100).toInt()}'}),
             style: TextStyle(
               color: isDark ? Colors.white60 : Colors.grey.shade600,
               fontSize: 11.5,
@@ -631,7 +628,7 @@ class PatientHomeTab extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
         ),
         child: Text(
-          'Not started yet',
+          context.tr('not_started_yet'),
           style: TextStyle(
             fontSize: 11.5,
             color: isDark ? Colors.white60 : const Color(0xFF64748B),
@@ -729,7 +726,7 @@ class PatientHomeTab extends StatelessWidget {
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
-                            'Level $level',
+                            context.tr('level_fmt', params: {'level': '$level'}),
                             style: TextStyle(
                               fontSize: 10.5,
                               fontWeight: FontWeight.bold,
@@ -744,9 +741,10 @@ class PatientHomeTab extends StatelessWidget {
                       subtitle,
                       style: TextStyle(
                         color: isDark ? Colors.white60 : const Color(0xFF5A6E68),
-                        fontSize: 12.5,
+                        fontSize: 11.8,
+                        height: 1.25,
                       ),
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 8),
@@ -766,49 +764,4 @@ class PatientHomeTab extends StatelessWidget {
       ),
     );
   }
-}
-
-class _NerHeaderLandscapePainter extends CustomPainter {
-  final bool isDark;
-  const _NerHeaderLandscapePainter({required this.isDark});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    // Distant soft blue/green hills in header
-    final hillPath = Path()
-      ..moveTo(0, h * 0.75)
-      ..quadraticBezierTo(w * 0.35, h * 0.42, w * 0.70, h * 0.68)
-      ..quadraticBezierTo(w * 0.88, h * 0.52, w, h * 0.62)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-
-    final hillPaint = Paint()
-      ..color = isDark
-          ? const Color(0xFF263238).withValues(alpha: 0.35)
-          : const Color(0xFFC8E6C9).withValues(alpha: 0.45)
-      ..style = PaintingStyle.fill;
-    canvas.drawPath(hillPath, hillPaint);
-
-    // Foreground soft undulating tea slopes
-    final teaSlope = Path()
-      ..moveTo(0, h * 0.88)
-      ..quadraticBezierTo(w * 0.45, h * 0.72, w, h * 0.84)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-
-    final teaPaint = Paint()
-      ..color = isDark
-          ? const Color(0xFF1B2E24).withValues(alpha: 0.35)
-          : const Color(0xFFA5D6A7).withValues(alpha: 0.40)
-      ..style = PaintingStyle.fill;
-    canvas.drawPath(teaSlope, teaPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

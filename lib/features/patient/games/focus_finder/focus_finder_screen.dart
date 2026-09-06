@@ -13,6 +13,7 @@ import '../../../../core/services/sync_service.dart';
 import '../common/game_results_screen.dart';
 import '../common/ner_illustrations.dart';
 import '../../../../providers/app_provider.dart';
+import '../../../../core/localization/app_translations.dart';
 
 class FocusFinderScreen extends StatefulWidget {
   final int difficulty;
@@ -119,11 +120,11 @@ class _FocusFinderScreenState extends State<FocusFinderScreen> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: const Row(
+        content: Row(
           children: [
-            Icon(Icons.lightbulb_rounded, color: Colors.amber, size: 20),
-            SizedBox(width: 8),
-            Text("Hint: Distractions cleared to help you focus! 🔍", style: TextStyle(fontWeight: FontWeight.bold)),
+            const Icon(Icons.lightbulb_rounded, color: Colors.amber, size: 20),
+            const SizedBox(width: 8),
+            Text(context.tr('hint_distractions_cleared'), style: const TextStyle(fontWeight: FontWeight.bold)),
           ],
         ),
         duration: const Duration(seconds: 2),
@@ -207,14 +208,14 @@ class _FocusFinderScreenState extends State<FocusFinderScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Focus Finder'),
+        title: Text(context.tr('focus_finder')),
         actions: [
           Container(
             margin: const EdgeInsets.symmetric(vertical: 8),
             child: TextButton.icon(
               onPressed: _useHint,
               icon: const Icon(Icons.lightbulb_rounded, size: 18, color: Colors.amber),
-              label: const Text('Hint', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.amber)),
+              label: Text(context.tr('hint'), style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.amber)),
               style: TextButton.styleFrom(
                 backgroundColor: Colors.amber.withValues(alpha: 0.15),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -237,7 +238,7 @@ class _FocusFinderScreenState extends State<FocusFinderScreen> {
                 const Icon(Icons.stars, size: 16, color: Color(0xFF00796B)),
                 const SizedBox(width: 4),
                 Text(
-                  'Level $_currentDifficulty',
+                  context.tr('level_fmt', params: {'level': '$_currentDifficulty'}),
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
@@ -257,9 +258,9 @@ class _FocusFinderScreenState extends State<FocusFinderScreen> {
               padding: const EdgeInsets.symmetric(vertical: 8.0),
               child: Column(
                 children: [
-                  const Text(
-                    "Tap the odd one out!",
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                  Text(
+                    context.tr('find_odd_one'),
+                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 6),
@@ -288,8 +289,8 @@ class _FocusFinderScreenState extends State<FocusFinderScreen> {
                         const SizedBox(width: 6),
                         Text(
                           _showWrongBanner
-                              ? "Oops! That's a matching icon. Find the different one!"
-                              : "Spot the single unique symbol among the group",
+                              ? context.tr('focus_wrong_tip')
+                              : context.tr('focus_spot_unique'),
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,

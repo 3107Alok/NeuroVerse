@@ -1548,3 +1548,130 @@ class _GameHubPainter extends CustomPainter {
   bool shouldRepaint(covariant _GameHubPainter oldDelegate) => oldDelegate.visual != visual;
 }
 
+/// Reusable animated flowing wave landscape widget for Patient and Caregiver cards
+class AnimatedNerLandscape extends StatefulWidget {
+  final bool isDark;
+  final Duration duration;
+
+  const AnimatedNerLandscape({
+    super.key,
+    required this.isDark,
+    this.duration = const Duration(seconds: 14), // slow, gentle, meditative
+  });
+
+  @override
+  State<AnimatedNerLandscape> createState() => _AnimatedNerLandscapeState();
+}
+
+class _AnimatedNerLandscapeState extends State<AnimatedNerLandscape>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: widget.duration,
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        return CustomPaint(
+          painter: NerHeaderLandscapePainter(
+            isDark: widget.isDark,
+            progress: _controller.value,
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Shared North-East India misty landscape background painter for Cards
+class NerHeaderLandscapePainter extends CustomPainter {
+  final bool isDark;
+  final double progress;
+
+  const NerHeaderLandscapePainter({
+    required this.isDark,
+    this.progress = 0.0,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    // 1. Distant soft rolling green wave / hills (smooth forward flow)
+    final wave1 = Path()..moveTo(0, h);
+    final wave1Phase = progress * 2 * math.pi;
+    for (double x = 0; x <= w; x += 6) {
+      final y = h * 0.62 +
+          math.sin((x / w) * 2 * math.pi + wave1Phase) * (h * 0.12) +
+          math.cos((x / w) * math.pi + wave1Phase * 0.5) * (h * 0.05);
+      wave1.lineTo(x, y);
+    }
+    wave1.lineTo(w, h);
+    wave1.close();
+
+    final paint1 = Paint()
+      ..color = isDark
+          ? const Color(0xFF263238).withValues(alpha: 0.38)
+          : const Color(0xFFC8E6C9).withValues(alpha: 0.50)
+      ..style = PaintingStyle.fill;
+    canvas.drawPath(wave1, paint1);
+
+    // 2. Middle undulating green slope wave (flowing slightly counter-phase)
+    final wave2 = Path()..moveTo(0, h);
+    final wave2Phase = -progress * 2.4 * math.pi;
+    for (double x = 0; x <= w; x += 6) {
+      final y = h * 0.76 +
+          math.sin((x / (w * 0.85)) * 2 * math.pi + wave2Phase) * (h * 0.09) +
+          math.sin((x / w) * math.pi + wave2Phase) * (h * 0.04);
+      wave2.lineTo(x, y);
+    }
+    wave2.lineTo(w, h);
+    wave2.close();
+
+    final paint2 = Paint()
+      ..color = isDark
+          ? const Color(0xFF1B2E24).withValues(alpha: 0.42)
+          : const Color(0xFFA5D6A7).withValues(alpha: 0.48)
+      ..style = PaintingStyle.fill;
+    canvas.drawPath(wave2, paint2);
+
+    // 3. Foreground gentle undulating accent crest
+    final wave3 = Path()..moveTo(0, h);
+    final wave3Phase = progress * 1.8 * math.pi + math.pi / 3;
+    for (double x = 0; x <= w; x += 6) {
+      final y = h * 0.88 +
+          math.sin((x / w) * 2 * math.pi + wave3Phase) * (h * 0.06);
+      wave3.lineTo(x, y);
+    }
+    wave3.lineTo(w, h);
+    wave3.close();
+
+    final paint3 = Paint()
+      ..color = isDark
+          ? const Color(0xFF2E4C3E).withValues(alpha: 0.30)
+          : const Color(0xFF81C784).withValues(alpha: 0.30)
+      ..style = PaintingStyle.fill;
+    canvas.drawPath(wave3, paint3);
+  }
+
+  @override
+  bool shouldRepaint(covariant NerHeaderLandscapePainter oldDelegate) =>
+      oldDelegate.progress != progress || oldDelegate.isDark != isDark;
+}
+

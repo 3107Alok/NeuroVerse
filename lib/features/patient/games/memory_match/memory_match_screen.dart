@@ -13,6 +13,7 @@ import '../../../../core/services/voice_service.dart';
 import '../common/game_results_screen.dart';
 import '../common/ner_illustrations.dart';
 import '../../../../providers/app_provider.dart';
+import '../../../../core/localization/app_translations.dart';
 
 class MemoryMatchScreen extends StatefulWidget {
   final int difficulty;
@@ -78,7 +79,9 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
     
     // Voice prompt
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<VoiceService>().speak("Find all the matching pairs!");
+      final appProvider = context.read<AppProvider>();
+      final lang = appProvider.voiceLanguage ?? appProvider.userLanguage ?? 'hi';
+      context.read<VoiceService>().speakKey('match_find', lang: lang, fallbackText: "Find all the matching pairs!");
     });
   }
 
@@ -226,6 +229,7 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
     final adaptiveService = context.read<AdaptiveIntelligenceService>();
     final syncService = context.read<SyncService>();
     final voiceService = context.read<VoiceService>();
+    final appProvider = context.read<AppProvider>();
 
     // 2. Hive -> Save Immediately
     await hiveService.saveGameSession(session);
@@ -241,17 +245,18 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
     // 5. Trigger Sync
     syncService.syncLocalDataToCloud().then((success) {
       if (mounted) {
-        context.read<AppProvider>().setSyncStatus(success);
+        appProvider.setSyncStatus(success);
       }
     });
 
     // Trigger UI Update for Progress and Dashboard
     if (mounted) {
-      context.read<AppProvider>().loadProgress();
+      appProvider.loadProgress();
     }
 
     // Voice Feedback
-    voiceService.speak("Great Job! You matched all the pairs.");
+    final voiceLang = appProvider.voiceLanguage ?? appProvider.userLanguage ?? 'hi';
+    voiceService.speakKey('match_win', lang: voiceLang, fallbackText: "Great Job! You matched all the pairs.");
 
     // UI Feedback
     if (mounted) {
@@ -283,14 +288,14 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Memory Match'),
+        title: Text(context.tr('memory_match')),
         actions: [
           Container(
             margin: const EdgeInsets.symmetric(vertical: 8),
             child: TextButton.icon(
               onPressed: _useHint,
               icon: const Icon(Icons.lightbulb_rounded, size: 18, color: Colors.amber),
-              label: const Text('Hint', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.amber)),
+              label: Text(context.tr('hint'), style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.amber)),
               style: TextButton.styleFrom(
                 backgroundColor: Colors.amber.withValues(alpha: 0.15),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -313,7 +318,7 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
                 const Icon(Icons.stars, size: 16, color: Color(0xFF00796B)),
                 const SizedBox(width: 4),
                 Text(
-                  'Level $_currentDifficulty',
+                  context.tr('level_fmt', params: {'level': '$_currentDifficulty'}),
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
@@ -329,11 +334,11 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
         padding: const EdgeInsets.all(16.0),
         child: Column(
           children: [
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 8.0),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8.0),
               child: Text(
-                "Find all the matching pairs!",
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                context.tr('find_matching_pairs'),
+                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
               ),
             ),
             Expanded(

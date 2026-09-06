@@ -8,7 +8,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../patient/home/patient_main_screen.dart';
 
 class SetupProfileScreen extends StatefulWidget {
-  const SetupProfileScreen({super.key});
+  final String? initialLanguage;
+  const SetupProfileScreen({super.key, this.initialLanguage});
 
   @override
   State<SetupProfileScreen> createState() => _SetupProfileScreenState();
@@ -18,8 +19,36 @@ class _SetupProfileScreenState extends State<SetupProfileScreen> {
   final _nameController = TextEditingController();
   final _ageController = TextEditingController();
   String _selectedGender = 'Male';
-  String _selectedLanguage = 'অসমীয়া (Assamese)';
+  late String _selectedLanguage;
+  late String _selectedVoiceLanguage;
   bool _isLoading = false;
+
+  static const List<Map<String, String>> _languages = [
+    {'name': 'English', 'native': 'English'},
+    {'name': 'Hindi', 'native': 'हिंदी (Hindi)'},
+    {'name': 'Bengali', 'native': 'বাংলা (Bengali)'},
+    {'name': 'Assamese', 'native': 'অসমীয়া (Assamese)'},
+    {'name': 'Manipuri', 'native': 'মৈতৈলোন (Manipuri)'},
+    {'name': 'Mizo', 'native': 'Mizo ṭawng'},
+  ];
+
+  String _normalize(String? lang) {
+    if (lang == null) return 'English';
+    final lower = lang.toLowerCase();
+    if (lower.contains('hi') || lower.contains('हिंदी')) return 'Hindi';
+    if (lower.contains('bn') || lower.contains('বাংলা') || lower.contains('bengali')) return 'Bengali';
+    if (lower.contains('as') || lower.contains('অসমীয়া') || lower.contains('assamese')) return 'Assamese';
+    if (lower.contains('mni') || lower.contains('মণিপুরী') || lower.contains('মৈতৈলোন') || lower.contains('manipuri')) return 'Manipuri';
+    if (lower.contains('miz') || lower.contains('mizo')) return 'Mizo';
+    return 'English';
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedLanguage = _normalize(widget.initialLanguage);
+    _selectedVoiceLanguage = _selectedLanguage;
+  }
 
   String _generateRandomString() {
     const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
@@ -43,7 +72,11 @@ class _SetupProfileScreenState extends State<SetupProfileScreen> {
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () {
+            if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+            }
+          },
         ),
       ),
       body: SafeArea(
@@ -107,16 +140,47 @@ class _SetupProfileScreenState extends State<SetupProfileScreen> {
 
               const SizedBox(height: 24),
               
-              _buildLabel('Preferred language'),
+              _buildLabel('App Display Language'),
+              const SizedBox(height: 4),
+              Text(
+                'Used for screens, buttons, and text',
+                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+              ),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
                 value: _selectedLanguage,
                 decoration: _inputDecoration(),
-                items: ['অসমীয়া (Assamese)', 'মণিপুরী (Manipuri)', 'Khasi', 'Mizo', 'English', 'বাংলা (Bengali)'].map((lang) {
-                  return DropdownMenuItem(value: lang, child: Text(lang));
+                items: _languages.map((item) {
+                  return DropdownMenuItem(
+                    value: item['name']!,
+                    child: Text(item['native']!),
+                  );
                 }).toList(),
                 onChanged: (val) {
                   if (val != null) setState(() => _selectedLanguage = val);
+                },
+              ),
+
+              const SizedBox(height: 20),
+
+              _buildLabel('Voice Assistant Language'),
+              const SizedBox(height: 4),
+              Text(
+                'Used for voice replies and game guidance audio',
+                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+              ),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                value: _selectedVoiceLanguage,
+                decoration: _inputDecoration(),
+                items: _languages.map((item) {
+                  return DropdownMenuItem(
+                    value: item['name']!,
+                    child: Text(item['native']!),
+                  );
+                }).toList(),
+                onChanged: (val) {
+                  if (val != null) setState(() => _selectedVoiceLanguage = val);
                 },
               ),
 
@@ -129,6 +193,8 @@ class _SetupProfileScreenState extends State<SetupProfileScreen> {
                     return;
                   }
 
+                  final appProvider = context.read<AppProvider>();
+                  final hive = context.read<HiveService>();
                   setState(() => _isLoading = true);
 
                   try {
@@ -137,16 +203,22 @@ class _SetupProfileScreenState extends State<SetupProfileScreen> {
                     final shareCode = await _getUniqueShareCode();
                     
                     // Save to AppProvider
-                    context.read<AppProvider>().setUserProfile(name, age, _selectedGender, _selectedLanguage);
+                    appProvider.setUserProfile(
+                      name,
+                      age,
+                      _selectedGender,
+                      _selectedLanguage,
+                      voiceLanguage: _selectedVoiceLanguage,
+                    );
                     
                     // Save to Hive
-                    final hive = context.read<HiveService>();
                     await hive.saveUserProfile({
                       'role': 'patient',
                       'name': name,
                       'age': age,
                       'gender': _selectedGender,
                       'language': _selectedLanguage,
+                      'voiceLanguage': _selectedVoiceLanguage,
                       'shareCode': shareCode,
                     });
                     
@@ -160,6 +232,7 @@ class _SetupProfileScreenState extends State<SetupProfileScreen> {
                         'age': age,
                         'gender': _selectedGender,
                         'language': _selectedLanguage,
+                        'voiceLanguage': _selectedVoiceLanguage,
                         'shareCode': shareCode,
                         'createdAt': FieldValue.serverTimestamp(),
                       }, SetOptions(merge: true));

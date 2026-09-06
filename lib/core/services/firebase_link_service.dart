@@ -73,6 +73,7 @@ class FirebaseLinkService {
     // 2. Update Patient Document
     await _firestore.collection('users').doc(user.uid).set({
       'linkedCaregiverId': caregiverId,
+      'linkedCaregiverIds': FieldValue.arrayUnion([caregiverId]),
     }, SetOptions(merge: true));
 
     // 3. Update Caregiver Document

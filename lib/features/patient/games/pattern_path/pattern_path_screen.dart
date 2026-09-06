@@ -12,6 +12,7 @@ import '../../../../core/services/sync_service.dart';
 import '../../../../core/services/voice_service.dart';
 import '../common/game_results_screen.dart';
 import '../../../../providers/app_provider.dart';
+import '../../../../core/localization/app_translations.dart';
 
 class PatternPathScreen extends StatefulWidget {
   final int difficulty;
@@ -73,7 +74,9 @@ class _PatternPathScreenState extends State<PatternPathScreen> {
     _stopwatch.reset();
     
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<VoiceService>().speak("Watch the pattern closely.");
+      final appProvider = context.read<AppProvider>();
+      final lang = appProvider.voiceLanguage ?? appProvider.userLanguage ?? 'hi';
+      context.read<VoiceService>().speakKey('pattern_watch', lang: lang, fallbackText: "Watch the pattern closely.");
     });
     
     _playSequence();
@@ -216,6 +219,7 @@ class _PatternPathScreenState extends State<PatternPathScreen> {
     final adaptiveService = context.read<AdaptiveIntelligenceService>();
     final syncService = context.read<SyncService>();
     final voiceService = context.read<VoiceService>();
+    final appProvider = context.read<AppProvider>();
 
     await hiveService.saveGameSession(session);
     int nextDifficulty = adaptiveService.processSessionAndGetNextDifficulty(session);
@@ -223,14 +227,15 @@ class _PatternPathScreenState extends State<PatternPathScreen> {
     await hiveService.saveGameDifficulty('pattern_path', nextDifficulty);
     syncService.syncLocalDataToCloud().then((success) {
       if (mounted) {
-        context.read<AppProvider>().setSyncStatus(success);
+        appProvider.setSyncStatus(success);
       }
     });
 
-    voiceService.speak("Excellent! You remembered the pattern.");
+    final voiceLang = appProvider.voiceLanguage ?? appProvider.userLanguage ?? 'hi';
+    voiceService.speakKey('pattern_win', lang: voiceLang, fallbackText: "Excellent! You remembered the pattern.");
 
     if (mounted) {
-      context.read<AppProvider>().loadProgress();
+      appProvider.loadProgress();
       
       final double accuracyScore = accuracyInt / 100.0;
       
@@ -260,7 +265,7 @@ class _PatternPathScreenState extends State<PatternPathScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Pattern Path'),
+        title: Text(context.tr('pattern_path')),
         actions: [
           if (!_isPlayingSequence)
             Container(
@@ -268,7 +273,7 @@ class _PatternPathScreenState extends State<PatternPathScreen> {
               child: TextButton.icon(
                 onPressed: _useHint,
                 icon: const Icon(Icons.lightbulb_rounded, size: 18, color: Colors.amber),
-                label: const Text('Hint', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.amber)),
+                label: Text(context.tr('hint'), style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.amber)),
                 style: TextButton.styleFrom(
                   backgroundColor: Colors.amber.withValues(alpha: 0.15),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -291,7 +296,7 @@ class _PatternPathScreenState extends State<PatternPathScreen> {
                 const Icon(Icons.stars, size: 16, color: Color(0xFF00796B)),
                 const SizedBox(width: 4),
                 Text(
-                  'Level $_currentDifficulty',
+                  context.tr('level_fmt', params: {'level': '$_currentDifficulty'}),
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
@@ -312,7 +317,7 @@ class _PatternPathScreenState extends State<PatternPathScreen> {
               child: Column(
                 children: [
                   Text(
-                    _isPlayingSequence ? "Watch the pattern..." : "Repeat the pattern!",
+                    _isPlayingSequence ? context.tr('watch_pattern') : context.tr('repeat_pattern'),
                     style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
                     textAlign: TextAlign.center,
                   ),
@@ -329,7 +334,7 @@ class _PatternPathScreenState extends State<PatternPathScreen> {
                         const Icon(Icons.touch_app_rounded, size: 16, color: Color(0xFF00796B)),
                         const SizedBox(width: 6),
                         Text(
-                          _isPlayingSequence ? "Memorize the sequence of glowing stones" : "Tap the stones in the exact order shown",
+                          _isPlayingSequence ? context.tr('memorize_stones') : context.tr('tap_stones_order'),
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,

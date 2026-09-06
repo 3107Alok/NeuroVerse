@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/game_session.dart';
+import '../localization/app_translations.dart';
 
 List<DateTime> getActiveTrainingDays(List<GameSession> history) {
   final Map<String, DateTime> map = {};
@@ -74,7 +75,7 @@ void showActiveDaysDialog(BuildContext context, int streak, List<GameSession> hi
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Active Training Days',
+                  context.tr('active_training_days'),
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
@@ -82,7 +83,7 @@ void showActiveDaysDialog(BuildContext context, int streak, List<GameSession> hi
                   ),
                 ),
                 Text(
-                  '$streak Day Consecutive Streak',
+                  context.tr('streak_consecutive_fmt', params: {'streak': streak.toString()}),
                   style: const TextStyle(fontSize: 12, color: Colors.orange, fontWeight: FontWeight.w600),
                 ),
               ],
@@ -115,9 +116,9 @@ void showActiveDaysDialog(BuildContext context, int streak, List<GameSession> hi
                       '$streak',
                       style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: Colors.white),
                     ),
-                    const Text(
-                      'Current Streak',
-                      style: TextStyle(fontSize: 11, color: Colors.white70, fontWeight: FontWeight.w500),
+                    Text(
+                      context.tr('current_streak'),
+                      style: const TextStyle(fontSize: 11, color: Colors.white70, fontWeight: FontWeight.w500),
                     ),
                   ],
                 ),
@@ -128,9 +129,9 @@ void showActiveDaysDialog(BuildContext context, int streak, List<GameSession> hi
                       '${activeDays.length}',
                       style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: Colors.white),
                     ),
-                    const Text(
-                      'Total Active Days',
-                      style: TextStyle(fontSize: 11, color: Colors.white70, fontWeight: FontWeight.w500),
+                    Text(
+                      context.tr('total_active_days'),
+                      style: const TextStyle(fontSize: 11, color: Colors.white70, fontWeight: FontWeight.w500),
                     ),
                   ],
                 ),
@@ -139,7 +140,7 @@ void showActiveDaysDialog(BuildContext context, int streak, List<GameSession> hi
           ),
           const SizedBox(height: 16),
           Text(
-            'Past 14 Days Activity',
+            context.tr('past_14_days'),
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.bold,
@@ -205,7 +206,7 @@ void showActiveDaysDialog(BuildContext context, int streak, List<GameSession> hi
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               padding: const EdgeInsets.symmetric(vertical: 12),
             ),
-            child: const Text('Awesome! Keep Training', style: TextStyle(fontWeight: FontWeight.bold)),
+            child: Text(context.tr('keep_training'), style: const TextStyle(fontWeight: FontWeight.bold)),
           ),
         ],
       ),

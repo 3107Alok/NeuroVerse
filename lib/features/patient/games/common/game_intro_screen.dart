@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'ner_illustrations.dart';
+import '../../../../core/localization/app_translations.dart';
 
 class _GameIntroTheme {
   final GameHubVisual visual;
@@ -285,7 +286,7 @@ class GameIntroScreen extends StatelessWidget {
                                   ),
                                   const SizedBox(width: 8),
                                   Text(
-                                    'HOW TO PLAY',
+                                    context.tr('how_to_play'),
                                     style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w800,
@@ -371,14 +372,14 @@ class GameIntroScreen extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(16),
                               ),
                             ),
-                            child: const Row(
+                            child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Icon(Icons.play_arrow_rounded, size: 30),
                                 SizedBox(width: 8),
                                 Text(
-                                  'Start Game',
-                                  style: TextStyle(
+                                  context.tr('start_game'),
+                                  style: const TextStyle(
                                     fontSize: 18,
                                     fontWeight: FontWeight.bold,
                                     letterSpacing: 0.4,

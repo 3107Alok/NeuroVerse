@@ -4,6 +4,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/services.dart';
 import '../../../../providers/app_provider.dart';
+import '../../../../core/localization/app_translations.dart';
+import '../common/logout_confirm_dialog.dart';
 import 'edit_profile_screen.dart';
 
 class PatientProfileTab extends StatefulWidget {
@@ -14,19 +16,20 @@ class PatientProfileTab extends StatefulWidget {
 }
 
 class _PatientProfileTabState extends State<PatientProfileTab> {
-  void _openEditProfile(BuildContext context, {String? linkedCaregiverName, Map<String, dynamic>? currentFirestoreData}) {
+  void _openEditProfile(BuildContext context, {String? linkedCaregiverName, List<String>? linkedCaregiverNames, Map<String, dynamic>? currentFirestoreData}) {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (context) => EditProfileScreen(
           linkedCaregiverName: linkedCaregiverName,
+          linkedCaregiverNames: linkedCaregiverNames,
           currentFirestoreData: currentFirestoreData,
         ),
       ),
     );
   }
 
-  void _openEditProfileSheet(BuildContext context, {String? linkedCaregiverName, Map<String, dynamic>? currentFirestoreData}) {
-    _openEditProfile(context, linkedCaregiverName: linkedCaregiverName, currentFirestoreData: currentFirestoreData);
+  void _openEditProfileSheet(BuildContext context, {String? linkedCaregiverName, List<String>? linkedCaregiverNames, Map<String, dynamic>? currentFirestoreData}) {
+    _openEditProfile(context, linkedCaregiverName: linkedCaregiverName, linkedCaregiverNames: linkedCaregiverNames, currentFirestoreData: currentFirestoreData);
   }
 
   @override
@@ -42,7 +45,6 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
       builder: (context, userSnapshot) {
         final userData = userSnapshot.data?.data() as Map<String, dynamic>?;
         final shareCode = userData?['shareCode'] ?? '---';
-        final caregiverId = userData?['linkedCaregiverId'];
 
         final pName = provider.userName?.trim();
         final pAge = provider.userAge?.trim();
@@ -74,13 +76,24 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
             ? pLang
             : (fLang != null && fLang.isNotEmpty ? fLang : 'English');
 
-        return StreamBuilder<DocumentSnapshot?>(
-          stream: caregiverId != null
-              ? FirebaseFirestore.instance.collection('users').doc(caregiverId).snapshots()
-              : Stream.value(null),
-          builder: (context, cgSnapshot) {
-            final cgData = cgSnapshot.data?.data() as Map<String, dynamic>?;
-            final autoCaregiverName = cgData?['name'];
+        final voiceLang = (provider.voiceLanguage != null && provider.voiceLanguage!.isNotEmpty)
+            ? provider.voiceLanguage!
+            : (userData?['voiceLanguage']?.toString() ?? language);
+
+        return StreamBuilder<QuerySnapshot>(
+          stream: FirebaseFirestore.instance
+              .collection('users')
+              .where('linkedPatients', arrayContains: uid)
+              .snapshots(),
+          builder: (context, cgQuerySnapshot) {
+            final caregiverDocs = cgQuerySnapshot.data?.docs ?? [];
+            final List<Map<String, dynamic>> linkedCaregivers = caregiverDocs
+                .map((doc) => {'id': doc.id, ...doc.data() as Map<String, dynamic>})
+                .toList();
+
+            final autoCaregiverName = linkedCaregivers.isNotEmpty 
+                ? linkedCaregivers.first['name']?.toString() 
+                : null;
 
             // Determine caretaker name: prioritize auto-fetched caregiver, then provider fallback
             final effectiveCaretaker = autoCaregiverName ?? (provider.caretakerName != null && provider.caretakerName!.isNotEmpty ? provider.caretakerName! : 'Not linked yet');
@@ -88,7 +101,7 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
             // Keep AppProvider in sync if loaded empty
             if ((pGender == null || pGender.isEmpty) && fGender != null && fGender.isNotEmpty) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
-                provider.setUserProfile(name, age, gender, language, caretakerName: effectiveCaretaker);
+                provider.setUserProfile(name, age, gender, language, voiceLanguage: voiceLang, caretakerName: effectiveCaretaker);
               });
             }
 
@@ -109,7 +122,7 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'My Profile',
+                                  context.tr('my_profile'),
                                   style: theme.textTheme.displayLarge?.copyWith(
                                     fontSize: 24,
                                     fontWeight: FontWeight.bold,
@@ -119,7 +132,7 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  'Personal details & care connection',
+                                  context.tr('profile_sub'),
                                   style: TextStyle(
                                     fontSize: 13.5,
                                     color: isDark ? Colors.white60 : const Color(0xFF4A6B63),
@@ -131,12 +144,13 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
                               onPressed: () => _openEditProfileSheet(
                                 context,
                                 linkedCaregiverName: autoCaregiverName,
+                                linkedCaregiverNames: linkedCaregivers.map((c) => c['name']?.toString() ?? 'Caregiver').toList(),
                                 currentFirestoreData: userData,
                               ),
                               icon: const Icon(Icons.mode_edit_outline_rounded, size: 16, color: Color(0xFF00796B)),
-                              label: const Text(
-                                'Edit Profile',
-                                style: TextStyle(
+                              label: Text(
+                                context.tr('edit_profile'),
+                                style: const TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 13.5,
                                   color: Color(0xFF00796B),
@@ -243,14 +257,14 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
                                           width: 1,
                                         ),
                                       ),
-                                      child: const Row(
+                                      child: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          Icon(Icons.verified_user_rounded, size: 12.5, color: Color(0xFF00796B)),
-                                          SizedBox(width: 5),
+                                          const Icon(Icons.verified_user_rounded, size: 12.5, color: Color(0xFF00796B)),
+                                          const SizedBox(width: 5),
                                           Text(
-                                            'Active Patient Account',
-                                            style: TextStyle(
+                                            context.tr('active_patient'),
+                                            style: const TextStyle(
                                               fontSize: 11,
                                               fontWeight: FontWeight.bold,
                                               color: Color(0xFF00796B),
@@ -300,18 +314,18 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      const Row(
+                                      Row(
                                         children: [
                                           Text(
-                                            'Linked Caregiver',
-                                            style: TextStyle(
+                                            context.tr('linked_caregiver'),
+                                            style: const TextStyle(
                                               fontSize: 11.5,
                                               fontWeight: FontWeight.bold,
                                               color: Color(0xFF16A34A),
                                             ),
                                           ),
-                                          SizedBox(width: 4),
-                                          Icon(Icons.check_circle_rounded, color: Color(0xFF16A34A), size: 13),
+                                          const SizedBox(width: 4),
+                                          const Icon(Icons.check_circle_rounded, color: Color(0xFF16A34A), size: 13),
                                         ],
                                       ),
                                       const SizedBox(height: 2),
@@ -325,7 +339,7 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
                                       ),
                                       const SizedBox(height: 1),
                                       Text(
-                                        'Daily activity & cognitive wellness actively syncing.',
+                                        context.tr('caregiver_syncing'),
                                         style: TextStyle(
                                           fontSize: 11.5,
                                           color: isDark ? Colors.white60 : const Color(0xFF166534),
@@ -374,7 +388,7 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
                                   ),
                                   const SizedBox(width: 10),
                                   Text(
-                                    'Caregiver Connect Code',
+                                    context.tr('connect_code'),
                                     style: TextStyle(
                                       fontWeight: FontWeight.bold,
                                       fontSize: 15,
@@ -385,7 +399,7 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
                               ),
                               const SizedBox(height: 6),
                               Text(
-                                'Share this code with your family member or caregiver so they can monitor your progress from their app.',
+                                context.tr('connect_code_sub'),
                                 style: TextStyle(
                                   fontSize: 12.5,
                                   color: isDark ? Colors.white60 : const Color(0xFF4A6B63),
@@ -423,11 +437,11 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
                                         HapticFeedback.lightImpact();
                                         ScaffoldMessenger.of(context).showSnackBar(
                                           SnackBar(
-                                            content: const Row(
+                                            content: Row(
                                               children: [
-                                                Icon(Icons.check_circle_rounded, color: Colors.white, size: 18),
-                                                SizedBox(width: 8),
-                                                Text('Connect code copied to clipboard! 📋'),
+                                                const Icon(Icons.check_circle_rounded, color: Colors.white, size: 18),
+                                                const SizedBox(width: 8),
+                                                Text(context.tr('code_copied')),
                                               ],
                                             ),
                                             backgroundColor: const Color(0xFF00796B),
@@ -446,13 +460,13 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
                                             width: 1,
                                           ),
                                         ),
-                                        child: const Row(
+                                        child: Row(
                                           children: [
-                                            Icon(Icons.copy_rounded, size: 14, color: Color(0xFF00796B)),
-                                            SizedBox(width: 5),
+                                            const Icon(Icons.copy_rounded, size: 14, color: Color(0xFF00796B)),
+                                            const SizedBox(width: 5),
                                             Text(
-                                              'Copy Code',
-                                              style: TextStyle(
+                                              context.tr('copy_code'),
+                                              style: const TextStyle(
                                                 fontSize: 12.5,
                                                 fontWeight: FontWeight.bold,
                                                 color: Color(0xFF00796B),
@@ -504,7 +518,7 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
                                   ),
                                   const SizedBox(width: 10),
                                   Text(
-                                    'Personal Details',
+                                    context.tr('personal_details'),
                                     style: TextStyle(
                                       fontSize: 16,
                                       fontWeight: FontWeight.bold,
@@ -517,65 +531,195 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
                               _buildDetailRow(
                                 icon: Icons.email_outlined,
                                 iconColor: const Color(0xFF4F46E5),
-                                label: 'Email',
-                                value: user?.email ?? 'Not set',
+                                label: context.tr('email'),
+                                value: user?.email ?? context.tr('not_set'),
                               ),
                               const Divider(height: 22),
                               _buildDetailRow(
                                 icon: Icons.cake_outlined,
                                 iconColor: const Color(0xFFE11D48),
-                                label: 'Age',
-                                value: age.isNotEmpty && age != 'Not set' ? '$age years' : 'Not set',
+                                label: context.tr('age'),
+                                value: age.isNotEmpty && age != 'Not set' ? context.tr('age_years_fmt', params: {'age': age}) : context.tr('not_set'),
                               ),
                               const Divider(height: 22),
                               _buildDetailRow(
                                 icon: Icons.people_outline_rounded,
                                 iconColor: const Color(0xFF0284C7),
-                                label: 'Gender',
-                                value: gender,
+                                label: context.tr('gender'),
+                                value: gender.toLowerCase() == 'male'
+                                    ? context.tr('male')
+                                    : (gender.toLowerCase() == 'female'
+                                        ? context.tr('female')
+                                        : (gender.toLowerCase() == 'other' ? context.tr('other') : (gender.isEmpty ? context.tr('not_set') : gender))),
                               ),
-                              const Divider(height: 22),
-                              _buildDetailRow(
-                                icon: Icons.translate_rounded,
-                                iconColor: const Color(0xFF059669),
-                                label: 'Language',
-                                value: language,
-                              ),
-                              const Divider(height: 22),
-                              _buildDetailRow(
-                                icon: Icons.shield_outlined,
-                                iconColor: autoCaregiverName != null ? const Color(0xFF16A34A) : const Color(0xFFD97706),
-                                label: 'Caretaker',
-                                value: effectiveCaretaker,
-                                valueColor: autoCaregiverName != null
-                                    ? const Color(0xFF16A34A)
-                                    : (isDark ? Colors.white : const Color(0xFF1B3B36)),
-                                trailing: autoCaregiverName != null
-                                    ? Container(
-                                        margin: const EdgeInsets.only(left: 6),
-                                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(height: 18),
+
+                        // Connected Caregivers Card (Supports Multiple Caregivers)
+                        Container(
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(
+                            color: isDark ? const Color(0xFF1B2422) : Colors.white,
+                            borderRadius: BorderRadius.circular(22),
+                            border: Border.all(
+                              color: isDark ? const Color(0xFF2B3A36) : const Color(0xFFE2ECE8),
+                              width: 1.2,
+                            ),
+                            boxShadow: isDark
+                                ? null
+                                : [
+                                    BoxShadow(
+                                      color: const Color(0xFF00796B).withValues(alpha: 0.04),
+                                      blurRadius: 14,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ],
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.all(6),
                                         decoration: BoxDecoration(
-                                          color: isDark ? const Color(0xFF1E4631) : const Color(0xFFDCFCE7),
-                                          borderRadius: BorderRadius.circular(6),
+                                          color: const Color(0xFF16A34A).withValues(alpha: 0.1),
+                                          borderRadius: BorderRadius.circular(8),
                                         ),
-                                        child: const Row(
-                                          mainAxisSize: MainAxisSize.min,
+                                        child: const Icon(Icons.shield_outlined, size: 19, color: Color(0xFF16A34A)),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Text(
+                                        context.tr('connected_caregivers'),
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                          color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF16A34A).withValues(alpha: 0.12),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Text(
+                                      context.tr('active_caregivers_fmt', params: {'count': linkedCaregivers.length.toString()}),
+                                      style: const TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.bold,
+                                        color: Color(0xFF16A34A),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 14),
+                              if (linkedCaregivers.isEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(vertical: 8),
+                                  child: Row(
+                                    children: [
+                                      Icon(Icons.info_outline_rounded, size: 18, color: isDark ? Colors.white38 : Colors.grey.shade500),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          context.tr('no_caregivers'),
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            color: isDark ? Colors.white60 : const Color(0xFF4A6B63),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              else
+                                ...linkedCaregivers.asMap().entries.map((entry) {
+                                  final index = entry.key;
+                                  final cg = entry.value;
+                                  final cgName = cg['name']?.toString() ?? 'Caregiver';
+                                  final cgEmail = cg['email']?.toString() ?? '';
+                                  final isLast = index == linkedCaregivers.length - 1;
+                                  return Column(
+                                    children: [
+                                      Padding(
+                                        padding: const EdgeInsets.symmetric(vertical: 6),
+                                        child: Row(
                                           children: [
-                                            Text(
-                                              'Linked',
-                                              style: TextStyle(
-                                                fontSize: 10.5,
-                                                fontWeight: FontWeight.bold,
-                                                color: Color(0xFF16A34A),
+                                            CircleAvatar(
+                                              radius: 18,
+                                              backgroundColor: const Color(0xFF00796B).withValues(alpha: 0.15),
+                                              child: Text(
+                                                cgName.isNotEmpty ? cgName[0].toUpperCase() : 'C',
+                                                style: const TextStyle(
+                                                  fontWeight: FontWeight.bold,
+                                                  color: Color(0xFF00796B),
+                                                  fontSize: 14,
+                                                ),
                                               ),
                                             ),
-                                            SizedBox(width: 3),
-                                            Icon(Icons.check_circle_rounded, size: 11, color: Color(0xFF16A34A)),
+                                            const SizedBox(width: 12),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    cgName,
+                                                    style: TextStyle(
+                                                      fontSize: 14.5,
+                                                      fontWeight: FontWeight.bold,
+                                                      color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                                                    ),
+                                                  ),
+                                                  if (cgEmail.isNotEmpty)
+                                                    Text(
+                                                      cgEmail,
+                                                      style: TextStyle(
+                                                        fontSize: 12,
+                                                        color: isDark ? Colors.white54 : Colors.grey.shade600,
+                                                      ),
+                                                    ),
+                                                ],
+                                              ),
+                                            ),
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                              decoration: BoxDecoration(
+                                                color: isDark ? const Color(0xFF1E4631) : const Color(0xFFDCFCE7),
+                                                borderRadius: BorderRadius.circular(8),
+                                              ),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  const Icon(Icons.check_circle_rounded, size: 12, color: Color(0xFF16A34A)),
+                                                  const SizedBox(width: 4),
+                                                  Text(
+                                                    context.tr('linked'),
+                                                    style: const TextStyle(
+                                                      fontSize: 11,
+                                                      fontWeight: FontWeight.bold,
+                                                      color: Color(0xFF16A34A),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
                                           ],
                                         ),
-                                      )
-                                    : null,
-                              ),
+                                      ),
+                                      if (!isLast) const Divider(height: 14),
+                                    ],
+                                  );
+                                }),
                             ],
                           ),
                         ),
@@ -586,25 +730,26 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
                           onPressed: () async {
                             final appProvider = context.read<AppProvider>();
                             final messenger = ScaffoldMessenger.of(context);
+                            final clearedMsg = context.tr('progress_cleared');
                             final confirm = await showDialog<bool>(
                               context: context,
                               builder: (context) => AlertDialog(
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                                title: const Row(
+                                title: Row(
                                   children: [
-                                    Icon(Icons.warning_amber_rounded, color: Color(0xFFDC2626), size: 24),
-                                    SizedBox(width: 8),
-                                    Text('Clear Progress?'),
+                                    const Icon(Icons.warning_amber_rounded, color: Color(0xFFDC2626), size: 24),
+                                    const SizedBox(width: 8),
+                                    Text(context.tr('clear_progress_title')),
                                   ],
                                 ),
-                                content: const Text(
-                                  'This will delete your local game score history stored on this device. Your account and caregiver connection will remain safe.',
-                                  style: TextStyle(fontSize: 14, height: 1.35),
+                                content: Text(
+                                  context.tr('clear_progress_desc'),
+                                  style: const TextStyle(fontSize: 14, height: 1.35),
                                 ),
                                 actions: [
                                   TextButton(
                                     onPressed: () => Navigator.pop(context, false),
-                                    child: const Text('Cancel', style: TextStyle(fontWeight: FontWeight.w600)),
+                                    child: Text(context.tr('cancel'), style: const TextStyle(fontWeight: FontWeight.w600)),
                                   ),
                                   ElevatedButton(
                                     onPressed: () => Navigator.pop(context, true),
@@ -613,7 +758,7 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
                                       foregroundColor: Colors.white,
                                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                                     ),
-                                    child: const Text('Clear', style: TextStyle(fontWeight: FontWeight.bold)),
+                                    child: Text(context.tr('clear'), style: const TextStyle(fontWeight: FontWeight.bold)),
                                   ),
                                 ],
                               ),
@@ -622,7 +767,7 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
                               await appProvider.clearProgress();
                               messenger.showSnackBar(
                                 SnackBar(
-                                  content: const Text('Local progress data cleared successfully.'),
+                                  content: Text(clearedMsg),
                                   backgroundColor: const Color(0xFF00796B),
                                   behavior: SnackBarBehavior.floating,
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -631,9 +776,9 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
                             }
                           },
                           icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFDC2626), size: 19),
-                          label: const Text(
-                            'Clear Local Progress',
-                            style: TextStyle(
+                          label: Text(
+                            context.tr('clear_local_progress'),
+                            style: const TextStyle(
                               color: Color(0xFFDC2626),
                               fontWeight: FontWeight.bold,
                               fontSize: 14,
@@ -647,6 +792,73 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
                               width: 1.2,
                             ),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+
+                        // Aesthetic Log Out Button Card
+                        Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: () => LogoutConfirmDialog.show(context),
+                            borderRadius: BorderRadius.circular(16),
+                            child: Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+                              decoration: BoxDecoration(
+                                color: isDark ? const Color(0xFF261414) : const Color(0xFFFEF2F2),
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: isDark ? const Color(0xFF5A2525) : const Color(0xFFFECACA),
+                                  width: 1.2,
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(9),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFDC2626).withValues(alpha: 0.12),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(
+                                      Icons.logout_rounded,
+                                      color: Color(0xFFDC2626),
+                                      size: 20,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          context.tr('logout'),
+                                          style: const TextStyle(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.bold,
+                                            color: Color(0xFFDC2626),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          context.tr('sign_out_device'),
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const Icon(
+                                    Icons.chevron_right_rounded,
+                                    color: Color(0xFFDC2626),
+                                    size: 22,
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
                         const SizedBox(height: 24),

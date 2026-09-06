@@ -56,6 +56,8 @@ void main() async {
   final firebaseLinkService = FirebaseLinkService(notificationService);
 
   // 5. Initialize background native plugins asynchronously so runApp never blocks
+  final isAudioSaved = hiveService.getSetting<bool>('audio_effects_enabled', true);
+  voiceService.setAudioEnabled(isAudioSaved);
   voiceService.init().catchError((e) => debugPrint('VoiceService init notice: $e'));
   reminderService.init().catchError((e) => debugPrint('ReminderService init notice: $e'));
   notificationService.init().catchError((e) => debugPrint('NotificationService init notice: $e'));
