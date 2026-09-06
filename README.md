@@ -37,15 +37,19 @@
 ### 🧑‍⚕️ Caregiver Dashboard
 - **Dual & Multi-Caregiver Support** — Multiple family members or nurses can simultaneously link to a single patient's profile using the secure 6-character `Connect Code`.
 - **Consent-Driven Handshake** — Connection requests arrive in the patient's in-app Notification Drawer, requiring patient review and approval before linking.
-- **Patient Overview** — Real-time telemetry cards showing linked patients' cognitive health score, accuracy trends, and streak status with time-aware greetings.
+- **Patient Overview & Live Telemetry** — Real-time telemetry cards showing linked patients' cognitive health score, accuracy trends, active days consistency, and streak status with time-aware greetings.
 - **Multi-Patient Task Dropdown Accordion** — Tap any linked patient card to smoothly expand and reveal their real-time cognitive tasks, accuracy %, difficulty level, and duration.
+- **Direct Game & Health Reminders Hub** — Quick action card positioned prominently above recent cognitive sessions. Allows caregivers to send instant interactive notifications to individual patients or batch-alert all patients via the `Select All` toggle. Features 4 categorized alerts:
+  - 🧠 *Brain Exercises* — Reminds patient to complete daily cognitive training games.
+  - 💧 *Hydration Reminder* — Gentle nudges to drink water throughout the day.
+  - 💊 *Daily Medication* — Timely medication adherence reminders.
+  - 🌟 *Wellness Check-In* — Thoughtful check-ins to monitor patient emotional well-being.
 - **Real-Time Cloud Sync** — Sync button with live status indicator (Green dot = synced, Orange = pending) and 2.3-second auto-closing confirmation modal.
-- **Direct Game & Health Reminders** — Instantly send high-priority push notifications and in-app alerts to one or multiple linked patients to prompt daily brain exercises, hydration, or medication routines.
 - **Smart Alerts Engine** — Automatically analyzes last 10 sessions and surfaces alerts for:
   - 🔴 *Repeated Struggle* — accuracy repeatedly below threshold (>20% plunge).
   - 🟡 *Activity Gaps* — no gameplay for 48+ hours.
   - 🟠 *Unusual Decline* — significant performance or reaction-time deviation.
-- **Push Notifications** — Critical alerts trigger real-time local push notifications.
+- **Push Notifications** — Critical alerts trigger real-time local push notifications with senior-safe haptic patterns.
 
 ### 🔐 Admin Console
 - Platform health dashboard with aggregated stats (active users, sessions, distributions).
@@ -459,6 +463,8 @@ NeuroVerse/
 │                       └── launch_background.xml   # Dark emerald splash background
 │
 ├── assets/
+│   ├── audio/
+│   │   └── voice/                        # Studio audio assets for 6 languages (en, hi, bn, as, mni, miz)
 │   └── images/
 │       ├── app_icon.jpg                  # Circular glowing brain — launcher icon
 │       └── splash_bg.jpg                 # Emerald neural background for splash screen
@@ -474,8 +480,10 @@ NeuroVerse/
     │       └── app_theme.dart            # ThemeData — typography, card, input styles
     │
     ├── core/
+    │   ├── localization/
+    │   │   └── app_translations.dart             # Complete 224+ key translations across 6 NE Indian languages
     │   ├── models/
-    │   │   └── game_session.dart         # GameSession model (Hive @HiveType)
+    │   │   └── game_session.dart                 # GameSession model (Hive @HiveType)
     │   ├── services/
     │   │   ├── q_learning_service.dart           # Q-table, state-action rewards
     │   │   ├── adaptive_intelligence_service.dart # Maps session outcome → difficulty
@@ -486,7 +494,8 @@ NeuroVerse/
     │   │   ├── sync_service.dart                  # Offline queue → Firestore batch sync
     │   │   └── voice_service.dart                 # FlutterTTS + SpeechToText wrapper
     │   └── widgets/
-    │       └── about_neuroverse_dialog.dart        # Reusable About dialog
+    │       ├── about_neuroverse_dialog.dart        # Reusable About dialog
+    │       └── active_days_dialog.dart             # 14-day interactive activity & streak calendar
     │
     ├── data/
     │   ├── local/
