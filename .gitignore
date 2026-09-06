@@ -54,3 +54,6 @@ firebase.json
 *.doc
 *.docx
 flutter_*.png
+
+# Scratch and temporary scripts
+scratch/
