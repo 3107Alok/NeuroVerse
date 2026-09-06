@@ -777,6 +777,7 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
   final Set<String> _initialSeenDocIds = {};
   bool _isFirstNotificationBatch = true;
   bool _isFirstAnnouncementBatch = true;
+  Timer? _oneAMScheduleTimer;
   late AnimationController _syncController;
   late AnimationController _micPulseController;
   late Animation<double> _micBorderPulse;
@@ -804,12 +805,15 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
     } catch (_) {}
 
     _initRealtimeNotificationListeners();
+    _autoClearPastNotifications();
+    _scheduleNext1AMAutoClear();
   }
 
   @override
   void dispose() {
     _patientNotificationSub?.cancel();
     _announcementsSub?.cancel();
+    _oneAMScheduleTimer?.cancel();
     _syncController.dispose();
     _micPulseController.dispose();
     super.dispose();
@@ -849,6 +853,60 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
           .snapshots();
     } catch (_) {
       return null;
+    }
+  }
+
+  DateTime _getLatest1AMCutoff() {
+    final now = DateTime.now();
+    if (now.hour >= 1) {
+      return DateTime(now.year, now.month, now.day, 1, 0, 0);
+    } else {
+      return DateTime(now.year, now.month, now.day, 1, 0, 0).subtract(const Duration(days: 1));
+    }
+  }
+
+  void _scheduleNext1AMAutoClear() {
+    _oneAMScheduleTimer?.cancel();
+    final now = DateTime.now();
+    DateTime next1AM = DateTime(now.year, now.month, now.day, 1, 0, 0);
+    if (!next1AM.isAfter(now)) {
+      next1AM = next1AM.add(const Duration(days: 1));
+    }
+    final delay = next1AM.difference(now);
+    _oneAMScheduleTimer = Timer(delay, () {
+      _autoClearPastNotifications();
+      _scheduleNext1AMAutoClear();
+      if (mounted) setState(() {});
+    });
+  }
+
+  Future<void> _autoClearPastNotifications() async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    try {
+      final cutoff1AM = _getLatest1AMCutoff();
+      final oldDocs = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .collection('notifications')
+          .get();
+
+      final batch = FirebaseFirestore.instance.batch();
+      int deleteCount = 0;
+      for (final doc in oldDocs.docs) {
+        final data = doc.data();
+        final ts = data['createdAt'];
+        if (ts is Timestamp && ts.toDate().isBefore(cutoff1AM)) {
+          batch.delete(doc.reference);
+          deleteCount++;
+        }
+      }
+      if (deleteCount > 0) {
+        await batch.commit();
+        debugPrint('Auto-cleared $deleteCount expired notifications before 1:00 AM.');
+      }
+    } catch (e) {
+      debugPrint('Note on auto-clearing past notifications: $e');
     }
   }
 
@@ -1085,9 +1143,16 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
               return StreamBuilder<QuerySnapshot>(
                 stream: _getDirectNotificationsStream(),
                 builder: (context, notifSnap) {
-                  final unreadNotifs = (notifSnap.data?.docs ?? [])
-                      .where((d) => (d.data() as Map<String, dynamic>)['isRead'] != true)
-                      .length;
+                  final cutoff1AM = _getLatest1AMCutoff();
+                  final unreadNotifs = (notifSnap.data?.docs ?? []).where((d) {
+                    final data = d.data() as Map<String, dynamic>;
+                    if (data['isRead'] == true) return false;
+                    final ts = data['createdAt'];
+                    if (ts is Timestamp) {
+                      return ts.toDate().isAfter(cutoff1AM);
+                    }
+                    return true;
+                  }).length;
                   final totalCount = requestCount + unreadNotifs;
 
                   return Stack(
@@ -1310,12 +1375,25 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
                           return const Center(child: CircularProgressIndicator());
                         }
 
+                        final cutoff1AM = _getLatest1AMCutoff();
                         final linkDocs = linkSnap.data?.docs ?? [];
-                        final notifDocs = notifSnap.data?.docs ?? [];
+                        final notifDocs = (notifSnap.data?.docs ?? []).where((d) {
+                          final data = d.data() as Map<String, dynamic>;
+                          final ts = data['createdAt'];
+                          if (ts is Timestamp) {
+                            return ts.toDate().isAfter(cutoff1AM);
+                          }
+                          return true;
+                        }).toList();
                         final announceDocs = (announceSnap.data?.docs ?? []).where((d) {
                           final data = d.data() as Map<String, dynamic>;
                           final t = data['target'] as String? ?? 'all';
-                          return t == 'all' || t == 'patient';
+                          if (t != 'all' && t != 'patient') return false;
+                          final ts = data['createdAt'];
+                          if (ts is Timestamp) {
+                            return ts.toDate().isAfter(cutoff1AM);
+                          }
+                          return true;
                         }).toList();
 
                         final totalItems = linkDocs.length + notifDocs.length + announceDocs.length;
