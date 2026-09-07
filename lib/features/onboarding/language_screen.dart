@@ -129,7 +129,7 @@ class _LanguageScreenState extends State<LanguageScreen> {
                   provider.setAppLanguage(_selectedLanguage);
                   provider.setVoiceLanguage(_selectedLanguage);
 
-                  Navigator.of(context).pushReplacement(
+                  Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (context) => SetupProfileScreen(
                         initialLanguage: _selectedLanguage,

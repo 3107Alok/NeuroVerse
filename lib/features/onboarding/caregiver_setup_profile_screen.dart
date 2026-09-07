@@ -161,8 +161,9 @@ class _CaregiverSetupProfileScreenState extends State<CaregiverSetupProfileScree
       }
 
       if (mounted) {
-        Navigator.of(context).pushReplacement(
+        Navigator.of(context).pushAndRemoveUntil(
           MaterialPageRoute(builder: (context) => const CaregiverMainScreen()),
+          (route) => false,
         );
       }
     } catch (e) {

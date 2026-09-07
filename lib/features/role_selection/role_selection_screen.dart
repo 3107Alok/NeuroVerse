@@ -27,7 +27,7 @@ class RoleSelectionScreen extends StatelessWidget {
               ElevatedButton.icon(
                 onPressed: () {
                   context.read<AppProvider>().setRole('patient');
-                  Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const LanguageScreen()));
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => const LanguageScreen()));
                 },
                 icon: const Icon(Icons.person, size: 32),
                 label: const Text('I am a Patient'),
@@ -40,7 +40,7 @@ class RoleSelectionScreen extends StatelessWidget {
               ElevatedButton.icon(
                 onPressed: () {
                   context.read<AppProvider>().setRole('caregiver');
-                  Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const CaregiverSetupProfileScreen()));
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => const CaregiverSetupProfileScreen()));
                 },
                 icon: const Icon(Icons.favorite, size: 32),
                 label: const Text('I am a Caregiver'),

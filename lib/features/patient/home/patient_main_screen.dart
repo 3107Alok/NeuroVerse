@@ -797,6 +797,20 @@ class PatientMainScreen extends StatefulWidget {
 
 class _PatientMainScreenState extends State<PatientMainScreen> with TickerProviderStateMixin {
   int _currentIndex = 0;
+  final List<int> _tabHistory = [];
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  void _onTabTapped(int index) {
+    if (_currentIndex == index) return;
+    _dismissHint();
+    if (index == 0) {
+      _tabHistory.clear();
+    } else {
+      _tabHistory.remove(index);
+      _tabHistory.add(_currentIndex);
+    }
+    setState(() => _currentIndex = index);
+  }
   bool _notifications = true;
   StreamSubscription<QuerySnapshot>? _patientNotificationSub;
   StreamSubscription<QuerySnapshot>? _announcementsSub;
@@ -923,30 +937,32 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
   }
 
   void _listenToUserSuspension() {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (uid != null) {
-      _userStatusSub = FirebaseFirestore.instance.collection('users').doc(uid).snapshots().listen((doc) async {
-        if (doc.exists && doc.data() != null) {
-          final isSuspended = doc.data()?['isSuspended'] == true;
-          if (isSuspended) {
-            await FirebaseAuth.instance.signOut();
-            if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  backgroundColor: Colors.red,
-                  content: Text('Your account has been suspended by the administrator.'),
-                  duration: Duration(seconds: 5),
-                ),
-              );
-              Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute(builder: (_) => const AuthScreen()),
-                (route) => false,
-              );
+    try {
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid != null) {
+        _userStatusSub = FirebaseFirestore.instance.collection('users').doc(uid).snapshots().listen((doc) async {
+          if (doc.exists && doc.data() != null) {
+            final isSuspended = doc.data()?['isSuspended'] == true;
+            if (isSuspended) {
+              await FirebaseAuth.instance.signOut();
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    backgroundColor: Colors.red,
+                    content: Text('Your account has been suspended by the administrator.'),
+                    duration: Duration(seconds: 5),
+                  ),
+                );
+                Navigator.of(context).pushAndRemoveUntil(
+                  MaterialPageRoute(builder: (_) => const AuthScreen()),
+                  (route) => false,
+                );
+              }
             }
           }
-        }
-      }, onError: (_) {});
-    }
+        }, onError: (_) {});
+      }
+    } catch (_) {}
   }
 
   DateTime _getLatest1AMCutoff() {
@@ -1106,6 +1122,7 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
     final isSmall = screenWidth < 360;
 
     final scaffold = Scaffold(
+      key: _scaffoldKey,
       appBar: AppBar(
         automaticallyImplyLeading: false,
         titleSpacing: 12,
@@ -1366,26 +1383,49 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
       ),
     );
 
-    if (!_showGamesHint || _currentIndex != 0) {
-      return scaffold;
-    }
-
-    return Stack(
-      children: [
-        scaffold,
-        Positioned.fill(
-          child: Listener(
-            behavior: HitTestBehavior.translucent,
-            onPointerDown: (_) => _dismissHint(),
-            child: IgnorePointer(
-              child: GamesNavigationHint(
-                isVisible: true,
-                targetKey: _gamesTabKey,
+    final Widget rootContent = (!_showGamesHint || _currentIndex != 0)
+        ? scaffold
+        : Stack(
+            children: [
+              scaffold,
+              Positioned.fill(
+                child: Listener(
+                  behavior: HitTestBehavior.translucent,
+                  onPointerDown: (_) => _dismissHint(),
+                  child: IgnorePointer(
+                    child: GamesNavigationHint(
+                      isVisible: true,
+                      targetKey: _gamesTabKey,
+                    ),
+                  ),
+                ),
               ),
-            ),
-          ),
-        ),
-      ],
+            ],
+          );
+
+    return PopScope(
+      canPop: _currentIndex == 0 && _tabHistory.isEmpty,
+      onPopInvokedWithResult: (bool didPop, Object? result) {
+        if (didPop) return;
+        if (_scaffoldKey.currentState?.isEndDrawerOpen ?? false) {
+          _scaffoldKey.currentState?.closeEndDrawer();
+          return;
+        }
+        if (_scaffoldKey.currentState?.isDrawerOpen ?? false) {
+          _scaffoldKey.currentState?.closeDrawer();
+          return;
+        }
+        if (_showGamesHint) {
+          _dismissHint();
+        }
+        if (_tabHistory.isNotEmpty) {
+          final prevTab = _tabHistory.removeLast();
+          setState(() => _currentIndex = prevTab);
+        } else if (_currentIndex != 0) {
+          setState(() => _currentIndex = 0);
+        }
+      },
+      child: rootContent,
     );
   }
 
@@ -1608,7 +1648,7 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
         }
         if (!mounted) return;
         Navigator.of(context).pop();
-        setState(() => _currentIndex = 1);
+        _onTabTapped(1);
       },
     );
   }
@@ -1793,8 +1833,7 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
 
     return InkWell(
       onTap: () {
-        _dismissHint();
-        setState(() => _currentIndex = index);
+        _onTabTapped(index);
       },
       child: Center(
         child: itemWidget,
@@ -1809,7 +1848,7 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
       initialAudio: context.read<AppProvider>().isAudioEffectsEnabled,
       onNotificationsChanged: (val) => setState(() => _notifications = val),
       onAudioChanged: (val) {},
-      onEditProfile: () => setState(() => _currentIndex = 3),
+      onEditProfile: () => _onTabTapped(3),
       onSignOut: () => _handleSignOut(context),
     );
   }

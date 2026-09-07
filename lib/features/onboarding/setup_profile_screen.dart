@@ -251,8 +251,9 @@ class _SetupProfileScreenState extends State<SetupProfileScreen> {
                     }
 
                     if (context.mounted) {
-                      Navigator.of(context).pushReplacement(
+                      Navigator.of(context).pushAndRemoveUntil(
                         MaterialPageRoute(builder: (context) => const PatientMainScreen()),
+                        (route) => false,
                       );
                     }
                   } catch (e) {

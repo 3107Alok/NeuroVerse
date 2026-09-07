@@ -46,6 +46,18 @@ class CaregiverMainScreen extends StatefulWidget {
 
 class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTickerProviderStateMixin {
   int _currentIndex = 0;
+  final List<int> _tabHistory = [];
+
+  void _switchTab(int index) {
+    if (_currentIndex == index) return;
+    if (index == 0) {
+      _tabHistory.clear();
+    } else {
+      _tabHistory.remove(index);
+      _tabHistory.add(_currentIndex);
+    }
+    setState(() => _currentIndex = index);
+  }
   final Set<String> _expandedPatientIds = {};
   bool _hasInitializedPatientsExpansion = false;
   late final SmartAlertsService _alertsService = SmartAlertsService();
@@ -76,30 +88,32 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
   }
 
   void _listenToCaregiverSuspension() {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (uid != null) {
-      _caregiverStatusSub = FirebaseFirestore.instance.collection('users').doc(uid).snapshots().listen((doc) async {
-        if (doc.exists && doc.data() != null) {
-          final isSuspended = doc.data()?['isSuspended'] == true;
-          if (isSuspended) {
-            await FirebaseAuth.instance.signOut();
-            if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  backgroundColor: Colors.red,
-                  content: Text('Your account has been suspended by the administrator.'),
-                  duration: Duration(seconds: 5),
-                ),
-              );
-              Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute(builder: (_) => const AuthScreen()),
-                (route) => false,
-              );
+    try {
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid != null) {
+        _caregiverStatusSub = FirebaseFirestore.instance.collection('users').doc(uid).snapshots().listen((doc) async {
+          if (doc.exists && doc.data() != null) {
+            final isSuspended = doc.data()?['isSuspended'] == true;
+            if (isSuspended) {
+              await FirebaseAuth.instance.signOut();
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    backgroundColor: Colors.red,
+                    content: Text('Your account has been suspended by the administrator.'),
+                    duration: Duration(seconds: 5),
+                  ),
+                );
+                Navigator.of(context).pushAndRemoveUntil(
+                  MaterialPageRoute(builder: (_) => const AuthScreen()),
+                  (route) => false,
+                );
+              }
             }
           }
-        }
-      }, onError: (_) {});
-    }
+        }, onError: (_) {});
+      }
+    } catch (_) {}
   }
 
   void _initAdminAnnouncementsListener() {
@@ -207,7 +221,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
     final unselectedColor = isDark ? Colors.white54 : Colors.grey.shade600;
 
     return InkWell(
-      onTap: () => setState(() => _currentIndex = index),
+      onTap: () => _switchTab(index),
       borderRadius: BorderRadius.circular(14),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 2),
@@ -258,8 +272,19 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
     final screenWidth = MediaQuery.of(context).size.width;
     final isSmall = screenWidth < 360;
 
-    return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
+    return PopScope(
+      canPop: _currentIndex == 0 && _tabHistory.isEmpty,
+      onPopInvokedWithResult: (bool didPop, Object? result) {
+        if (didPop) return;
+        if (_tabHistory.isNotEmpty) {
+          final prevTab = _tabHistory.removeLast();
+          setState(() => _currentIndex = prevTab);
+        } else if (_currentIndex != 0) {
+          setState(() => _currentIndex = 0);
+        }
+      },
+      child: Scaffold(
+        backgroundColor: theme.scaffoldBackgroundColor,
       extendBody: false,
       appBar: AppBar(
         automaticallyImplyLeading: false,
@@ -392,7 +417,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
             ),
             tooltip: 'Smart Alerts',
             onPressed: () {
-              setState(() => _currentIndex = 2); // Jump to Alerts Tab!
+              _switchTab(2); // Jump to Alerts Tab!
             },
           ),
           IconButton(
@@ -450,8 +475,9 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   // 1. OVERVIEW TAB
   Widget _buildOverviewTab() {
@@ -693,7 +719,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                     if (patients.isNotEmpty) ...[
                       const SizedBox(width: 8),
                       InkWell(
-                        onTap: () => setState(() => _currentIndex = 1),
+                        onTap: () => _switchTab(1),
                         borderRadius: BorderRadius.circular(12),
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -2530,7 +2556,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
             isClosed = true;
             Navigator.of(dialogCtx).pop();
             if (mounted) {
-              setState(() => _currentIndex = 0);
+              _switchTab(0);
             }
           }
         });
@@ -2567,7 +2593,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                         autoRedirectTimer?.cancel();
                         Navigator.of(dialogCtx).pop();
                         if (mounted) {
-                          setState(() => _currentIndex = 0);
+                          _switchTab(0);
                         }
                       }
                     },
@@ -3608,7 +3634,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
           ElevatedButton(
             onPressed: () {
               Navigator.pop(ctx);
-              setState(() => _currentIndex = 1);
+              _switchTab(1);
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF00796B),
@@ -4481,7 +4507,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                                   InkWell(
                                     onTap: () {
                                       Navigator.pop(ctx);
-                                      setState(() => _currentIndex = 3);
+                                      _switchTab(3);
                                     },
                                     borderRadius: BorderRadius.circular(10),
                                     child: Container(
