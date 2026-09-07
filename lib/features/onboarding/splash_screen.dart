@@ -11,6 +11,9 @@ import '../caregiver/overview/caregiver_main_screen.dart';
 import '../admin/dashboard/admin_main_screen.dart';
 import '../auth/auth_screen.dart';
 import '../role_selection/role_selection_screen.dart';
+import 'dart:math';
+import 'setup_profile_screen.dart';
+import 'caregiver_setup_profile_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -61,18 +64,25 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
 
     // Verify email for password-based accounts before allowing into the app
     final isPasswordProvider = user.providerData.any((p) => p.providerId == 'password');
-    if (isPasswordProvider && !user.emailVerified) {
-      await FirebaseAuth.instance.signOut();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Please verify your email before logging in. Check your inbox!')),
-        );
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (context) => const AuthScreen()),
-        );
+    if (isPasswordProvider) {
+      try {
+        await user.reload();
+      } catch (_) {}
+      final refreshedUser = FirebaseAuth.instance.currentUser;
+      if (refreshedUser != null && !refreshedUser.emailVerified) {
+        await FirebaseAuth.instance.signOut();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Please verify your email before logging in. Check your inbox!')),
+          );
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (context) => const AuthScreen()),
+          );
+        }
+        return;
       }
-      return;
     }
+    if (!mounted) return;
 
     final hive = context.read<HiveService>();
     final appProvider = context.read<AppProvider>();
@@ -140,9 +150,19 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
 
       // Case B: Role is Caregiver
       if (firestoreRole == 'caregiver') {
+        if (firestoreName == null || firestoreName.trim().isEmpty) {
+          // Profile incomplete -> route to setup
+          if (mounted) {
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(builder: (context) => const CaregiverSetupProfileScreen()),
+            );
+          }
+          return;
+        }
+
         appProvider.setRole('caregiver');
         appProvider.setUserProfile(
-          firestoreName ?? '',
+          firestoreName,
           data['age']?.toString() ?? '',
           data['gender']?.toString() ?? '',
           'English',
@@ -150,7 +170,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
         await hive.saveUserProfile({
           'uid': user.uid,
           'role': 'caregiver',
-          'name': firestoreName ?? '',
+          'name': firestoreName,
           'email': user.email ?? '',
           'age': data['age']?.toString() ?? '',
           'gender': data['gender']?.toString() ?? '',
@@ -165,7 +185,30 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
 
       // Case C: Role is Patient
       if (firestoreRole == 'patient') {
-        final shareCode = data['shareCode']?.toString() ?? data['connectCode']?.toString() ?? '';
+        if (firestoreName == null || firestoreName.trim().isEmpty) {
+          // Profile incomplete -> route to setup
+          if (mounted) {
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(builder: (context) => const SetupProfileScreen()),
+            );
+          }
+          return;
+        }
+
+        // Ensure shareCode is NEVER empty or '---'
+        var shareCode = data['shareCode']?.toString() ?? data['connectCode']?.toString() ?? '';
+        if (shareCode.isEmpty || shareCode == '---') {
+          const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+          final rand = Random();
+          shareCode = String.fromCharCodes(Iterable.generate(6, (_) => chars.codeUnitAt(rand.nextInt(chars.length))));
+          try {
+            await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
+              'shareCode': shareCode,
+              'connectCode': shareCode,
+            }, SetOptions(merge: true));
+          } catch (_) {}
+        }
+
         String? caretakerName = data['caretakerName']?.toString();
         if (firestoreCaregiverId != null && firestoreCaregiverId.isNotEmpty && caretakerName == null) {
           try {
@@ -179,7 +222,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
 
         appProvider.setRole('patient');
         appProvider.setUserProfile(
-          firestoreName ?? '',
+          firestoreName,
           data['age']?.toString() ?? '',
           data['gender']?.toString() ?? '',
           lang,
@@ -190,7 +233,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
         await hive.saveUserProfile({
           'uid': user.uid,
           'role': 'patient',
-          'name': firestoreName ?? '',
+          'name': firestoreName,
           'email': user.email ?? '',
           'age': data['age']?.toString() ?? '',
           'gender': data['gender']?.toString() ?? '',

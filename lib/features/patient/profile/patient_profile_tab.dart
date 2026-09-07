@@ -42,21 +42,37 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       final rand = Random();
       String code = '';
-      while (true) {
+      for (int i = 0; i < 3; i++) {
         code = String.fromCharCodes(Iterable.generate(6, (_) => chars.codeUnitAt(rand.nextInt(chars.length))));
-        final snap = await FirebaseFirestore.instance.collection('users').where('shareCode', isEqualTo: code).get();
-        if (snap.docs.isEmpty) break;
+        try {
+          final snap = await FirebaseFirestore.instance
+              .collection('users')
+              .where('shareCode', isEqualTo: code)
+              .get()
+              .timeout(const Duration(seconds: 3));
+          if (snap.docs.isEmpty) break;
+        } catch (_) {
+          break;
+        }
+      }
+      if (code.isEmpty) {
+        code = String.fromCharCodes(Iterable.generate(6, (_) => chars.codeUnitAt(rand.nextInt(chars.length))));
       }
       await FirebaseFirestore.instance.collection('users').doc(uid).set({
         'shareCode': code,
         'connectCode': code,
       }, SetOptions(merge: true));
       if (mounted) {
-        final hive = context.read<HiveService>();
-        final prof = hive.getUserProfile() ?? {};
-        prof['shareCode'] = code;
-        prof['connectCode'] = code;
-        await hive.saveUserProfile(prof);
+        try {
+          final hive = Provider.of<HiveService?>(context, listen: false);
+          if (hive != null) {
+            final prof = hive.getUserProfile() ?? {};
+            prof['shareCode'] = code;
+            prof['connectCode'] = code;
+            await hive.saveUserProfile(prof);
+          }
+        } catch (_) {}
+        setState(() {});
       }
     } catch (_) {} finally {
       _isGeneratingCode = false;
@@ -78,8 +94,10 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
         final rawCode = userData?['shareCode']?.toString() ?? userData?['connectCode']?.toString();
         String shareCode = (rawCode != null && rawCode.isNotEmpty && rawCode != '---') ? rawCode : '';
         if (shareCode.isEmpty) {
-          final hiveProfile = context.read<HiveService>().getUserProfile();
-          shareCode = hiveProfile?['shareCode']?.toString() ?? hiveProfile?['connectCode']?.toString() ?? '';
+          try {
+            final hiveProfile = Provider.of<HiveService?>(context, listen: false)?.getUserProfile();
+            shareCode = hiveProfile?['shareCode']?.toString() ?? hiveProfile?['connectCode']?.toString() ?? '';
+          } catch (_) {}
         }
         if (shareCode.isEmpty && uid.isNotEmpty && uid != 'Unknown ID') {
           _ensureShareCode(uid);

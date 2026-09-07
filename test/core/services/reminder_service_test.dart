@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:neuroverse_app/core/models/reminder_model.dart';
+import 'package:neuroverse_app/core/services/reminder_service.dart';
 
 void main() {
   group('Reminder Scheduling & Duplicate Prevention Tests', () {
@@ -118,5 +119,81 @@ void main() {
         expect(slots[3], DateTime(2026, 9, 8, 16, 30));
       },
     );
+  });
+
+  group('Reminder Notification Localization Tests', () {
+    final service = ReminderService();
+
+    final medicineReminder = ReminderModel(
+      id: 'med-loc-1',
+      patientId: 'patient-test',
+      caregiverId: 'cg-test',
+      caregiverName: 'Caregiver',
+      type: ReminderType.medicine,
+      title: 'Paracetamol',
+      medicineName: 'Paracetamol',
+      doseQuantity: '1 tablet',
+      mealTiming: MealTiming.afterMeal,
+      startDateTime: DateTime(2026, 9, 8, 14, 0),
+      repeatGapHours: 8,
+      isActive: true,
+      createdAt: DateTime.now(),
+    );
+
+    final hydrationReminder = ReminderModel(
+      id: 'hyd-loc-1',
+      patientId: 'patient-test',
+      caregiverId: 'cg-test',
+      caregiverName: 'Caregiver',
+      type: ReminderType.hydration,
+      title: 'Water',
+      waterQuantity: '250 ml',
+      startDateTime: DateTime(2026, 9, 8, 10, 0),
+      repeatGapHours: 2,
+      isActive: true,
+      createdAt: DateTime.now(),
+    );
+
+    test('English localization produces accurate default notification strings', () {
+      final medTitle = service.buildNotificationTitle(medicineReminder, 'en');
+      final medBody = service.buildNotificationBody(medicineReminder, 'en');
+
+      expect(medTitle, 'Medicine Reminder: Paracetamol 💊');
+      expect(medBody, 'Time to take 1 tablet of Paracetamol (After Meal). Stay healthy!');
+
+      final hydTitle = service.buildNotificationTitle(hydrationReminder, 'en');
+      final hydBody = service.buildNotificationBody(hydrationReminder, 'en');
+
+      expect(hydTitle, 'Hydration Reminder 💧');
+      expect(hydBody, 'Time to drink 250 ml. Regular hydration keeps your mind fresh and energized!');
+    });
+
+    test('Hindi localization translates medicine and hydration notifications accurately', () {
+      final medTitle = service.buildNotificationTitle(medicineReminder, 'hi');
+      final medBody = service.buildNotificationBody(medicineReminder, 'hi');
+
+      expect(medTitle, 'दवाई का समय: Paracetamol 💊');
+      expect(medBody, 'Paracetamol (खाने के बाद) की 1 tablet लेने का समय हो गया है। स्वस्थ रहें!');
+
+      final hydTitle = service.buildNotificationTitle(hydrationReminder, 'hi');
+      final hydBody = service.buildNotificationBody(hydrationReminder, 'hi');
+
+      expect(hydTitle, 'पानी पीने का समय 💧');
+      expect(hydBody, '250 ml पानी पीने का समय हो गया है। पर्याप्त पानी दिमाग को तरोताजा रखता है!');
+    });
+
+    test('Bengali localization translates notifications accurately', () {
+      final medTitle = service.buildNotificationTitle(medicineReminder, 'bn');
+      final medBody = service.buildNotificationBody(medicineReminder, 'bn');
+
+      expect(medTitle, 'ওষুধের সময়: Paracetamol 💊');
+      expect(medBody, 'Paracetamol (খাওয়ার পর)-এর 1 tablet নেওয়ার সময় হয়েছে। সুস্থ থাকুন!');
+
+      final hydTitle = service.buildNotificationTitle(hydrationReminder, 'bn');
+      final hydBody = service.buildNotificationBody(hydrationReminder, 'bn');
+
+      expect(hydTitle, 'জল পানের সময় 💧');
+      expect(hydBody, '250 ml জল পানের সময় হয়েছে। পর্যাপ্ত জল মন ও শরীরকে সতেজ রাখে!');
+    });
   });
 }

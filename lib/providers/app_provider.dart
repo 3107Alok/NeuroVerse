@@ -3,6 +3,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../core/models/game_session.dart';
 import '../data/local/hive_service.dart';
+import '../core/services/reminder_service.dart';
+import '../core/services/notification_service.dart';
 class AppProvider extends ChangeNotifier {
   String? currentUserRole; // 'patient', 'caregiver', 'admin'
   String? userName;
@@ -170,6 +172,12 @@ class AppProvider extends ChangeNotifier {
         await FirebaseFirestore.instance.collection('users').doc(uid).set({
           'language': language,
         }, SetOptions(merge: true));
+
+        // Seamlessly refresh scheduled reminders in the newly selected language
+        if (currentUserRole == null || currentUserRole == 'patient') {
+          ReminderService().syncAndSchedulePatientReminders(uid).catchError((_) {});
+          NotificationService().scheduleDailyReminders().catchError((_) {});
+        }
       }
     } catch (_) {}
   }

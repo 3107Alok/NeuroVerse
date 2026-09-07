@@ -33,6 +33,7 @@
 - **Reliable Daily Reminders & Quiet Hours Guard** — Programmatic suppression between 10:00 PM and 7:00 AM, exact Asia/Kolkata (IST +5:30) timezone scheduling:
   - 🌅 **9:00 AM Morning Reminder** — Encourages daily morning cognitive training.
   - 🌙 **7:00 PM Evening Catch-Up Reminder** — Nudges if no games have been played today (auto-cancels as soon as workout is played).
+  - 🌐 **Offline Multilingual Localization (6 Languages)** — Notifications for medication, hydration, and brain exercises automatically adapt to the patient's selected regional language (English, Hindi, Bengali, Assamese, Manipuri, Mizo) without cloud latency or logic disruption.
 
 ### 🧑‍⚕️ Caregiver Dashboard
 - **Dual & Multi-Caregiver Support** — Multiple family members or nurses can simultaneously link to a single patient's profile using the secure 6-character `Connect Code`.
@@ -715,7 +716,9 @@ flutter build apk --split-per-abi
 | Rate Limiting | `too-many-requests` Firebase exceptions caught and surfaced to UI |
 | Email Verification | Enforced at signup; unverified accounts are blocked |
 | Password Recovery | "Forgot Password?" email flow |
-| Connect Code Expiry | 6-character codes are single-use and stored per-patient |
+| Connect Code Resilience | 6-character unique codes with timeout protection, zero-stall fallback, and auto-repair |
+| Email Verification Reload | Real-time Firebase token reload (`user.reload()`) upon manual email sign-in |
+| Profile Completeness Guard | Strict role & name checks prevent incomplete profiles from bypassing onboarding |
 | Offline Resilience | All game sessions stored locally first; Firestore sync only on connectivity |
 
 ---

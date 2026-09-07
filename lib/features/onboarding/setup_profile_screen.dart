@@ -50,20 +50,27 @@ class _SetupProfileScreenState extends State<SetupProfileScreen> {
     _selectedVoiceLanguage = _selectedLanguage;
   }
 
-  String _generateRandomString() {
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-    final random = Random();
-    return String.fromCharCodes(Iterable.generate(6, (_) => chars.codeUnitAt(random.nextInt(chars.length))));
-  }
 
   Future<String> _getUniqueShareCode() async {
-    while (true) {
-      final code = _generateRandomString();
-      final snapshot = await FirebaseFirestore.instance.collection('users').where('shareCode', isEqualTo: code).get();
-      if (snapshot.docs.isEmpty) {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    final random = Random();
+    for (int i = 0; i < 3; i++) {
+      final code = String.fromCharCodes(Iterable.generate(6, (_) => chars.codeUnitAt(random.nextInt(chars.length))));
+      try {
+        final snapshot = await FirebaseFirestore.instance
+            .collection('users')
+            .where('shareCode', isEqualTo: code)
+            .get()
+            .timeout(const Duration(seconds: 3));
+        if (snapshot.docs.isEmpty) {
+          return code;
+        }
+      } catch (e) {
+        debugPrint('Firestore shareCode query note: $e');
         return code;
       }
     }
+    return String.fromCharCodes(Iterable.generate(6, (_) => chars.codeUnitAt(random.nextInt(chars.length))));
   }
 
   @override

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/reminder_model.dart';
 import 'notification_service.dart';
+import '../../data/local/hive_service.dart';
 
 class ReminderService {
   static final ReminderService _instance = ReminderService._internal();
@@ -83,8 +84,9 @@ class ReminderService {
     final slots = reminder.getScheduledSlots(maxDays: 7, maxSlots: 35);
     if (slots.isEmpty) return;
 
-    final title = _buildNotificationTitle(reminder);
-    final body = _buildNotificationBody(reminder);
+    final langCode = _getPatientLanguageCode();
+    final title = _buildNotificationTitle(reminder, langCode);
+    final body = _buildNotificationBody(reminder, langCode);
 
     for (final slot in slots) {
       // Deterministic notification ID derived from reminder.id and slot timestamp
@@ -209,50 +211,218 @@ class ReminderService {
         );
   }
 
-  String _buildNotificationTitle(ReminderModel reminder) {
+  String buildNotificationTitle(ReminderModel reminder, [String? langCode]) =>
+      _buildNotificationTitle(reminder, langCode);
+
+  String buildNotificationBody(ReminderModel reminder, [String? langCode]) =>
+      _buildNotificationBody(reminder, langCode);
+
+  String _normalizeLang(String? lang) {
+    if (lang == null) return 'en';
+    final l = lang.trim().toLowerCase();
+    if (l == 'hi' || l == 'hindi' || l == 'हिंदी') return 'hi';
+    if (l == 'bn' || l == 'bengali' || l == 'বাংলা') return 'bn';
+    if (l == 'as' || l == 'assamese' || l == 'অসমীয়া') return 'as';
+    if (l == 'mni' || l == 'manipuri' || l == 'মৈতৈলোন') return 'mni';
+    if (l == 'miz' || l == 'mizo') return 'miz';
+    return 'en';
+  }
+
+  String _getPatientLanguageCode() {
+    try {
+      final profile = HiveService().getUserProfile();
+      final lang = profile?['language']?.toString();
+      return _normalizeLang(lang);
+    } catch (_) {
+      return 'en';
+    }
+  }
+
+  String _getMealTimingText(MealTiming? timing, String lang) {
+    if (timing == null || timing == MealTiming.noMeal) return '';
+    switch (lang) {
+      case 'hi':
+        switch (timing) {
+          case MealTiming.beforeMeal:
+            return ' (खाने से पहले)';
+          case MealTiming.afterMeal:
+            return ' (खाने के बाद)';
+          case MealTiming.withMeal:
+            return ' (खाने के साथ)';
+          case MealTiming.noMeal:
+            return '';
+        }
+      case 'bn':
+        switch (timing) {
+          case MealTiming.beforeMeal:
+            return ' (খাওয়ার আগে)';
+          case MealTiming.afterMeal:
+            return ' (খাওয়ার পর)';
+          case MealTiming.withMeal:
+            return ' (খাবারের সাথে)';
+          case MealTiming.noMeal:
+            return '';
+        }
+      case 'as':
+        switch (timing) {
+          case MealTiming.beforeMeal:
+            return ' (খোৱাৰ আগত)';
+          case MealTiming.afterMeal:
+            return ' (খোৱাৰ পিছত)';
+          case MealTiming.withMeal:
+            return ' (খোৱাৰ লগত)';
+          case MealTiming.noMeal:
+            return '';
+        }
+      case 'mni':
+        switch (timing) {
+          case MealTiming.beforeMeal:
+            return ' (চাক চাদ্রিঙেয়দা)';
+          case MealTiming.afterMeal:
+            return ' (চাক চাবা লোইবা মতমদা)';
+          case MealTiming.withMeal:
+            return ' (চাক্কা লোয়ননা)';
+          case MealTiming.noMeal:
+            return '';
+        }
+      case 'miz':
+        switch (timing) {
+          case MealTiming.beforeMeal:
+            return ' (Chaw ei hma)';
+          case MealTiming.afterMeal:
+            return ' (Chaw ei hnu)';
+          case MealTiming.withMeal:
+            return ' (Chaw ei laia)';
+          case MealTiming.noMeal:
+            return '';
+        }
+      default: // en
+        switch (timing) {
+          case MealTiming.beforeMeal:
+            return ' (Before Meal)';
+          case MealTiming.afterMeal:
+            return ' (After Meal)';
+          case MealTiming.withMeal:
+            return ' (With Meal)';
+          case MealTiming.noMeal:
+            return '';
+        }
+    }
+  }
+
+  String _buildNotificationTitle(ReminderModel reminder, [String? langCode]) {
+    final lang = langCode ?? _getPatientLanguageCode();
     switch (reminder.type) {
       case ReminderType.medicine:
         final name = reminder.medicineName?.isNotEmpty == true
             ? reminder.medicineName!
             : reminder.title;
-        return 'Medicine Reminder: $name 💊';
+        switch (lang) {
+          case 'hi':
+            return 'दवाई का समय: $name 💊';
+          case 'bn':
+            return 'ওষুধের সময়: $name 💊';
+          case 'as':
+            return 'ঔষধৰ সময়: $name 💊';
+          case 'mni':
+            return 'হিদাক চাবগী মতম: $name 💊';
+          case 'miz':
+            return 'Damdawi ei hun: $name 💊';
+          default:
+            return 'Medicine Reminder: $name 💊';
+        }
       case ReminderType.hydration:
-        return 'Hydration Reminder 💧';
+        switch (lang) {
+          case 'hi':
+            return 'पानी पीने का समय 💧';
+          case 'bn':
+            return 'জল পানের সময় 💧';
+          case 'as':
+            return 'পানী খোৱাৰ সময় 💧';
+          case 'mni':
+            return 'ঈশিং থকপগী মতম 💧';
+          case 'miz':
+            return 'Tui in hun 💧';
+          default:
+            return 'Hydration Reminder 💧';
+        }
       case ReminderType.dailyActivity:
-        return 'Daily Brain Training 🧠';
+        switch (lang) {
+          case 'hi':
+            return 'दैनिक दिमागी अभ्यास 🧠';
+          case 'bn':
+            return 'দৈনিক মস্তিষ্কের ব্যায়াম 🧠';
+          case 'as':
+            return 'দৈনিক মগজুৰ অনুশীলন 🧠';
+          case 'mni':
+            return 'নোংমগী ৱাখলগী এক্সারসাইজ 🧠';
+          case 'miz':
+            return 'Ni tin thluak insawizawina 🧠';
+          default:
+            return 'Daily Brain Training 🧠';
+        }
     }
   }
 
-  String _buildNotificationBody(ReminderModel reminder) {
+  String _buildNotificationBody(ReminderModel reminder, [String? langCode]) {
+    final lang = langCode ?? _getPatientLanguageCode();
     switch (reminder.type) {
       case ReminderType.medicine:
         final dose = reminder.doseQuantity?.isNotEmpty == true
             ? reminder.doseQuantity!
             : 'prescribed dose';
-        String meal = '';
-        if (reminder.mealTiming != null) {
-          switch (reminder.mealTiming!) {
-            case MealTiming.beforeMeal:
-              meal = ' (Before Meal)';
-              break;
-            case MealTiming.afterMeal:
-              meal = ' (After Meal)';
-              break;
-            case MealTiming.withMeal:
-              meal = ' (With Meal)';
-              break;
-            case MealTiming.noMeal:
-              break;
-          }
+        final medName = reminder.medicineName ?? reminder.title;
+        final meal = _getMealTimingText(reminder.mealTiming, lang);
+
+        switch (lang) {
+          case 'hi':
+            return '$medName$meal की $dose लेने का समय हो गया है। स्वस्थ रहें!';
+          case 'bn':
+            return '$medName$meal-এর $dose নেওয়ার সময় হয়েছে। সুস্থ থাকুন!';
+          case 'as':
+            return '$medName$meal ৰ $dose লোৱাৰ সময় হৈছে। সুস্থ থাকক!';
+          case 'mni':
+            return '$medName$meal গী $dose চাবগী মতম ওইরে। নশাগী য়েংশিনবিউ!';
+          case 'miz':
+            return '$medName$meal $dose ei a hun e. Hrisel takin awm rawh!';
+          default:
+            return 'Time to take $dose of $medName$meal. Stay healthy!';
         }
-        return 'Time to take $dose of ${reminder.medicineName ?? reminder.title}$meal. Stay healthy!';
+
       case ReminderType.hydration:
         final amount = reminder.waterQuantity?.isNotEmpty == true
             ? reminder.waterQuantity!
             : 'a glass of water';
-        return 'Time to drink $amount. Regular hydration keeps your mind fresh and energized!';
+        switch (lang) {
+          case 'hi':
+            return '$amount पानी पीने का समय हो गया है। पर्याप्त पानी दिमाग को तरोताजा रखता है!';
+          case 'bn':
+            return '$amount জল পানের সময় হয়েছে। পর্যাপ্ত জল মন ও শরীরকে সতেজ রাখে!';
+          case 'as':
+            return '$amount পানী খোৱাৰ সময় হৈছে। নিয়মীয়া পানীয়ে মন সতেজ ৰাখে!';
+          case 'mni':
+            return '$amount ঈশিং থকপগী মতম ওইরে। ঈশিং থকপনা পুক্নীং নুংশিলহল্লী!';
+          case 'miz':
+            return '$amount in a hun e. Tui in tam hian thluak a ti harhvang ṭhin!';
+          default:
+            return 'Time to drink $amount. Regular hydration keeps your mind fresh and energized!';
+        }
+
       case ReminderType.dailyActivity:
-        return 'Time for your daily cognitive exercises! Spend 3 minutes to keep your mind sharp.';
+        switch (lang) {
+          case 'hi':
+            return 'आज के दिमागी अभ्यास का समय हो गया है! दिमाग को चुस्त रखने के लिए 3 मिनट दें।';
+          case 'bn':
+            return 'আজকের মস্তিষ্কের ব্যায়ামের সময় হয়েছে! মন তীক্ষ্ণ রাখতে ৩ মিনিট সময় দিন।';
+          case 'as':
+            return 'আজিৰ মগজুৰ অনুশীলনৰ সময় হৈছে! মগজু সতেজ ৰাখিবলৈ ৩ মিনিট সময় দিয়ক।';
+          case 'mni':
+            return 'ঙসিগী ৱাখলগী এক্সারসাইজকী মতম ওইরে! ৱাখল শেংহনবদা মিনিট ৩ কত্তোকউ।';
+          case 'miz':
+            return 'Ni tin thluak exercise neih a hun e! Thluak ti chak turin minute 3 hmang rawh.';
+          default:
+            return 'Time for your daily cognitive exercises! Spend 3 minutes to keep your mind sharp.';
+        }
     }
   }
 }

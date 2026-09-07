@@ -42,7 +42,13 @@ class _AuthScreenState extends State<AuthScreen> {
           password: password,
         );
 
-        if (cred.user != null && !cred.user!.emailVerified) {
+        // Ensure we have latest emailVerified status from Firebase server
+        try {
+          await cred.user?.reload();
+        } catch (_) {}
+
+        final currentUser = FirebaseAuth.instance.currentUser;
+        if (currentUser != null && !currentUser.emailVerified) {
           await FirebaseAuth.instance.signOut();
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(

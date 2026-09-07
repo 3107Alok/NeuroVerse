@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
+import '../../data/local/hive_service.dart';
 
 class NotificationService {
   static final NotificationService _instance = NotificationService._internal();
@@ -138,8 +139,29 @@ class NotificationService {
     return scheduledDate;
   }
 
+  String _normalizeLang(String? lang) {
+    if (lang == null) return 'en';
+    final l = lang.trim().toLowerCase();
+    if (l == 'hi' || l == 'hindi' || l == 'हिंदी') return 'hi';
+    if (l == 'bn' || l == 'bengali' || l == 'বাংলা') return 'bn';
+    if (l == 'as' || l == 'assamese' || l == 'অসমীয়া') return 'as';
+    if (l == 'mni' || l == 'manipuri' || l == 'মৈতৈলোন') return 'mni';
+    if (l == 'miz' || l == 'mizo') return 'miz';
+    return 'en';
+  }
+
+  String _getPatientLanguageCode() {
+    try {
+      final profile = HiveService().getUserProfile();
+      final lang = profile?['language']?.toString();
+      return _normalizeLang(lang);
+    } catch (_) {
+      return 'en';
+    }
+  }
+
   /// Schedules daily morning reminder (defaults to 9:00 AM local time every single morning)
-  Future<void> scheduleDailyReminder({int hour = 9, int minute = 0}) async {
+  Future<void> scheduleDailyReminder({int hour = 9, int minute = 0, String? langCode}) async {
     if (!_isInitialized) await init();
 
     const AndroidNotificationDetails androidPlatformChannelSpecifics = AndroidNotificationDetails(
@@ -164,18 +186,46 @@ class NotificationService {
     } catch (_) {}
 
     final scheduledDate = _nextInstanceOfTime(hour, minute);
+    final lang = langCode ?? _getPatientLanguageCode();
+    String title = 'Daily Brain Training 🧠';
+    String body = 'Good morning! Ready for your quick cognitive exercises today? Let\'s keep your mind sharp!';
+
+    switch (lang) {
+      case 'hi':
+        title = 'दैनिक दिमागी अभ्यास 🧠';
+        body = 'सुप्रभात! आज के आसान दिमागी अभ्यास के लिए तैयार हैं? चलिए दिमाग को चुस्त रखते हैं!';
+        break;
+      case 'bn':
+        title = 'দৈনিক মস্তিষ্কের ব্যায়াম 🧠';
+        body = 'সুপ্রভাত! আজকের সহজ মস্তিষ্কের অনুশীলনের জন্য প্রস্তুত? আসুন মনকে সতেজ রাখি!';
+        break;
+      case 'as':
+        title = 'দৈনিক মগজুৰ অনুশীলন 🧠';
+        body = 'সুপ্ৰভাত! আজিৰ সহজ মগজুৰ অনুশীলনৰ বাবে সাজুনে? মগজু সতেজ ৰাখক!';
+        break;
+      case 'mni':
+        title = 'নোংমগী ৱাখলগী এক্সারসাইজ 🧠';
+        body = 'অয়ুক্কী য়াইফ-পাউজেল! ঙসিগী ৱাখলগী এক্সারসাইজকীদমক শেম-শারেব্রা? ৱাখল কাওখন্দনা লৈহন্সি!';
+        break;
+      case 'miz':
+        title = 'Ni tin thluak insawizawina 🧠';
+        body = 'Zing chibai! Vawiin thluak insawizawina ti turin i inpeih em? I thluak ti chak ang che!';
+        break;
+      default:
+        break;
+    }
 
     try {
       await _flutterLocalNotificationsPlugin.zonedSchedule(
         id: 999, // Fixed ID for morning reminder
-        title: 'Daily Brain Training 🧠',
-        body: 'Good morning! Ready for your quick cognitive exercises today? Let\'s keep your mind sharp!',
+        title: title,
+        body: body,
         scheduledDate: scheduledDate,
         notificationDetails: platformChannelSpecifics,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         matchDateTimeComponents: DateTimeComponents.time, // Exact daily repetition at 9:00 AM local time
       );
-      debugPrint('Daily morning reminder scheduled for local: $scheduledDate');
+      debugPrint('Daily morning reminder scheduled for local: $scheduledDate ($lang)');
     } catch (e) {
       debugPrint('Error scheduling zoned daily morning reminder: $e');
     }
@@ -183,7 +233,7 @@ class NotificationService {
 
   /// Schedules evening catch-up reminder (defaults to 7:00 PM / 19:00 local time)
   /// Triggers only if user hasn't completed exercises today.
-  Future<void> scheduleEveningReminder({int hour = 19, int minute = 0}) async {
+  Future<void> scheduleEveningReminder({int hour = 19, int minute = 0, String? langCode}) async {
     if (!_isInitialized) await init();
 
     const AndroidNotificationDetails androidPlatformChannelSpecifics = AndroidNotificationDetails(
@@ -207,18 +257,46 @@ class NotificationService {
     } catch (_) {}
 
     final scheduledDate = _nextInstanceOfTime(hour, minute);
+    final lang = langCode ?? _getPatientLanguageCode();
+    String title = 'Evening Brain Workout 🌙';
+    String body = 'A gentle reminder: You haven\'t completed today\'s brain exercises yet! Spend 3 minutes to keep your streak alive 🔥';
+
+    switch (lang) {
+      case 'hi':
+        title = 'शाम का दिमागी अभ्यास 🌙';
+        body = 'याद दिलाना: आपने आज का दिमागी अभ्यास पूरा नहीं किया है! अपनी स्ट्रीक जारी रखने के लिए 3 मिनट दें 🔥';
+        break;
+      case 'bn':
+        title = 'সন্ধ্যার মস্তিষ্কের অনুশীলন 🌙';
+        body = 'একটি অনুস্মারক: আপনি আজকের অনুশীলন এখনও সম্পন্ন করেননি! স্ট্রিক বজায় রাখতে ৩ মিনিট ব্যয় করুন 🔥';
+        break;
+      case 'as':
+        title = 'সন্ধিয়াৰ মগজুৰ অনুশীলন 🌙';
+        body = 'এয়া এক সোঁৱৰণী: আপুনি আজিৰ অনুশীলন সম্পূৰ্ণ কৰা নাই! ষ্ট্ৰীক বজাই ৰাখিবলৈ ৩ মিনিট সময় দিয়ক 🔥';
+        break;
+      case 'mni':
+        title = 'নুমিদাংগী ৱাখলগী এক্সারসাইজ 🌙';
+        body = 'নিংশিংবা পাউজেল: নহাক্না ঙসিগী এক্সারসাইজ লোইশিন্দ্রি! মিনিট ৩ কত্তোকউ 🔥';
+        break;
+      case 'miz':
+        title = 'Zan thluak exercise 🌙';
+        body = 'Hriattirna: Vawiin thluak exercise i la ti zo lo! Minute 3 chhung ti rawh le 🔥';
+        break;
+      default:
+        break;
+    }
 
     try {
       await _flutterLocalNotificationsPlugin.zonedSchedule(
         id: 998, // Fixed ID for evening reminder
-        title: 'Evening Brain Workout 🌙',
-        body: 'A gentle reminder: You haven\'t completed today\'s brain exercises yet! Spend 3 minutes to keep your streak alive 🔥',
+        title: title,
+        body: body,
         scheduledDate: scheduledDate,
         notificationDetails: platformChannelSpecifics,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         matchDateTimeComponents: DateTimeComponents.time, // Exact daily repetition at 7:00 PM local time
       );
-      debugPrint('Evening reminder scheduled for local: $scheduledDate');
+      debugPrint('Evening reminder scheduled for local: $scheduledDate ($lang)');
     } catch (e) {
       debugPrint('Error scheduling zoned evening reminder: $e');
     }
