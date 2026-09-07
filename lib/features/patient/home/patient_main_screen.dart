@@ -22,6 +22,8 @@ import '../../../../core/widgets/about_neuroverse_dialog.dart';
 import '../../../../core/localization/app_translations.dart';
 import '../common/language_selection_sheet.dart';
 import '../common/logout_confirm_dialog.dart';
+import '../reminders/patient_reminders_screen.dart';
+import '../../../../core/services/reminder_service.dart';
 
 class PatientMainScreen extends StatefulWidget {
   const PatientMainScreen({super.key});
@@ -672,6 +674,29 @@ class PatientMainScreen extends StatefulWidget {
                                     onNotificationsChanged?.call(notifications);
                                   },
                                 ),
+                                Divider(height: 1, thickness: 1, color: dividerColor),
+                                // 6. Reminders Screen Navigation
+                                buildSettingsTile(
+                                  icon: Icons.alarm_rounded,
+                                  iconColor: const Color(0xFF00796B),
+                                  iconBgColor: const Color(0xFF00796B).withValues(alpha: 0.1),
+                                  title: ctx.tr('reminders'),
+                                  subtitle: ctx.tr('reminders_sub'),
+                                  titleColor: titleColor,
+                                  subtitleColor: subtitleColor,
+                                  trailing: const Icon(
+                                    Icons.chevron_right_rounded,
+                                    size: 20,
+                                    color: Colors.grey,
+                                  ),
+                                  onTap: () {
+                                    Navigator.of(ctx).push(
+                                      MaterialPageRoute(
+                                        builder: (_) => const PatientRemindersScreen(),
+                                      ),
+                                    );
+                                  },
+                                ),
                               ],
                             ),
                             const SizedBox(height: 12),
@@ -815,6 +840,16 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
     // Schedule daily morning & evening catch-up reminders for patient
     try {
       NotificationService().scheduleDailyReminders().catchError((_) {});
+    } catch (_) {}
+
+    // One-time sync of Medicine & Hydration reminders from Firestore on app open
+    try {
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid != null && uid.isNotEmpty) {
+        ReminderService().syncAndSchedulePatientReminders(uid).catchError((e) {
+          debugPrint('Reminder sync on app launch notice: $e');
+        });
+      }
     } catch (_) {}
 
     _initRealtimeNotificationListeners();

@@ -15,6 +15,10 @@ import '../../../../core/services/voice_service.dart';
 import '../../../../core/widgets/about_neuroverse_dialog.dart';
 import '../../../../core/services/notification_service.dart';
 import '../../patient/games/common/ner_illustrations.dart';
+import 'package:uuid/uuid.dart';
+import 'package:intl/intl.dart' hide TextDirection;
+import '../../../../core/models/reminder_model.dart';
+import '../../../../core/services/reminder_service.dart';
 
 class CaregiverMainScreen extends StatefulWidget {
   final List<String>? initialPatients;
@@ -1158,6 +1162,25 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
     bool isSending = false;
     bool isHighPriority = true;
 
+    // Reminder Type Selection
+    ReminderType selectedReminderType = ReminderType.dailyActivity;
+
+    // Medicine Fields
+    final medicineNameController = TextEditingController();
+    final doseQuantityController = TextEditingController(text: '1 tablet');
+    MealTiming selectedMealTiming = MealTiming.afterMeal;
+    DateTime medicineStartDate = DateTime.now();
+    TimeOfDay medicineReminderTime = const TimeOfDay(hour: 8, minute: 0);
+    int medicineRepeatGapHours = 8;
+    DateTime medicineEndDate = DateTime.now().add(const Duration(days: 7));
+
+    // Hydration Fields
+    final waterQuantityController = TextEditingController(text: '250 ml');
+    DateTime hydrationStartDate = DateTime.now();
+    TimeOfDay hydrationFirstReminderTime = const TimeOfDay(hour: 8, minute: 0);
+    int hydrationRepeatGapHours = 2;
+    DateTime hydrationEndDate = DateTime.now().add(const Duration(days: 7));
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -1527,11 +1550,11 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                                   ),
                                 ),
                               ),
-                              const SizedBox(height: 14),
+                               const SizedBox(height: 14),
 
-                              // Preset Notification Title / Dropdown Section
+                              // 2. Reminder Type Selector
                               Text(
-                                'NOTIFICATION TITLE / PRESET',
+                                'REMINDER TYPE',
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
@@ -1541,67 +1564,224 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                               ),
                               const SizedBox(height: 7),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
+                                padding: const EdgeInsets.all(4),
                                 decoration: BoxDecoration(
                                   color: cardBg,
                                   borderRadius: BorderRadius.circular(14),
                                   border: Border.all(color: cardBorder, width: 1.15),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(alpha: isDark ? 0.15 : 0.02),
-                                      blurRadius: 6,
-                                      offset: const Offset(0, 2),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: InkWell(
+                                        onTap: () => setSheetState(() => selectedReminderType = ReminderType.dailyActivity),
+                                        borderRadius: BorderRadius.circular(10),
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(vertical: 8),
+                                          decoration: BoxDecoration(
+                                            color: selectedReminderType == ReminderType.dailyActivity
+                                                ? const Color(0xFF00796B)
+                                                : Colors.transparent,
+                                            borderRadius: BorderRadius.circular(10),
+                                          ),
+                                          child: Center(
+                                            child: Text(
+                                              'Daily Activities',
+                                              style: TextStyle(
+                                                fontSize: 11.5,
+                                                fontWeight: selectedReminderType == ReminderType.dailyActivity ? FontWeight.bold : FontWeight.w500,
+                                                color: selectedReminderType == ReminderType.dailyActivity
+                                                    ? Colors.white
+                                                    : (isDark ? Colors.white70 : const Color(0xFF4A6B63)),
+                                              ),
+                                              maxLines: 1,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Expanded(
+                                      child: InkWell(
+                                        onTap: () => setSheetState(() => selectedReminderType = ReminderType.medicine),
+                                        borderRadius: BorderRadius.circular(10),
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(vertical: 8),
+                                          decoration: BoxDecoration(
+                                            color: selectedReminderType == ReminderType.medicine
+                                                ? const Color(0xFF00796B)
+                                                : Colors.transparent,
+                                            borderRadius: BorderRadius.circular(10),
+                                          ),
+                                          child: Center(
+                                            child: Text(
+                                              'Medicine 💊',
+                                              style: TextStyle(
+                                                fontSize: 11.5,
+                                                fontWeight: selectedReminderType == ReminderType.medicine ? FontWeight.bold : FontWeight.w500,
+                                                color: selectedReminderType == ReminderType.medicine
+                                                    ? Colors.white
+                                                    : (isDark ? Colors.white70 : const Color(0xFF4A6B63)),
+                                              ),
+                                              maxLines: 1,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Expanded(
+                                      child: InkWell(
+                                        onTap: () => setSheetState(() => selectedReminderType = ReminderType.hydration),
+                                        borderRadius: BorderRadius.circular(10),
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(vertical: 8),
+                                          decoration: BoxDecoration(
+                                            color: selectedReminderType == ReminderType.hydration
+                                                ? const Color(0xFF00796B)
+                                                : Colors.transparent,
+                                            borderRadius: BorderRadius.circular(10),
+                                          ),
+                                          child: Center(
+                                            child: Text(
+                                              'Hydration 💧',
+                                              style: TextStyle(
+                                                fontSize: 11.5,
+                                                fontWeight: selectedReminderType == ReminderType.hydration ? FontWeight.bold : FontWeight.w500,
+                                                color: selectedReminderType == ReminderType.hydration
+                                                    ? Colors.white
+                                                    : (isDark ? Colors.white70 : const Color(0xFF4A6B63)),
+                                              ),
+                                              maxLines: 1,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
                                     ),
                                   ],
                                 ),
-                                child: DropdownButtonHideUnderline(
-                                  child: DropdownButton<String>(
-                                    value: selectedTitle,
-                                    isExpanded: true,
-                                    icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFF00796B), size: 22),
-                                    dropdownColor: isDark ? const Color(0xFF1B2B28) : Colors.white,
-                                    borderRadius: BorderRadius.circular(16),
-                                    items: presetTitles.map((title) {
-                                      return DropdownMenuItem<String>(
-                                        value: title,
-                                        child: Text(
-                                          title,
-                                          style: TextStyle(
-                                            fontSize: 13.5,
-                                            fontWeight: FontWeight.w600,
-                                            color: titleColor,
-                                          ),
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      );
-                                    }).toList(),
-                                    onChanged: (val) {
-                                      if (val == null) return;
-                                      setSheetState(() {
-                                        selectedTitle = val;
-                                        if (val != '✏️ Custom Reminder...') {
-                                          messageController.text = defaultMessages[val] ?? '';
-                                        }
-                                      });
-                                    },
+                              ),
+                              const SizedBox(height: 14),
+
+                              if (selectedReminderType == ReminderType.dailyActivity) ...[
+                                // Preset Notification Title / Dropdown Section
+                                Text(
+                                  'NOTIFICATION TITLE / PRESET',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.8,
+                                    color: sectionHeaderColor,
                                   ),
                                 ),
-                              ),
-                              if (selectedTitle == '✏️ Custom Reminder...') ...[
-                                const SizedBox(height: 10),
-                                TextField(
-                                  controller: customTitleController,
+                                const SizedBox(height: 7),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: cardBg,
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(color: cardBorder, width: 1.15),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withValues(alpha: isDark ? 0.15 : 0.02),
+                                        blurRadius: 6,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
+                                  ),
+                                  child: DropdownButtonHideUnderline(
+                                    child: DropdownButton<String>(
+                                      value: selectedTitle,
+                                      isExpanded: true,
+                                      icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFF00796B), size: 22),
+                                      dropdownColor: isDark ? const Color(0xFF1B2B28) : Colors.white,
+                                      borderRadius: BorderRadius.circular(16),
+                                      items: presetTitles.map((title) {
+                                        return DropdownMenuItem<String>(
+                                          value: title,
+                                          child: Text(
+                                            title,
+                                            style: TextStyle(
+                                              fontSize: 13.5,
+                                              fontWeight: FontWeight.w600,
+                                              color: titleColor,
+                                            ),
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        );
+                                      }).toList(),
+                                      onChanged: (val) {
+                                        if (val == null) return;
+                                        setSheetState(() {
+                                          selectedTitle = val;
+                                          if (val != '✏️ Custom Reminder...') {
+                                            messageController.text = defaultMessages[val] ?? '';
+                                          }
+                                        });
+                                      },
+                                    ),
+                                  ),
+                                ),
+                                if (selectedTitle == '✏️ Custom Reminder...') ...[
+                                  const SizedBox(height: 10),
+                                  TextField(
+                                    controller: customTitleController,
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: titleColor,
+                                    ),
+                                    decoration: InputDecoration(
+                                      hintText: 'Enter custom reminder title...',
+                                      hintStyle: TextStyle(fontSize: 13, color: subtitleColor),
+                                      filled: true,
+                                      fillColor: cardBg,
+                                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                        borderSide: BorderSide(color: cardBorder, width: 1.15),
+                                      ),
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                        borderSide: BorderSide(color: cardBorder, width: 1.15),
+                                      ),
+                                      focusedBorder: const OutlineInputBorder(
+                                        borderRadius: BorderRadius.all(Radius.circular(14)),
+                                        borderSide: BorderSide(color: Color(0xFF00796B), width: 1.6),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                                const SizedBox(height: 14),
+
+                                // Message Body Section
+                                Text(
+                                  'MESSAGE BODY',
                                   style: TextStyle(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w600,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.8,
+                                    color: sectionHeaderColor,
+                                  ),
+                                ),
+                                const SizedBox(height: 7),
+                                TextField(
+                                  controller: messageController,
+                                  maxLines: 3,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    height: 1.45,
                                     color: titleColor,
                                   ),
                                   decoration: InputDecoration(
-                                    hintText: 'Enter custom reminder title...',
-                                    hintStyle: TextStyle(fontSize: 13, color: subtitleColor),
+                                    hintText: 'Write a motivating message for the patient...',
+                                    hintStyle: TextStyle(
+                                      fontSize: 12.5,
+                                      color: subtitleColor,
+                                    ),
                                     filled: true,
                                     fillColor: cardBg,
-                                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                    contentPadding: const EdgeInsets.all(14),
                                     border: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(14),
                                       borderSide: BorderSide(color: cardBorder, width: 1.15),
@@ -1616,95 +1796,140 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                                     ),
                                   ),
                                 ),
-                              ],
-                              const SizedBox(height: 14),
+                                const SizedBox(height: 14),
 
-                              // Message Body Section
-                              Text(
-                                'MESSAGE BODY',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.8,
-                                  color: sectionHeaderColor,
-                                ),
-                              ),
-                              const SizedBox(height: 7),
-                              TextField(
-                                controller: messageController,
-                                maxLines: 3,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  height: 1.45,
-                                  color: titleColor,
-                                ),
-                                decoration: InputDecoration(
-                                  hintText: 'Write a motivating message for the patient...',
-                                  hintStyle: TextStyle(
-                                    fontSize: 12.5,
-                                    color: subtitleColor,
-                                  ),
-                                  filled: true,
-                                  fillColor: cardBg,
-                                  contentPadding: const EdgeInsets.all(14),
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                    borderSide: BorderSide(color: cardBorder, width: 1.15),
-                                  ),
-                                  enabledBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                    borderSide: BorderSide(color: cardBorder, width: 1.15),
-                                  ),
-                                  focusedBorder: const OutlineInputBorder(
-                                    borderRadius: BorderRadius.all(Radius.circular(14)),
-                                    borderSide: BorderSide(color: Color(0xFF00796B), width: 1.6),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-
-                              // High Priority Notification Card
-                              AnimatedContainer(
-                                duration: const Duration(milliseconds: 200),
-                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                                decoration: BoxDecoration(
-                                  color: isHighPriority
-                                      ? (isDark ? const Color(0xFF2E1C12) : const Color(0xFFFFF7ED))
-                                      : cardBg,
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(
+                                // High Priority Notification Card
+                                AnimatedContainer(
+                                  duration: const Duration(milliseconds: 200),
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                  decoration: BoxDecoration(
                                     color: isHighPriority
-                                        ? (isDark ? const Color(0xFF5C331C) : const Color(0xFFFED7AA))
-                                        : cardBorder,
-                                    width: 1.15,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
+                                        ? (isDark ? const Color(0xFF2E1C12) : const Color(0xFFFFF7ED))
+                                        : cardBg,
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
                                       color: isHighPriority
-                                          ? const Color(0xFFEA580C).withValues(alpha: isDark ? 0.20 : 0.08)
-                                          : Colors.black.withValues(alpha: isDark ? 0.15 : 0.02),
-                                      blurRadius: isHighPriority ? 8 : 4,
-                                      offset: const Offset(0, 2),
+                                          ? (isDark ? const Color(0xFF5C331C) : const Color(0xFFFED7AA))
+                                          : cardBorder,
+                                      width: 1.15,
                                     ),
-                                  ],
-                                ),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.all(8),
-                                      decoration: BoxDecoration(
+                                    boxShadow: [
+                                      BoxShadow(
                                         color: isHighPriority
-                                            ? const Color(0xFFEA580C).withValues(alpha: isDark ? 0.25 : 0.15)
-                                            : (isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05)),
-                                        borderRadius: BorderRadius.circular(10),
-                                        border: isHighPriority
-                                            ? Border.all(color: const Color(0xFFEA580C).withValues(alpha: 0.3), width: 1)
-                                            : null,
+                                            ? const Color(0xFFEA580C).withValues(alpha: isDark ? 0.20 : 0.08)
+                                            : Colors.black.withValues(alpha: isDark ? 0.15 : 0.02),
+                                        blurRadius: isHighPriority ? 8 : 4,
+                                        offset: const Offset(0, 2),
                                       ),
-                                      child: Icon(
-                                        Icons.bolt_rounded,
-                                        size: 19,
-                                        color: isHighPriority ? const Color(0xFFEA580C) : subtitleColor,
+                                    ],
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.all(8),
+                                        decoration: BoxDecoration(
+                                          color: isHighPriority
+                                              ? const Color(0xFFEA580C).withValues(alpha: isDark ? 0.25 : 0.15)
+                                              : (isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05)),
+                                          borderRadius: BorderRadius.circular(10),
+                                          border: isHighPriority
+                                              ? Border.all(color: const Color(0xFFEA580C).withValues(alpha: 0.3), width: 1)
+                                              : null,
+                                        ),
+                                        child: Icon(
+                                          Icons.bolt_rounded,
+                                          size: 19,
+                                          color: isHighPriority ? const Color(0xFFEA580C) : subtitleColor,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              'High Priority Notification',
+                                              style: TextStyle(
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w700,
+                                                color: isHighPriority
+                                                    ? (isDark ? const Color(0xFFFDBA74) : const Color(0xFFC2410C))
+                                                    : titleColor,
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              'Delivers immediate heads-up alert to patient device',
+                                              style: TextStyle(
+                                                fontSize: 10.5,
+                                                fontWeight: FontWeight.w500,
+                                                color: subtitleColor,
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Switch.adaptive(
+                                        value: isHighPriority,
+                                        activeThumbColor: const Color(0xFF00796B),
+                                        activeTrackColor: const Color(0xFF00796B).withValues(alpha: 0.4),
+                                        onChanged: (val) {
+                                          setSheetState(() => isHighPriority = val);
+                                        },
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ] else if (selectedReminderType == ReminderType.medicine) ...[
+                                // Medicine Form Fields
+                                Text(
+                                  'MEDICINE NAME',
+                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: sectionHeaderColor),
+                                ),
+                                const SizedBox(height: 6),
+                                TextField(
+                                  controller: medicineNameController,
+                                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: titleColor),
+                                  decoration: InputDecoration(
+                                    hintText: 'e.g. Metformin, Aspirin, Blood Pressure...',
+                                    hintStyle: TextStyle(fontSize: 13, color: subtitleColor),
+                                    filled: true,
+                                    fillColor: cardBg,
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: cardBorder, width: 1.15)),
+                                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: cardBorder, width: 1.15)),
+                                    focusedBorder: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(14)), borderSide: BorderSide(color: Color(0xFF00796B), width: 1.6)),
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text('DOSE / QUANTITY', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: sectionHeaderColor)),
+                                          const SizedBox(height: 6),
+                                          TextField(
+                                            controller: doseQuantityController,
+                                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: titleColor),
+                                            decoration: InputDecoration(
+                                              hintText: 'e.g. 1 tablet, 5 ml',
+                                              hintStyle: TextStyle(fontSize: 12.5, color: subtitleColor),
+                                              filled: true,
+                                              fillColor: cardBg,
+                                              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: cardBorder, width: 1.15)),
+                                              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: cardBorder, width: 1.15)),
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                     const SizedBox(width: 12),
@@ -1712,47 +1937,359 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
-                                          Text(
-                                            'High Priority Notification',
-                                            style: TextStyle(
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w700,
-                                              color: isHighPriority
-                                                  ? (isDark ? const Color(0xFFFDBA74) : const Color(0xFFC2410C))
-                                                  : titleColor,
+                                          Text('MEAL TIMING', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: sectionHeaderColor)),
+                                          const SizedBox(height: 6),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+                                            decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: cardBorder, width: 1.15)),
+                                            child: DropdownButtonHideUnderline(
+                                              child: DropdownButton<MealTiming>(
+                                                value: selectedMealTiming,
+                                                isExpanded: true,
+                                                dropdownColor: isDark ? const Color(0xFF1B2B28) : Colors.white,
+                                                items: const [
+                                                  DropdownMenuItem(value: MealTiming.afterMeal, child: Text('After Meal', style: TextStyle(fontSize: 12.5))),
+                                                  DropdownMenuItem(value: MealTiming.beforeMeal, child: Text('Before Meal', style: TextStyle(fontSize: 12.5))),
+                                                  DropdownMenuItem(value: MealTiming.withMeal, child: Text('With Meal', style: TextStyle(fontSize: 12.5))),
+                                                  DropdownMenuItem(value: MealTiming.noMeal, child: Text('No Meal', style: TextStyle(fontSize: 12.5))),
+                                                ],
+                                                onChanged: (val) {
+                                                  if (val != null) setSheetState(() => selectedMealTiming = val);
+                                                },
+                                              ),
                                             ),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            'Delivers immediate heads-up alert to patient device',
-                                            style: TextStyle(
-                                              fontSize: 10.5,
-                                              fontWeight: FontWeight.w500,
-                                              color: subtitleColor,
-                                            ),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
                                           ),
                                         ],
                                       ),
                                     ),
-                                    const SizedBox(width: 8),
-                                    Switch.adaptive(
-                                      value: isHighPriority,
-                                      activeThumbColor: const Color(0xFF00796B),
-                                      activeTrackColor: const Color(0xFF00796B).withValues(alpha: 0.4),
-                                      onChanged: (val) {
-                                        setSheetState(() => isHighPriority = val);
-                                      },
+                                  ],
+                                ),
+                                const SizedBox(height: 12),
+
+                                // Start Date & Reminder Time Pickers
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text('START DATE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: sectionHeaderColor)),
+                                          const SizedBox(height: 6),
+                                          InkWell(
+                                            onTap: () async {
+                                              final picked = await showDatePicker(
+                                                context: sheetContext,
+                                                initialDate: medicineStartDate,
+                                                firstDate: DateTime.now().subtract(const Duration(days: 1)),
+                                                lastDate: DateTime.now().add(const Duration(days: 365)),
+                                              );
+                                              if (picked != null) setSheetState(() => medicineStartDate = picked);
+                                            },
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                                              decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: cardBorder, width: 1.15)),
+                                              child: Row(
+                                                children: [
+                                                  const Icon(Icons.calendar_today_rounded, size: 16, color: Color(0xFF00796B)),
+                                                  const SizedBox(width: 8),
+                                                  Text(DateFormat('MMM d, yyyy').format(medicineStartDate), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: titleColor)),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text('REMINDER TIME', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: sectionHeaderColor)),
+                                          const SizedBox(height: 6),
+                                          InkWell(
+                                            onTap: () async {
+                                              final picked = await showTimePicker(
+                                                context: sheetContext,
+                                                initialTime: medicineReminderTime,
+                                              );
+                                              if (picked != null) setSheetState(() => medicineReminderTime = picked);
+                                            },
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                                              decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: cardBorder, width: 1.15)),
+                                              child: Row(
+                                                children: [
+                                                  const Icon(Icons.access_time_rounded, size: 16, color: Color(0xFF00796B)),
+                                                  const SizedBox(width: 8),
+                                                  Text(medicineReminderTime.format(context), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: titleColor)),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ],
                                 ),
-                              ),
+                                const SizedBox(height: 12),
+
+                                // Repeat Gap & Duration / End Date
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text('REPEAT GAP', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: sectionHeaderColor)),
+                                          const SizedBox(height: 6),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+                                            decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: cardBorder, width: 1.15)),
+                                            child: DropdownButtonHideUnderline(
+                                              child: DropdownButton<int>(
+                                                value: medicineRepeatGapHours,
+                                                isExpanded: true,
+                                                dropdownColor: isDark ? const Color(0xFF1B2B28) : Colors.white,
+                                                items: const [
+                                                  DropdownMenuItem(value: 4, child: Text('Every 4 hours', style: TextStyle(fontSize: 12.5))),
+                                                  DropdownMenuItem(value: 6, child: Text('Every 6 hours', style: TextStyle(fontSize: 12.5))),
+                                                  DropdownMenuItem(value: 8, child: Text('Every 8 hours', style: TextStyle(fontSize: 12.5))),
+                                                  DropdownMenuItem(value: 12, child: Text('Every 12 hours', style: TextStyle(fontSize: 12.5))),
+                                                  DropdownMenuItem(value: 24, child: Text('Every 24h (Daily)', style: TextStyle(fontSize: 12.5))),
+                                                ],
+                                                onChanged: (val) {
+                                                  if (val != null) setSheetState(() => medicineRepeatGapHours = val);
+                                                },
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text('END DATE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: sectionHeaderColor)),
+                                          const SizedBox(height: 6),
+                                          InkWell(
+                                            onTap: () async {
+                                              final picked = await showDatePicker(
+                                                context: sheetContext,
+                                                initialDate: medicineEndDate,
+                                                firstDate: medicineStartDate,
+                                                lastDate: DateTime.now().add(const Duration(days: 365)),
+                                              );
+                                              if (picked != null) setSheetState(() => medicineEndDate = picked);
+                                            },
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                                              decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: cardBorder, width: 1.15)),
+                                              child: Row(
+                                                children: [
+                                                  const Icon(Icons.event_available_rounded, size: 16, color: Color(0xFF00796B)),
+                                                  const SizedBox(width: 8),
+                                                  Expanded(
+                                                    child: Text(
+                                                      DateFormat('MMM d, yyyy').format(medicineEndDate),
+                                                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: titleColor),
+                                                      maxLines: 1,
+                                                      overflow: TextOverflow.ellipsis,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ] else if (selectedReminderType == ReminderType.hydration) ...[
+                                // Hydration Form Fields
+                                Text(
+                                  'WATER QUANTITY',
+                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: sectionHeaderColor),
+                                ),
+                                const SizedBox(height: 6),
+                                TextField(
+                                  controller: waterQuantityController,
+                                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: titleColor),
+                                  decoration: InputDecoration(
+                                    hintText: 'e.g. 250 ml, 1 glass, 500 ml',
+                                    hintStyle: TextStyle(fontSize: 13, color: subtitleColor),
+                                    filled: true,
+                                    fillColor: cardBg,
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: cardBorder, width: 1.15)),
+                                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: cardBorder, width: 1.15)),
+                                    focusedBorder: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(14)), borderSide: BorderSide(color: Color(0xFF00796B), width: 1.6)),
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+
+                                // Start Date & First Reminder Time Pickers
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text('START DATE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: sectionHeaderColor)),
+                                          const SizedBox(height: 6),
+                                          InkWell(
+                                            onTap: () async {
+                                              final picked = await showDatePicker(
+                                                context: sheetContext,
+                                                initialDate: hydrationStartDate,
+                                                firstDate: DateTime.now().subtract(const Duration(days: 1)),
+                                                lastDate: DateTime.now().add(const Duration(days: 365)),
+                                              );
+                                              if (picked != null) setSheetState(() => hydrationStartDate = picked);
+                                            },
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                                              decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: cardBorder, width: 1.15)),
+                                              child: Row(
+                                                children: [
+                                                  const Icon(Icons.calendar_today_rounded, size: 16, color: Color(0xFF0288D1)),
+                                                  const SizedBox(width: 8),
+                                                  Expanded(
+                                                    child: Text(
+                                                      DateFormat('MMM d, yyyy').format(hydrationStartDate),
+                                                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: titleColor),
+                                                      maxLines: 1,
+                                                      overflow: TextOverflow.ellipsis,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text('FIRST REMINDER TIME', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: sectionHeaderColor)),
+                                          const SizedBox(height: 6),
+                                          InkWell(
+                                            onTap: () async {
+                                              final picked = await showTimePicker(
+                                                context: sheetContext,
+                                                initialTime: hydrationFirstReminderTime,
+                                              );
+                                              if (picked != null) setSheetState(() => hydrationFirstReminderTime = picked);
+                                            },
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                                              decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: cardBorder, width: 1.15)),
+                                              child: Row(
+                                                children: [
+                                                  const Icon(Icons.access_time_rounded, size: 16, color: Color(0xFF0288D1)),
+                                                  const SizedBox(width: 8),
+                                                  Expanded(
+                                                    child: Text(
+                                                      hydrationFirstReminderTime.format(context),
+                                                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: titleColor),
+                                                      maxLines: 1,
+                                                      overflow: TextOverflow.ellipsis,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 12),
+
+                                // Repeat Gap & Duration / End Date
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text('REPEAT GAP', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: sectionHeaderColor)),
+                                          const SizedBox(height: 6),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+                                            decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: cardBorder, width: 1.15)),
+                                            child: DropdownButtonHideUnderline(
+                                              child: DropdownButton<int>(
+                                                value: hydrationRepeatGapHours,
+                                                isExpanded: true,
+                                                dropdownColor: isDark ? const Color(0xFF1B2B28) : Colors.white,
+                                                items: const [
+                                                  DropdownMenuItem(value: 1, child: Text('Every 1 hour', style: TextStyle(fontSize: 12.5))),
+                                                  DropdownMenuItem(value: 2, child: Text('Every 2 hours', style: TextStyle(fontSize: 12.5))),
+                                                  DropdownMenuItem(value: 3, child: Text('Every 3 hours', style: TextStyle(fontSize: 12.5))),
+                                                  DropdownMenuItem(value: 4, child: Text('Every 4 hours', style: TextStyle(fontSize: 12.5))),
+                                                ],
+                                                onChanged: (val) {
+                                                  if (val != null) setSheetState(() => hydrationRepeatGapHours = val);
+                                                },
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text('END DATE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: sectionHeaderColor)),
+                                          const SizedBox(height: 6),
+                                          InkWell(
+                                            onTap: () async {
+                                              final picked = await showDatePicker(
+                                                context: sheetContext,
+                                                initialDate: hydrationEndDate,
+                                                firstDate: hydrationStartDate,
+                                                lastDate: DateTime.now().add(const Duration(days: 365)),
+                                              );
+                                              if (picked != null) setSheetState(() => hydrationEndDate = picked);
+                                            },
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                                              decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: cardBorder, width: 1.15)),
+                                              child: Row(
+                                                children: [
+                                                  const Icon(Icons.event_available_rounded, size: 16, color: Color(0xFF0288D1)),
+                                                  const SizedBox(width: 8),
+                                                  Expanded(
+                                                    child: Text(
+                                                      DateFormat('MMM d, yyyy').format(hydrationEndDate),
+                                                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: titleColor),
+                                                      maxLines: 1,
+                                                      overflow: TextOverflow.ellipsis,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
                               const SizedBox(height: 16),
 
-                              // Send Notification Primary CTA Button
+                              // Send Notification / Schedule Reminder Primary CTA Button
                               Container(
                                 width: double.infinity,
                                 height: 52,
@@ -1789,16 +2326,6 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                                             return;
                                           }
 
-                                          final finalTitle = selectedTitle == '✏️ Custom Reminder...'
-                                              ? (customTitleController.text.trim().isNotEmpty
-                                                  ? customTitleController.text.trim()
-                                                  : 'Caregiver Reminder')
-                                              : selectedTitle;
-
-                                          final finalBody = messageController.text.trim().isNotEmpty
-                                              ? messageController.text.trim()
-                                              : 'Please complete your daily cognitive exercises.';
-
                                           setSheetState(() => isSending = true);
 
                                           try {
@@ -1806,22 +2333,114 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                                             final cgUid = user?.uid ?? 'caregiver';
                                             final cgName = user?.displayName ?? 'Your Caregiver';
 
-                                            for (final pid in selectedPatientIds) {
-                                              await FirebaseFirestore.instance
-                                                  .collection('users')
-                                                  .doc(pid)
-                                                  .collection('notifications')
-                                                  .add({
-                                                'title': finalTitle,
-                                                'body': finalBody,
-                                                'senderName': cgName,
-                                                'senderId': cgUid,
-                                                'senderRole': 'caregiver',
-                                                'type': 'game_reminder',
-                                                'isHighPriority': isHighPriority,
-                                                'isRead': false,
-                                                'createdAt': FieldValue.serverTimestamp(),
-                                              });
+                                            if (selectedReminderType == ReminderType.dailyActivity) {
+                                              final finalTitle = selectedTitle == '✏️ Custom Reminder...'
+                                                  ? (customTitleController.text.trim().isNotEmpty
+                                                      ? customTitleController.text.trim()
+                                                      : 'Caregiver Reminder')
+                                                  : selectedTitle;
+
+                                              final finalBody = messageController.text.trim().isNotEmpty
+                                                  ? messageController.text.trim()
+                                                  : 'Please complete your daily cognitive exercises.';
+
+                                              for (final pid in selectedPatientIds) {
+                                                await FirebaseFirestore.instance
+                                                    .collection('users')
+                                                    .doc(pid)
+                                                    .collection('notifications')
+                                                    .add({
+                                                  'title': finalTitle,
+                                                  'body': finalBody,
+                                                  'senderName': cgName,
+                                                  'senderId': cgUid,
+                                                  'senderRole': 'caregiver',
+                                                  'type': 'game_reminder',
+                                                  'isHighPriority': isHighPriority,
+                                                  'isRead': false,
+                                                  'createdAt': FieldValue.serverTimestamp(),
+                                                });
+                                              }
+                                            } else if (selectedReminderType == ReminderType.medicine) {
+                                              final medName = medicineNameController.text.trim().isNotEmpty
+                                                  ? medicineNameController.text.trim()
+                                                  : 'Prescribed Medicine';
+
+                                              final startDt = DateTime(
+                                                medicineStartDate.year,
+                                                medicineStartDate.month,
+                                                medicineStartDate.day,
+                                                medicineReminderTime.hour,
+                                                medicineReminderTime.minute,
+                                              );
+                                              final endDt = DateTime(
+                                                medicineEndDate.year,
+                                                medicineEndDate.month,
+                                                medicineEndDate.day,
+                                                23,
+                                                59,
+                                                59,
+                                              );
+
+                                              for (final pid in selectedPatientIds) {
+                                                final reminderId = const Uuid().v4();
+                                                final reminder = ReminderModel(
+                                                  id: reminderId,
+                                                  patientId: pid,
+                                                  caregiverId: cgUid,
+                                                  caregiverName: cgName,
+                                                  type: ReminderType.medicine,
+                                                  title: medName,
+                                                  medicineName: medName,
+                                                  doseQuantity: doseQuantityController.text.trim().isNotEmpty
+                                                      ? doseQuantityController.text.trim()
+                                                      : '1 dose',
+                                                  mealTiming: selectedMealTiming,
+                                                  startDateTime: startDt,
+                                                  endDateTime: endDt,
+                                                  repeatGapHours: medicineRepeatGapHours,
+                                                  isActive: true,
+                                                  createdAt: DateTime.now(),
+                                                );
+                                                await ReminderService().saveReminder(reminder);
+                                              }
+                                            } else if (selectedReminderType == ReminderType.hydration) {
+                                              final startDt = DateTime(
+                                                hydrationStartDate.year,
+                                                hydrationStartDate.month,
+                                                hydrationStartDate.day,
+                                                hydrationFirstReminderTime.hour,
+                                                hydrationFirstReminderTime.minute,
+                                              );
+                                              final endDt = DateTime(
+                                                hydrationEndDate.year,
+                                                hydrationEndDate.month,
+                                                hydrationEndDate.day,
+                                                23,
+                                                59,
+                                                59,
+                                              );
+
+                                              for (final pid in selectedPatientIds) {
+                                                final reminderId = const Uuid().v4();
+                                                final reminder = ReminderModel(
+                                                  id: reminderId,
+                                                  patientId: pid,
+                                                  caregiverId: cgUid,
+                                                  caregiverName: cgName,
+                                                  type: ReminderType.hydration,
+                                                  title: 'Hydration Reminder',
+                                                  waterQuantity: waterQuantityController.text.trim().isNotEmpty
+                                                      ? waterQuantityController.text.trim()
+                                                      : '250 ml',
+                                                  startDateTime: startDt,
+                                                  endDateTime: endDt,
+                                                  repeatGapHours: hydrationRepeatGapHours,
+                                                  isActive: true,
+                                                  createdAt: DateTime.now(),
+                                                );
+                                                await ReminderService().saveReminder(reminder);
+                                              }
                                             }
 
                                             if (sheetContext.mounted) {
@@ -1836,7 +2455,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                                             if (mounted) {
                                               ScaffoldMessenger.of(context).showSnackBar(
                                                 SnackBar(
-                                                  content: Text('Failed to send notification: $e'),
+                                                  content: Text('Failed to save reminder: $e'),
                                                   backgroundColor: Colors.redAccent,
                                                 ),
                                               );
@@ -1855,8 +2474,12 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                                       : const Icon(Icons.send_rounded, size: 19, color: Colors.white),
                                   label: Text(
                                     isSending
-                                        ? 'Sending Reminder...'
-                                        : 'Send Notification (${selectedPatientIds.length})',
+                                        ? 'Saving Schedule...'
+                                        : (selectedReminderType == ReminderType.dailyActivity
+                                            ? 'Send Notification (${selectedPatientIds.length})'
+                                            : (selectedReminderType == ReminderType.medicine
+                                                ? 'Schedule Medicine (${selectedPatientIds.length})'
+                                                : 'Schedule Hydration (${selectedPatientIds.length})')),
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w800,
                                       fontSize: 14.5,

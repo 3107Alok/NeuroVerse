@@ -56,13 +56,24 @@ class NotificationService {
 
     const AndroidInitializationSettings initializationSettingsAndroid = AndroidInitializationSettings('@mipmap/launcher_icon');
     
-    // Request permissions for Android 13+ (POST_NOTIFICATIONS)
+    // Request permissions for Android 13+ (POST_NOTIFICATIONS) and Exact Alarms
     try {
-      await _flutterLocalNotificationsPlugin
-          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
-          ?.requestNotificationsPermission();
+      final androidImplementation = _flutterLocalNotificationsPlugin
+          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+      await androidImplementation?.requestNotificationsPermission();
+      await androidImplementation?.requestExactAlarmsPermission();
+
+      const AndroidNotificationChannel remindersChannel = AndroidNotificationChannel(
+        'reminders_alarm_channel',
+        'Medicine & Hydration Reminders',
+        description: 'Scheduled alerts for medicines, hydration, and daily activities',
+        importance: Importance.max,
+        playSound: true,
+        enableVibration: true,
+      );
+      await androidImplementation?.createNotificationChannel(remindersChannel);
     } catch (e) {
-      debugPrint('Notification permission request note: $e');
+      debugPrint('Notification/alarm permission request note: $e');
     }
 
     const InitializationSettings initializationSettings = InitializationSettings(
@@ -228,4 +239,71 @@ class NotificationService {
     await scheduleDailyReminder(hour: 9, minute: 0);
     await scheduleEveningReminder(hour: 19, minute: 0);
   }
+
+  /// Cancels a specific notification by integer ID
+  Future<void> cancelNotification(int id) async {
+    try {
+      await _flutterLocalNotificationsPlugin.cancel(id: id);
+    } catch (e) {
+      debugPrint('Error cancelling notification $id: $e');
+    }
+  }
+
+  /// Schedules an exact native alarm using Android native AlarmManager exactAllowWhileIdle
+  /// Triggering sound and high-priority heads-up popup even when idle or offline.
+  Future<void> scheduleExactAlarm({
+    required int id,
+    required String title,
+    required String body,
+    required DateTime scheduledDate,
+    String? payload,
+  }) async {
+    if (!_isInitialized) await init();
+
+    const AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
+      'reminders_alarm_channel',
+      'Medicine & Hydration Reminders',
+      channelDescription: 'Scheduled alerts for medicines, hydration, and daily activities',
+      importance: Importance.max,
+      priority: Priority.high,
+      playSound: true,
+      enableVibration: true,
+      icon: '@mipmap/launcher_icon',
+      category: AndroidNotificationCategory.alarm,
+      fullScreenIntent: false,
+    );
+
+    const NotificationDetails platformDetails = NotificationDetails(
+      android: androidDetails,
+    );
+
+    // Cancel any previous notification with this exact ID first
+    try {
+      await _flutterLocalNotificationsPlugin.cancel(id: id);
+    } catch (_) {}
+
+    // Convert DateTime to TZDateTime in local timezone
+    final tz.TZDateTime tzDate = tz.TZDateTime.from(scheduledDate, tz.local);
+
+    // Guard: only schedule if in the future
+    if (tzDate.isBefore(tz.TZDateTime.now(tz.local))) {
+      return;
+    }
+
+    try {
+      await _flutterLocalNotificationsPlugin.zonedSchedule(
+        id: id,
+        title: title,
+        body: body,
+        scheduledDate: tzDate,
+        notificationDetails: platformDetails,
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        payload: payload,
+      );
+      debugPrint('Exact alarm [$id] successfully scheduled for: $tzDate');
+    } catch (e) {
+      debugPrint('Error scheduling zoned exact alarm [$id]: $e');
+    }
+  }
 }
+
