@@ -1992,8 +1992,9 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                                 ),
                                 const SizedBox(height: 12),
 
-                                // Start Date & Reminder Time Pickers
+                                // Start Date & End Date Pickers
                                 Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Expanded(
                                       child: Column(
@@ -2018,75 +2019,15 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                                                 children: [
                                                   const Icon(Icons.calendar_today_rounded, size: 16, color: Color(0xFF00796B)),
                                                   const SizedBox(width: 8),
-                                                  Text(DateFormat('MMM d, yyyy').format(medicineStartDate), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: titleColor)),
+                                                  Expanded(
+                                                    child: Text(
+                                                      DateFormat('MMM d, yyyy').format(medicineStartDate),
+                                                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: titleColor),
+                                                      maxLines: 1,
+                                                      overflow: TextOverflow.ellipsis,
+                                                    ),
+                                                  ),
                                                 ],
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text('REMINDER TIME', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: sectionHeaderColor)),
-                                          const SizedBox(height: 6),
-                                          InkWell(
-                                            onTap: () async {
-                                              final picked = await showTimePicker(
-                                                context: sheetContext,
-                                                initialTime: medicineReminderTime,
-                                              );
-                                              if (picked != null) setSheetState(() => medicineReminderTime = picked);
-                                            },
-                                            child: Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                                              decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: cardBorder, width: 1.15)),
-                                              child: Row(
-                                                children: [
-                                                  const Icon(Icons.access_time_rounded, size: 16, color: Color(0xFF00796B)),
-                                                  const SizedBox(width: 8),
-                                                  Text(medicineReminderTime.format(context), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: titleColor)),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 12),
-
-                                // Repeat Gap & Duration / End Date
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text('REPEAT GAP', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: sectionHeaderColor)),
-                                          const SizedBox(height: 6),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-                                            decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: cardBorder, width: 1.15)),
-                                            child: DropdownButtonHideUnderline(
-                                              child: DropdownButton<int>(
-                                                value: medicineRepeatGapHours,
-                                                isExpanded: true,
-                                                dropdownColor: isDark ? const Color(0xFF1B2B28) : Colors.white,
-                                                items: const [
-                                                  DropdownMenuItem(value: 4, child: Text('Every 4 hours', style: TextStyle(fontSize: 12.5))),
-                                                  DropdownMenuItem(value: 6, child: Text('Every 6 hours', style: TextStyle(fontSize: 12.5))),
-                                                  DropdownMenuItem(value: 8, child: Text('Every 8 hours', style: TextStyle(fontSize: 12.5))),
-                                                  DropdownMenuItem(value: 12, child: Text('Every 12 hours', style: TextStyle(fontSize: 12.5))),
-                                                  DropdownMenuItem(value: 24, child: Text('Every 24h (Daily)', style: TextStyle(fontSize: 12.5))),
-                                                ],
-                                                onChanged: (val) {
-                                                  if (val != null) setSheetState(() => medicineRepeatGapHours = val);
-                                                },
                                               ),
                                             ),
                                           ),
@@ -2134,6 +2075,81 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                                     ),
                                   ],
                                 ),
+                                const SizedBox(height: 12),
+
+                                // Reminder Time & Repeat Gap
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text('REMINDER TIME', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: sectionHeaderColor)),
+                                          const SizedBox(height: 6),
+                                          InkWell(
+                                            onTap: () async {
+                                              final picked = await showTimePicker(
+                                                context: sheetContext,
+                                                initialTime: medicineReminderTime,
+                                              );
+                                              if (picked != null) setSheetState(() => medicineReminderTime = picked);
+                                            },
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                                              decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: cardBorder, width: 1.15)),
+                                              child: Row(
+                                                children: [
+                                                  const Icon(Icons.access_time_rounded, size: 16, color: Color(0xFF00796B)),
+                                                  const SizedBox(width: 8),
+                                                  Expanded(
+                                                    child: Text(
+                                                      medicineReminderTime.format(context),
+                                                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: titleColor),
+                                                      maxLines: 1,
+                                                      overflow: TextOverflow.ellipsis,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text('REPEAT GAP', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: sectionHeaderColor)),
+                                          const SizedBox(height: 6),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+                                            decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: cardBorder, width: 1.15)),
+                                            child: DropdownButtonHideUnderline(
+                                              child: DropdownButton<int>(
+                                                value: medicineRepeatGapHours,
+                                                isExpanded: true,
+                                                dropdownColor: isDark ? const Color(0xFF1B2B28) : Colors.white,
+                                                items: const [
+                                                  DropdownMenuItem(value: 4, child: Text('Every 4 hours', style: TextStyle(fontSize: 12.5))),
+                                                  DropdownMenuItem(value: 6, child: Text('Every 6 hours', style: TextStyle(fontSize: 12.5))),
+                                                  DropdownMenuItem(value: 8, child: Text('Every 8 hours', style: TextStyle(fontSize: 12.5))),
+                                                  DropdownMenuItem(value: 12, child: Text('Every 12 hours', style: TextStyle(fontSize: 12.5))),
+                                                  DropdownMenuItem(value: 24, child: Text('Every 24h (Daily)', style: TextStyle(fontSize: 12.5))),
+                                                ],
+                                                onChanged: (val) {
+                                                  if (val != null) setSheetState(() => medicineRepeatGapHours = val);
+                                                },
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ] else if (selectedReminderType == ReminderType.hydration) ...[
                                 // Hydration Form Fields
                                 Text(
@@ -2157,8 +2173,9 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                                 ),
                                 const SizedBox(height: 12),
 
-                                // Start Date & First Reminder Time Pickers
+                                // Start Date & End Date Pickers
                                 Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Expanded(
                                       child: Column(
@@ -2203,6 +2220,52 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
+                                          Text('END DATE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: sectionHeaderColor)),
+                                          const SizedBox(height: 6),
+                                          InkWell(
+                                            onTap: () async {
+                                              final picked = await showDatePicker(
+                                                context: sheetContext,
+                                                initialDate: hydrationEndDate,
+                                                firstDate: hydrationStartDate,
+                                                lastDate: DateTime.now().add(const Duration(days: 365)),
+                                              );
+                                              if (picked != null) setSheetState(() => hydrationEndDate = picked);
+                                            },
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                                              decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: cardBorder, width: 1.15)),
+                                              child: Row(
+                                                children: [
+                                                  const Icon(Icons.event_available_rounded, size: 16, color: Color(0xFF0288D1)),
+                                                  const SizedBox(width: 8),
+                                                  Expanded(
+                                                    child: Text(
+                                                      DateFormat('MMM d, yyyy').format(hydrationEndDate),
+                                                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: titleColor),
+                                                      maxLines: 1,
+                                                      overflow: TextOverflow.ellipsis,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 12),
+
+                                // First Reminder Time & Repeat Gap
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
                                           Text('FIRST REMINDER TIME', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: sectionHeaderColor)),
                                           const SizedBox(height: 6),
                                           InkWell(
@@ -2235,13 +2298,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                                         ],
                                       ),
                                     ),
-                                  ],
-                                ),
-                                const SizedBox(height: 12),
-
-                                // Repeat Gap & Duration / End Date
-                                Row(
-                                  children: [
+                                    const SizedBox(width: 12),
                                     Expanded(
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2265,45 +2322,6 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                                                 onChanged: (val) {
                                                   if (val != null) setSheetState(() => hydrationRepeatGapHours = val);
                                                 },
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text('END DATE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: sectionHeaderColor)),
-                                          const SizedBox(height: 6),
-                                          InkWell(
-                                            onTap: () async {
-                                              final picked = await showDatePicker(
-                                                context: sheetContext,
-                                                initialDate: hydrationEndDate,
-                                                firstDate: hydrationStartDate,
-                                                lastDate: DateTime.now().add(const Duration(days: 365)),
-                                              );
-                                              if (picked != null) setSheetState(() => hydrationEndDate = picked);
-                                            },
-                                            child: Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                                              decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: cardBorder, width: 1.15)),
-                                              child: Row(
-                                                children: [
-                                                  const Icon(Icons.event_available_rounded, size: 16, color: Color(0xFF0288D1)),
-                                                  const SizedBox(width: 8),
-                                                  Expanded(
-                                                    child: Text(
-                                                      DateFormat('MMM d, yyyy').format(hydrationEndDate),
-                                                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: titleColor),
-                                                      maxLines: 1,
-                                                      overflow: TextOverflow.ellipsis,
-                                                    ),
-                                                  ),
-                                                ],
                                               ),
                                             ),
                                           ),

@@ -5,7 +5,6 @@ import 'package:neuroverse_app/providers/app_provider.dart';
 import 'package:neuroverse_app/data/local/hive_service.dart';
 import 'package:neuroverse_app/features/caregiver/overview/caregiver_main_screen.dart';
 
-import 'package:flutter/services.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_core_platform_interface/test.dart';
 
@@ -116,13 +115,28 @@ void main() {
         expect(find.text('REPEAT GAP'), findsOneWidget);
         expect(find.text('END DATE'), findsOneWidget);
 
+        // Verify swapped 2-column layout:
+        // Row 1: Left: START DATE, Right: END DATE
+        // Row 2: Left: REMINDER TIME, Right: REPEAT GAP
+        final startDatePos = tester.getTopLeft(find.text('START DATE'));
+        final endDatePos = tester.getTopLeft(find.text('END DATE'));
+        final reminderTimePos = tester.getTopLeft(find.text('REMINDER TIME'));
+        final repeatGapPos = tester.getTopLeft(find.text('REPEAT GAP'));
+
+        expect(startDatePos.dx, lessThan(endDatePos.dx), reason: 'START DATE must be to the left of END DATE');
+        expect((startDatePos.dy - endDatePos.dy).abs(), lessThan(5.0), reason: 'START DATE and END DATE must be in the same row');
+        expect(reminderTimePos.dx, lessThan(repeatGapPos.dx), reason: 'REMINDER TIME must be to the left of REPEAT GAP');
+        expect((reminderTimePos.dy - repeatGapPos.dy).abs(), lessThan(5.0), reason: 'REMINDER TIME and REPEAT GAP must be in the same row');
+        expect(startDatePos.dy, lessThan(reminderTimePos.dy), reason: 'Row 1 (START DATE) must be above Row 2 (REMINDER TIME)');
+        expect(endDatePos.dy, lessThan(repeatGapPos.dy), reason: 'Row 1 (END DATE) must be above Row 2 (REPEAT GAP)');
+
         // Button should update
         expect(find.text('Schedule Medicine (2)'), findsOneWidget);
       },
     );
 
     testWidgets(
-      'Switching to Hydration reveals water quantity and hydration fields',
+      'Switching to Hydration reveals water quantity and hydration fields with matching column order',
       (tester) async {
         await openNotificationSheet(tester);
 
@@ -137,6 +151,21 @@ void main() {
         expect(find.text('FIRST REMINDER TIME'), findsOneWidget);
         expect(find.text('REPEAT GAP'), findsOneWidget);
         expect(find.text('END DATE'), findsOneWidget);
+
+        // Verify swapped 2-column layout for Hydration:
+        // Row 1: Left: START DATE, Right: END DATE
+        // Row 2: Left: FIRST REMINDER TIME, Right: REPEAT GAP
+        final startDatePos = tester.getTopLeft(find.text('START DATE'));
+        final endDatePos = tester.getTopLeft(find.text('END DATE'));
+        final firstReminderTimePos = tester.getTopLeft(find.text('FIRST REMINDER TIME'));
+        final repeatGapPos = tester.getTopLeft(find.text('REPEAT GAP'));
+
+        expect(startDatePos.dx, lessThan(endDatePos.dx), reason: 'START DATE must be to the left of END DATE');
+        expect((startDatePos.dy - endDatePos.dy).abs(), lessThan(5.0), reason: 'START DATE and END DATE must be in the same row');
+        expect(firstReminderTimePos.dx, lessThan(repeatGapPos.dx), reason: 'FIRST REMINDER TIME must be to the left of REPEAT GAP');
+        expect((firstReminderTimePos.dy - repeatGapPos.dy).abs(), lessThan(5.0), reason: 'FIRST REMINDER TIME and REPEAT GAP must be in the same row');
+        expect(startDatePos.dy, lessThan(firstReminderTimePos.dy), reason: 'Row 1 (START DATE) must be above Row 2 (FIRST REMINDER TIME)');
+        expect(endDatePos.dy, lessThan(repeatGapPos.dy), reason: 'Row 1 (END DATE) must be above Row 2 (REPEAT GAP)');
 
         // Button should update
         expect(find.text('Schedule Hydration (2)'), findsOneWidget);

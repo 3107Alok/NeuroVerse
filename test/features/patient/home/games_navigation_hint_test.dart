@@ -201,6 +201,112 @@ void main() {
       // Check text is rendered
       expect(find.text('Tap here to play games!'), findsOneWidget);
     });
+
+    testWidgets('Diagnostic test: measure exact coordinates in BottomAppBar', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.625;
+      tester.view.padding = const FakeViewPadding(bottom: 48, top: 48);
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+        tester.view.resetPadding();
+      });
+
+      final appProvider = AppProvider();
+      final gamesTabKey = GlobalKey();
+
+      Widget buildNavItem({required IconData icon, required String label, required int index}) {
+        final isGamesHintActive = index == 1;
+        final navContent = Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 24),
+            const SizedBox(height: 2),
+            Text(label, style: const TextStyle(fontSize: 11)),
+          ],
+        );
+
+        Widget itemWidget;
+        if (isGamesHintActive) {
+          itemWidget = Container(
+            key: gamesTabKey,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: navContent,
+          );
+        } else {
+          itemWidget = Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+            child: navContent,
+          );
+        }
+
+        return InkWell(
+          onTap: () {},
+          borderRadius: BorderRadius.circular(16),
+          child: itemWidget,
+        );
+      }
+
+      await tester.pumpWidget(MultiProvider(
+        providers: [
+          ChangeNotifierProvider<AppProvider>.value(value: appProvider),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            floatingActionButton: const SizedBox(
+              width: 58,
+              height: 58,
+              child: FloatingActionButton(
+                onPressed: null,
+                child: Icon(Icons.mic),
+              ),
+            ),
+            floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+            bottomNavigationBar: BottomAppBar(
+              shape: const CircularNotchedRectangle(),
+              notchMargin: 8.0,
+              padding: EdgeInsets.zero,
+              child: SizedBox(
+                height: 65,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    Expanded(child: buildNavItem(icon: Icons.home, label: 'Home', index: 0)),
+                    Expanded(child: buildNavItem(icon: Icons.sports_esports, label: 'Games', index: 1)),
+                    const SizedBox(width: 48),
+                    Expanded(child: buildNavItem(icon: Icons.bar_chart, label: 'Progress', index: 2)),
+                    Expanded(child: buildNavItem(icon: Icons.person, label: 'Profile', index: 3)),
+                  ],
+                ),
+              ),
+            ),
+            body: Stack(
+              children: [
+                const Center(child: Text('Content')),
+                GamesNavigationHint(
+                  isVisible: true,
+                  targetKey: gamesTabKey,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ));
+
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      final rb = gamesTabKey.currentContext?.findRenderObject() as RenderBox?;
+      expect(rb, isNotNull);
+      final pos = rb!.localToGlobal(Offset.zero);
+      final centerX = pos.dx + rb.size.width / 2;
+      expect(centerX, inInclusiveRange(80.0, 160.0));
+    });
   });
 
   group('Full-Screen Overlay Hit-Testing & Dismissal Tests', () {
@@ -378,7 +484,7 @@ void main() {
       Timer? timer = Timer(const Duration(seconds: 5), () {
         hintDismissed = true;
       });
-      addTearDown(() => timer?.cancel());
+      addTearDown(() => timer.cancel());
 
       // At 4 seconds, not yet dismissed
       await tester.pump(const Duration(seconds: 4));

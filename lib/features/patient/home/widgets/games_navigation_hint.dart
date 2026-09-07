@@ -75,23 +75,46 @@ class _GamesNavigationHintState extends State<GamesNavigationHint>
     double gamesHeight = 52.0;
     double gamesTopY;
 
+    // The Scaffold BottomAppBar layout has 4 tabs + 1 center FAB space (48px wide):
+    // Tab 0 (Home): [0, itemWidth]
+    // Tab 1 (Games): [itemWidth, 2 * itemWidth] -> center is 1.5 * itemWidth = 3 * (size.width - 48.0) / 8
+    // Center FAB space: 48px centered at size.width / 2
+    // Tab 2 (Progress): [2 * itemWidth + 48, 3 * itemWidth + 48]
+    // Tab 3 (Profile): [3 * itemWidth + 48, size.width]
+    final itemWidth = (size.width - 48.0) / 4.0;
+    final expectedCenterX = 1.5 * itemWidth;
+    const bottomBarHeight = 65.0;
+    final bottomEdge = size.height - padding.bottom;
+    final expectedCenterY = bottomEdge - (bottomBarHeight / 2.0);
+    final expectedTopY = bottomEdge - bottomBarHeight + ((bottomBarHeight - gamesHeight) / 2.0);
+
     final RenderBox? targetBox =
         widget.targetKey?.currentContext?.findRenderObject() as RenderBox?;
     if (targetBox != null && targetBox.hasSize) {
       final globalOffset = targetBox.localToGlobal(Offset.zero);
-      gamesWidth = targetBox.size.width;
-      gamesHeight = targetBox.size.height;
-      gamesCenterX = globalOffset.dx + (gamesWidth / 2.0);
-      gamesCenterY = globalOffset.dy + (gamesHeight / 2.0);
-      gamesTopY = globalOffset.dy;
+      final measuredCenterX = globalOffset.dx + (targetBox.size.width / 2.0);
+      final tabLeft = itemWidth;
+      final tabRight = 2.0 * itemWidth;
+      // Ensure measuredCenterX is valid and actually falls within the Games tab horizontal bounds.
+      if (measuredCenterX >= (tabLeft - 12.0) && measuredCenterX <= (tabRight + 12.0)) {
+        gamesCenterX = measuredCenterX;
+        gamesWidth = math.min(targetBox.size.width, math.max(itemWidth - 4.0, 74.0));
+        gamesHeight = targetBox.size.height > 0 ? targetBox.size.height : 52.0;
+        gamesCenterY = globalOffset.dy + (gamesHeight / 2.0);
+        gamesTopY = globalOffset.dy;
+      } else {
+        gamesCenterX = expectedCenterX;
+        gamesWidth = math.min(itemWidth - 4.0, 76.0);
+        gamesHeight = 52.0;
+        gamesCenterY = expectedCenterY;
+        gamesTopY = expectedTopY;
+      }
     } else {
-      // Fallback calculation matching Scaffold BottomAppBar layout
-      const bottomBarHeight = 65.0;
-      final itemWidth = (size.width - 48.0) / 4.0;
-      gamesCenterX = 1.5 * itemWidth;
-      final bottomEdge = size.height - padding.bottom;
-      gamesCenterY = bottomEdge - (bottomBarHeight / 2.0);
-      gamesTopY = bottomEdge - bottomBarHeight + ((bottomBarHeight - gamesHeight) / 2.0);
+      gamesCenterX = expectedCenterX;
+      gamesWidth = math.min(itemWidth - 4.0, 76.0);
+      gamesHeight = 52.0;
+      gamesCenterY = expectedCenterY;
+      gamesTopY = expectedTopY;
     }
 
     // Concentric cutout hole around the Games tab with comfortable padding

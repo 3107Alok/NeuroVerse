@@ -1804,22 +1804,9 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
         ),
         child: navContent,
       );
-    } else if (index == 1) {
-      itemWidget = KeyedSubtree(
-        key: _gamesTabKey,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-          decoration: isSelected
-              ? BoxDecoration(
-                  color: primaryColor.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(16),
-                )
-              : null,
-          child: navContent,
-        ),
-      );
     } else {
       itemWidget = Container(
+        key: index == 1 ? _gamesTabKey : null,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
         decoration: isSelected
             ? BoxDecoration(
