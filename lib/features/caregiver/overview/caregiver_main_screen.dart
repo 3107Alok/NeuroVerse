@@ -4823,8 +4823,10 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
               } else {
                 trendText = 'Stable';
                 trendIcon = Icons.trending_flat_rounded;
-                trendColor = const Color(0xFF00796B);
+                trendColor = (latest == 0) ? const Color(0xFFEA580C) : const Color(0xFF00796B);
               }
+            } else if (sessionMaps.isNotEmpty && (sessionMaps[0]['accuracyPercentage'] ?? 0) == 0) {
+              trendColor = const Color(0xFFEA580C);
             }
 
             // Relative time for last session

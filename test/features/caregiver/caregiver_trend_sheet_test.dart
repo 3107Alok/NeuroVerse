@@ -233,5 +233,151 @@ void main() {
       expect(find.text('82%'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('Continuous 0 trend renders Stable text and chart line in Red', (tester) async {
+      final continuousZeroSessions = [
+        {
+          'gameId': 'focus_finder',
+          'accuracyPercentage': 0,
+          'difficultyLevel': 1,
+          'completionTimeSeconds': 30,
+          'timestamp': '2026-09-06T10:00:00Z',
+        },
+        {
+          'gameId': 'memory_match',
+          'accuracyPercentage': 0,
+          'difficultyLevel': 1,
+          'completionTimeSeconds': 30,
+          'timestamp': '2026-09-05T14:30:00Z',
+        },
+      ];
+
+      await openSheet(
+        tester,
+        widget: buildTestWidget(
+          sessions: continuousZeroSessions,
+          trendText: 'Stable',
+          trendColor: const Color(0xFFEA580C),
+          trendIcon: Icons.trending_flat_rounded,
+          avgAcc: 0,
+        ),
+      );
+
+      // Verify Stable text is rendered
+      expect(find.text('Stable'), findsWidgets);
+
+      // Find the Trend pill text widget and verify its color is RED (0xFFEA580C)
+      final stableTextFinder = find.descendant(
+        of: find.byType(Row),
+        matching: find.text('Stable'),
+      );
+      final stableWidget = tester.widget<Text>(stableTextFinder.first);
+      expect(stableWidget.style?.color, equals(const Color(0xFFEA580C)));
+
+      // Verify Chart CustomPaint uses Red lineColor
+      final customPaints = tester.widgetList<CustomPaint>(find.byType(CustomPaint));
+      final chartPaint = customPaints.firstWhere(
+        (cp) => cp.painter.runtimeType.toString() == '_TrendPerformanceChartPainter',
+      );
+      expect((chartPaint.painter as dynamic).lineColor, equals(const Color(0xFFEA580C)));
+    });
+
+    testWidgets('Continuous 100 trend renders Stable text and chart line in Green', (tester) async {
+      final continuous100Sessions = [
+        {
+          'gameId': 'focus_finder',
+          'accuracyPercentage': 100,
+          'difficultyLevel': 3,
+          'completionTimeSeconds': 40,
+          'timestamp': '2026-09-06T10:00:00Z',
+        },
+        {
+          'gameId': 'memory_match',
+          'accuracyPercentage': 100,
+          'difficultyLevel': 3,
+          'completionTimeSeconds': 40,
+          'timestamp': '2026-09-05T14:30:00Z',
+        },
+      ];
+
+      await openSheet(
+        tester,
+        widget: buildTestWidget(
+          sessions: continuous100Sessions,
+          trendText: 'Stable',
+          trendColor: const Color(0xFF00796B),
+          trendIcon: Icons.trending_flat_rounded,
+          avgAcc: 100,
+        ),
+      );
+
+      // Verify Stable text is rendered
+      expect(find.text('Stable'), findsWidgets);
+
+      // Find the Trend pill text widget and verify its color is Green (0xFF00796B)
+      final stableTextFinder = find.descendant(
+        of: find.byType(Row),
+        matching: find.text('Stable'),
+      );
+      final stableWidget = tester.widget<Text>(stableTextFinder.first);
+      expect(stableWidget.style?.color, equals(const Color(0xFF00796B)));
+
+      // Verify Chart CustomPaint uses Green lineColor
+      final customPaints = tester.widgetList<CustomPaint>(find.byType(CustomPaint));
+      final chartPaint = customPaints.firstWhere(
+        (cp) => cp.painter.runtimeType.toString() == '_TrendPerformanceChartPainter',
+      );
+      expect((chartPaint.painter as dynamic).lineColor, equals(const Color(0xFF00796B)));
+    });
+
+    testWidgets('Caregiver overview trend color evaluation logic unit tests', (tester) async {
+      // Helper function mirroring the exact logic in CaregiverMainScreen lines 4809-4830
+      (String, Color) evaluateTrend(List<Map<String, dynamic>> sessionMaps) {
+        String trendText = 'Stable';
+        Color trendColor = const Color(0xFF00796B);
+        if (sessionMaps.length >= 2) {
+          final latest = sessionMaps[0]['accuracyPercentage'] ?? 0;
+          final previous = sessionMaps[1]['accuracyPercentage'] ?? 0;
+          if (latest > previous) {
+            trendText = 'Improving (+${latest - previous}%)';
+            trendColor = const Color(0xFF16A34A);
+          } else if (latest < previous) {
+            trendText = 'Attention Needed (-${previous - latest}%)';
+            trendColor = const Color(0xFFEA580C);
+          } else {
+            trendText = 'Stable';
+            trendColor = (latest == 0) ? const Color(0xFFEA580C) : const Color(0xFF00796B);
+          }
+        } else if (sessionMaps.isNotEmpty && (sessionMaps[0]['accuracyPercentage'] ?? 0) == 0) {
+          trendColor = const Color(0xFFEA580C);
+        }
+        return (trendText, trendColor);
+      }
+
+      // Case 1: Continuous 0 -> Stable + Red
+      final res0 = evaluateTrend([{'accuracyPercentage': 0}, {'accuracyPercentage': 0}]);
+      expect(res0.$1, equals('Stable'));
+      expect(res0.$2, equals(const Color(0xFFEA580C)));
+
+      // Case 2: Continuous 100 -> Stable + Green
+      final res100 = evaluateTrend([{'accuracyPercentage': 100}, {'accuracyPercentage': 100}]);
+      expect(res100.$1, equals('Stable'));
+      expect(res100.$2, equals(const Color(0xFF00796B)));
+
+      // Case 3: Increasing -> Improving + Green
+      final resInc = evaluateTrend([{'accuracyPercentage': 90}, {'accuracyPercentage': 70}]);
+      expect(resInc.$1, equals('Improving (+20%)'));
+      expect(resInc.$2, equals(const Color(0xFF16A34A)));
+
+      // Case 4: Decreasing -> Attention Needed + Red
+      final resDec = evaluateTrend([{'accuracyPercentage': 60}, {'accuracyPercentage': 85}]);
+      expect(resDec.$1, equals('Attention Needed (-25%)'));
+      expect(resDec.$2, equals(const Color(0xFFEA580C)));
+
+      // Case 5: Single session with 0% -> Stable + Red
+      final resSingle0 = evaluateTrend([{'accuracyPercentage': 0}]);
+      expect(resSingle0.$1, equals('Stable'));
+      expect(resSingle0.$2, equals(const Color(0xFFEA580C)));
+    });
   });
 }
