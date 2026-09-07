@@ -774,6 +774,7 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
   bool _notifications = true;
   StreamSubscription<QuerySnapshot>? _patientNotificationSub;
   StreamSubscription<QuerySnapshot>? _announcementsSub;
+  StreamSubscription<DocumentSnapshot>? _userStatusSub;
   final Set<String> _initialSeenDocIds = {};
   bool _isFirstNotificationBatch = true;
   bool _isFirstAnnouncementBatch = true;
@@ -807,10 +808,12 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
     _initRealtimeNotificationListeners();
     _autoClearPastNotifications();
     _scheduleNext1AMAutoClear();
+    _listenToUserSuspension();
   }
 
   @override
   void dispose() {
+    _userStatusSub?.cancel();
     _patientNotificationSub?.cancel();
     _announcementsSub?.cancel();
     _oneAMScheduleTimer?.cancel();
@@ -853,6 +856,33 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
           .snapshots();
     } catch (_) {
       return null;
+    }
+  }
+
+  void _listenToUserSuspension() {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid != null) {
+      _userStatusSub = FirebaseFirestore.instance.collection('users').doc(uid).snapshots().listen((doc) async {
+        if (doc.exists && doc.data() != null) {
+          final isSuspended = doc.data()?['isSuspended'] == true;
+          if (isSuspended) {
+            await FirebaseAuth.instance.signOut();
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  backgroundColor: Colors.red,
+                  content: Text('Your account has been suspended by the administrator.'),
+                  duration: Duration(seconds: 5),
+                ),
+              );
+              Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute(builder: (_) => const AuthScreen()),
+                (route) => false,
+              );
+            }
+          }
+        }
+      }, onError: (_) {});
     }
   }
 

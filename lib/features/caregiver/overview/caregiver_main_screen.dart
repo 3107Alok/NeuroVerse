@@ -47,6 +47,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
   late final SmartAlertsService _alertsService = SmartAlertsService();
   late AnimationController _syncController;
   StreamSubscription<QuerySnapshot>? _adminAnnouncementsSub;
+  StreamSubscription<DocumentSnapshot>? _caregiverStatusSub;
   final Set<String> _seenAnnouncementIds = {};
   bool _isFirstAnnouncementBatch = true;
 
@@ -59,13 +60,42 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
       duration: const Duration(milliseconds: 900),
     );
     _initAdminAnnouncementsListener();
+    _listenToCaregiverSuspension();
   }
 
   @override
   void dispose() {
+    _caregiverStatusSub?.cancel();
     _adminAnnouncementsSub?.cancel();
     _syncController.dispose();
     super.dispose();
+  }
+
+  void _listenToCaregiverSuspension() {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid != null) {
+      _caregiverStatusSub = FirebaseFirestore.instance.collection('users').doc(uid).snapshots().listen((doc) async {
+        if (doc.exists && doc.data() != null) {
+          final isSuspended = doc.data()?['isSuspended'] == true;
+          if (isSuspended) {
+            await FirebaseAuth.instance.signOut();
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  backgroundColor: Colors.red,
+                  content: Text('Your account has been suspended by the administrator.'),
+                  duration: Duration(seconds: 5),
+                ),
+              );
+              Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute(builder: (_) => const AuthScreen()),
+                (route) => false,
+              );
+            }
+          }
+        }
+      }, onError: (_) {});
+    }
   }
 
   void _initAdminAnnouncementsListener() {

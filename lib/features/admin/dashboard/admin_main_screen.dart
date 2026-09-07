@@ -589,16 +589,42 @@ class _AdminMainScreenState extends State<AdminMainScreen> {
                                 const SizedBox(height: 2),
                                 Text(email, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
                                 const SizedBox(height: 6),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: roleBg,
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: Text(
-                                    role.toString().toUpperCase(),
-                                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: roleColor),
-                                  ),
+                                Row(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: roleBg,
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Text(
+                                        role.toString().toUpperCase(),
+                                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: roleColor),
+                                      ),
+                                    ),
+                                    if (data['isSuspended'] == true) ...[
+                                      const SizedBox(width: 6),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: Colors.red.shade50,
+                                          borderRadius: BorderRadius.circular(6),
+                                          border: Border.all(color: Colors.red.shade200, width: 0.8),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(Icons.block_rounded, size: 10, color: Colors.red.shade700),
+                                            const SizedBox(width: 3),
+                                            Text(
+                                              'SUSPENDED',
+                                              style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Colors.red.shade700),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ],
                                 ),
                               ],
                             ),
@@ -740,16 +766,42 @@ class _AdminMainScreenState extends State<AdminMainScreen> {
                                   overflow: TextOverflow.ellipsis,
                                 ),
                                 const SizedBox(height: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: roleBg,
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    isPatient ? 'PATIENT' : 'CAREGIVER',
-                                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: roleColor),
-                                  ),
+                                Row(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                                      decoration: BoxDecoration(
+                                        color: roleBg,
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: Text(
+                                        isPatient ? 'PATIENT' : 'CAREGIVER',
+                                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: roleColor),
+                                      ),
+                                    ),
+                                    if (data['isSuspended'] == true) ...[
+                                      const SizedBox(width: 8),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                                        decoration: BoxDecoration(
+                                          color: Colors.red.shade50,
+                                          borderRadius: BorderRadius.circular(8),
+                                          border: Border.all(color: Colors.red.shade300, width: 1),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(Icons.block_rounded, size: 12, color: Colors.red.shade700),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              'SUSPENDED',
+                                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.red.shade700),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ],
                                 ),
                               ],
                             ),
