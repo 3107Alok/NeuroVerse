@@ -74,7 +74,10 @@ void main() {
       expect(find.byIcon(Icons.help_outline_rounded), findsNothing);
 
       // Check NeuroVerse Branding, App Icon asset, & Tagline
-      expect(find.byType(Image), findsOneWidget);
+      expect(find.byWidgetPredicate((w) => w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/images/app_icon.jpg'), findsOneWidget);
+      expect(find.byWidgetPredicate((w) => w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/images/voice_botanical_top_right.png'), findsOneWidget);
+      expect(find.byWidgetPredicate((w) => w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/images/voice_botanical_left.png'), findsOneWidget);
+      expect(find.byWidgetPredicate((w) => w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/images/voice_botanical_right.png'), findsOneWidget);
       expect(find.text('NeuroVerse'), findsOneWidget);
       expect(find.text('A brighter mind, a kinder tomorrow'), findsOneWidget);
     });

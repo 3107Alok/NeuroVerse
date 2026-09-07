@@ -321,29 +321,75 @@ class _VoiceModeScreenState extends State<VoiceModeScreen> with SingleTickerProv
     return Scaffold(
       backgroundColor: bgColor,
       body: SafeArea(
-        child: Stack(
-          children: [
-            // Nature-inspired background flowing waves, leaf sprig and script accent
-            Positioned.fill(
-              child: CustomPaint(
-                painter: _VoiceScreenBackgroundPainter(isDark: isDark),
-              ),
-            ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final w = constraints.maxWidth;
+            final h = constraints.maxHeight;
+            final isSmall = h < 680;
 
-            // Responsive foreground content
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final h = constraints.maxHeight;
-                final isSmall = h < 680;
+            return Stack(
+              children: [
+                // 1. Top-Right Botanical Branch Asset (partially extending beyond screen edge)
+                Positioned(
+                  top: -h * 0.03,
+                  right: -w * 0.05,
+                  width: w * 0.62,
+                  child: IgnorePointer(
+                    child: Opacity(
+                      opacity: isDark ? 0.38 : 0.92,
+                      child: Image.asset(
+                        'assets/images/voice_botanical_top_right.png',
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                  ),
+                ),
 
-                return Center(
+                // 2. Left Botanical Branch Asset (vertically along left edge, around middle section)
+                Positioned(
+                  top: h * 0.23,
+                  left: -w * 0.14,
+                  width: w * 0.48,
+                  height: h * 0.50,
+                  child: IgnorePointer(
+                    child: Opacity(
+                      opacity: isDark ? 0.38 : 0.92,
+                      child: Image.asset(
+                        'assets/images/voice_botanical_left.png',
+                        fit: BoxFit.contain,
+                        alignment: Alignment.centerLeft,
+                      ),
+                    ),
+                  ),
+                ),
+
+                // 3. Right / Lower-Right Botanical Branch Asset (vertically along right edge)
+                Positioned(
+                  top: h * 0.35,
+                  right: -w * 0.04,
+                  width: w * 0.32,
+                  height: h * 0.40,
+                  child: IgnorePointer(
+                    child: Opacity(
+                      opacity: isDark ? 0.36 : 0.90,
+                      child: Image.asset(
+                        'assets/images/voice_botanical_right.png',
+                        fit: BoxFit.contain,
+                        alignment: Alignment.centerRight,
+                      ),
+                    ),
+                  ),
+                ),
+
+                // Responsive foreground content (positioned in front of decorative botanicals)
+                Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 500),
                     child: SingleChildScrollView(
                       physics: const BouncingScrollPhysics(),
                       child: ConstrainedBox(
                         constraints: BoxConstraints(
-                          minHeight: constraints.maxHeight,
+                          minHeight: h,
                         ),
                         child: IntrinsicHeight(
                           child: Padding(
@@ -389,10 +435,10 @@ class _VoiceModeScreenState extends State<VoiceModeScreen> with SingleTickerProv
                       ),
                     ),
                   ),
-                );
-              },
-            ),
-          ],
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -780,134 +826,4 @@ class _AudioWaveform extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Background painter rendering subtle organic sage-green flowing waves
-/// and a delicate botanical leaf sprig.
-class _VoiceScreenBackgroundPainter extends CustomPainter {
-  final bool isDark;
-  _VoiceScreenBackgroundPainter({required this.isDark});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    // 1. Flowing organic waves across center - subtle and calm
-    final ribbonPaint1 = Paint()
-      ..color = isDark
-          ? const Color(0xFF162520).withValues(alpha: 0.28)
-          : const Color(0xFFE5F3EB).withValues(alpha: 0.42)
-      ..style = PaintingStyle.fill;
-
-    final path1 = Path();
-    path1.moveTo(0, h * 0.39);
-    path1.cubicTo(w * 0.25, h * 0.43, w * 0.70, h * 0.31, w, h * 0.36);
-    path1.lineTo(w, h * 0.54);
-    path1.cubicTo(w * 0.75, h * 0.57, w * 0.30, h * 0.49, 0, h * 0.59);
-    path1.close();
-    canvas.drawPath(path1, ribbonPaint1);
-
-    final ribbonPaint2 = Paint()
-      ..color = isDark
-          ? const Color(0xFF14221C).withValues(alpha: 0.18)
-          : const Color(0xFFEBF6F0).withValues(alpha: 0.32)
-      ..style = PaintingStyle.fill;
-
-    final path2 = Path();
-    path2.moveTo(0, h * 0.47);
-    path2.cubicTo(w * 0.35, h * 0.52, w * 0.65, h * 0.43, w, h * 0.49);
-    path2.lineTo(w, h * 0.63);
-    path2.cubicTo(w * 0.65, h * 0.60, w * 0.35, h * 0.65, 0, h * 0.61);
-    path2.close();
-    canvas.drawPath(path2, ribbonPaint2);
-
-    // 2. Left delicate botanical leaf sprig - soft and serene
-    _drawLeafSprig(canvas, Offset(w * 0.05, h * 0.38), isDark);
-  }
-
-  void _drawLeafSprig(Canvas canvas, Offset origin, bool isDark) {
-    // Subtle, natural soft-green tones matching the NeuroVerse palette
-    final leafFillColor = isDark
-        ? const Color(0xFF234437).withValues(alpha: 0.32)
-        : const Color(0xFF7FAFA0).withValues(alpha: 0.38);
-    final stemColor = isDark
-        ? const Color(0xFF33594A).withValues(alpha: 0.40)
-        : const Color(0xFF6B9C8B).withValues(alpha: 0.48);
-    final veinColor = isDark
-        ? const Color(0xFF3F6B5A).withValues(alpha: 0.30)
-        : const Color(0xFF558575).withValues(alpha: 0.34);
-
-    final stemPaint = Paint()
-      ..color = stemColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.2
-      ..strokeCap = StrokeCap.round;
-
-    // Graceful organic curving botanical stem
-    final stemPath = Path();
-    stemPath.moveTo(origin.dx - 16, origin.dy + 115);
-    stemPath.cubicTo(
-      origin.dx - 4,
-      origin.dy + 65,
-      origin.dx + 14,
-      origin.dy + 18,
-      origin.dx + 28,
-      origin.dy - 38,
-    );
-    canvas.drawPath(stemPath, stemPaint);
-
-    final leafFillPaint = Paint()..color = leafFillColor..style = PaintingStyle.fill;
-    final veinPaint = Paint()
-      ..color = veinColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.1
-      ..strokeCap = StrokeCap.round;
-
-    // Elegant botanical leaves: slightly larger, gracefully tapered with natural subtle central veins
-    // Lower leaf
-    _drawBotanicalLeaf(canvas, Offset(origin.dx + 2, origin.dy + 56), -0.58, 52, 23, leafFillPaint, veinPaint);
-    // Middle leaf
-    _drawBotanicalLeaf(canvas, Offset(origin.dx + 15, origin.dy + 14), -0.34, 46, 20, leafFillPaint, veinPaint);
-    // Top terminal leaf
-    _drawBotanicalLeaf(canvas, Offset(origin.dx + 26, origin.dy - 32), 0.08, 40, 17, leafFillPaint, veinPaint);
-  }
-
-  void _drawBotanicalLeaf(
-    Canvas canvas,
-    Offset center,
-    double angle,
-    double length,
-    double width,
-    Paint fillPaint,
-    Paint veinPaint,
-  ) {
-    canvas.save();
-    canvas.translate(center.dx, center.dy);
-    canvas.rotate(angle);
-
-    final path = Path();
-    path.moveTo(0, 0);
-    // Smooth, organic tapering curves for natural botanical appearance
-    path.cubicTo(
-      width * 0.95, length * 0.30,
-      width * 0.72, length * 0.80,
-      0, length,
-    );
-    path.cubicTo(
-      -width * 0.72, length * 0.80,
-      -width * 0.95, length * 0.30,
-      0, 0,
-    );
-    canvas.drawPath(path, fillPaint);
-
-    // Delicate natural central vein for visual polish
-    canvas.drawLine(const Offset(0, 2), Offset(0, length * 0.70), veinPaint);
-
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant _VoiceScreenBackgroundPainter oldDelegate) =>
-      oldDelegate.isDark != isDark;
 }
