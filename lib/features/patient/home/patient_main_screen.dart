@@ -1390,234 +1390,14 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
   }
 
   Widget _buildNotificationDrawer() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final drawerBg = isDark ? const Color(0xFF141A1B) : const Color(0xFFF7F9F9);
-
-    return Drawer(
-      backgroundColor: drawerBg,
-      child: Column(
-        children: [
-          // Aesthetic Gradient Header
-          Container(
-            padding: EdgeInsets.only(
-              top: MediaQuery.of(context).padding.top + 16,
-              bottom: 20,
-              left: 20,
-              right: 16,
-            ),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: isDark
-                    ? [const Color(0xFF00382E), const Color(0xFF005B4E)]
-                    : [const Color(0xFF00695C), const Color(0xFF004D40)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.12),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.18),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.white24),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.mark_chat_unread_rounded, color: Colors.white, size: 14),
-                          const SizedBox(width: 6),
-                          Text(
-                            context.tr('invitations_alerts'),
-                            style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      icon: Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.18),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Icons.close_rounded, color: Colors.white, size: 18),
-                      ),
-                      onPressed: () => Navigator.of(context).pop(),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  context.tr('notifications'),
-                  style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold, letterSpacing: -0.5),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  context.tr('caregiver_requests_sub'),
-                  style: TextStyle(color: Colors.white.withOpacity(0.85), fontSize: 13),
-                ),
-              ],
-            ),
-          ),
-
-          // Notification List Stream
-          Expanded(
-            child: StreamBuilder<QuerySnapshot>(
-              stream: _getLinkRequestsStream(),
-              builder: (context, linkSnap) {
-                return StreamBuilder<QuerySnapshot>(
-                  stream: _getDirectNotificationsStream(),
-                  builder: (context, notifSnap) {
-                    return StreamBuilder<QuerySnapshot>(
-                      stream: _getAnnouncementsStream(),
-                      builder: (context, announceSnap) {
-                        if (linkSnap.connectionState == ConnectionState.waiting &&
-                            notifSnap.connectionState == ConnectionState.waiting &&
-                            announceSnap.connectionState == ConnectionState.waiting) {
-                          return const Center(child: CircularProgressIndicator());
-                        }
-
-                        final cutoff1AM = _getLatest1AMCutoff();
-                        final linkDocs = linkSnap.data?.docs ?? [];
-                        final notifDocs = (notifSnap.data?.docs ?? []).where((d) {
-                          final data = d.data() as Map<String, dynamic>;
-                          final ts = data['createdAt'];
-                          if (ts is Timestamp) {
-                            return ts.toDate().isAfter(cutoff1AM);
-                          }
-                          return true;
-                        }).toList();
-                        final announceDocs = (announceSnap.data?.docs ?? []).where((d) {
-                          final data = d.data() as Map<String, dynamic>;
-                          final t = data['target'] as String? ?? 'all';
-                          if (t != 'all' && t != 'patient') return false;
-                          final ts = data['createdAt'];
-                          if (ts is Timestamp) {
-                            return ts.toDate().isAfter(cutoff1AM);
-                          }
-                          return true;
-                        }).toList();
-
-                        final totalItems = linkDocs.length + notifDocs.length + announceDocs.length;
-                        if (totalItems == 0) {
-                          return _buildEmptyNotificationsView(isDark);
-                        }
-
-                        return ListView(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                          children: [
-                            // 1. Link Requests (if any)
-                            if (linkDocs.isNotEmpty) ...[
-                              _buildSectionTag('CARE PARTNER INVITATIONS', Icons.link_rounded, const Color(0xFF00796B)),
-                              const SizedBox(height: 8),
-                              for (final doc in linkDocs)
-                                _buildConnectionRequestCard(doc, isDark),
-                              const SizedBox(height: 14),
-                            ],
-
-                            // 2. Direct Caregiver Reminders (if any)
-                            if (notifDocs.isNotEmpty) ...[
-                              _buildSectionTag('CAREGIVER REMINDERS', Icons.notifications_active_rounded, const Color(0xFF00BFA5)),
-                              const SizedBox(height: 8),
-                              for (final doc in notifDocs)
-                                _buildCaregiverReminderCard(doc, isDark),
-                              const SizedBox(height: 14),
-                            ],
-
-                            // 3. Admin Announcements (if any)
-                            if (announceDocs.isNotEmpty) ...[
-                              _buildSectionTag('SYSTEM ANNOUNCEMENTS', Icons.campaign_rounded, Colors.amber.shade800),
-                              const SizedBox(height: 8),
-                              for (final doc in announceDocs)
-                                _buildAnnouncementCard(doc, isDark),
-                            ],
-                          ],
-                        );
-                      },
-                    );
-                  },
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildEmptyNotificationsView(bool isDark) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(22),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: const Color(0xFF00796B).withOpacity(0.08),
-                border: Border.all(color: const Color(0xFF00796B).withOpacity(0.2), width: 2),
-              ),
-              child: const Icon(
-                Icons.done_all_rounded,
-                size: 44,
-                color: Color(0xFF00796B),
-              ),
-            ),
-            const SizedBox(height: 18),
-            Text(
-              context.tr('no_pending_invitations'),
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.bold,
-                color: isDark ? Colors.white : Colors.black87,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'No new reminders or invitations right now. You are all caught up!',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 13,
-                color: isDark ? Colors.white60 : Colors.grey.shade600,
-                height: 1.45,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSectionTag(String title, IconData icon, Color color) {
-    return Row(
-      children: [
-        Icon(icon, size: 14, color: color),
-        const SizedBox(width: 6),
-        Text(
-          title,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 0.5,
-            color: color,
-          ),
-        ),
-      ],
+    return PatientNotificationDrawer(
+      linkRequestsStream: _getLinkRequestsStream(),
+      directNotificationsStream: _getDirectNotificationsStream(),
+      announcementsStream: _getAnnouncementsStream(),
+      latest1AMCutoff: _getLatest1AMCutoff(),
+      connectionRequestCardBuilder: _buildConnectionRequestCard,
+      caregiverReminderCardBuilder: _buildCaregiverReminderCard,
+      announcementCardBuilder: _buildAnnouncementCard,
     );
   }
 
@@ -2559,4 +2339,479 @@ class CaregiverReminderCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class PatientNotificationDrawer extends StatelessWidget {
+  final Stream<QuerySnapshot>? linkRequestsStream;
+  final Stream<QuerySnapshot>? directNotificationsStream;
+  final Stream<QuerySnapshot>? announcementsStream;
+  final DateTime? latest1AMCutoff;
+  final VoidCallback? onClose;
+  final Widget Function(DocumentSnapshot doc, bool isDark)? connectionRequestCardBuilder;
+  final Widget Function(DocumentSnapshot doc, bool isDark)? caregiverReminderCardBuilder;
+  final Widget Function(DocumentSnapshot doc, bool isDark)? announcementCardBuilder;
+
+  const PatientNotificationDrawer({
+    super.key,
+    this.linkRequestsStream,
+    this.directNotificationsStream,
+    this.announcementsStream,
+    this.latest1AMCutoff,
+    this.onClose,
+    this.connectionRequestCardBuilder,
+    this.caregiverReminderCardBuilder,
+    this.announcementCardBuilder,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final drawerBg = isDark ? const Color(0xFF141A1B) : const Color(0xFFFBFDFC);
+    final screenWidth = MediaQuery.of(context).size.width;
+    final drawerWidth = screenWidth > 420 ? 380.0 : screenWidth * 0.88;
+
+    return Drawer(
+      width: drawerWidth,
+      backgroundColor: drawerBg,
+      elevation: 16,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.horizontal(left: Radius.circular(28)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          _buildHeader(context, isDark),
+          Expanded(
+            child: _buildBody(context, isDark),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBody(BuildContext context, bool isDark) {
+    if (linkRequestsStream == null && directNotificationsStream == null && announcementsStream == null) {
+      return _buildEmptyNotificationsView(context, isDark);
+    }
+
+    return StreamBuilder<QuerySnapshot>(
+      stream: linkRequestsStream,
+      builder: (context, linkSnap) {
+        return StreamBuilder<QuerySnapshot>(
+          stream: directNotificationsStream,
+          builder: (context, notifSnap) {
+            return StreamBuilder<QuerySnapshot>(
+              stream: announcementsStream,
+              builder: (context, announceSnap) {
+                if (linkSnap.connectionState == ConnectionState.waiting &&
+                    notifSnap.connectionState == ConnectionState.waiting &&
+                    announceSnap.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+
+                final cutoff1AM = latest1AMCutoff ?? DateTime(1970);
+                final linkDocs = linkSnap.data?.docs ?? [];
+                final notifDocs = (notifSnap.data?.docs ?? []).where((d) {
+                  final data = d.data() as Map<String, dynamic>;
+                  final ts = data['createdAt'];
+                  if (ts is Timestamp) {
+                    return ts.toDate().isAfter(cutoff1AM);
+                  }
+                  return true;
+                }).toList();
+                final announceDocs = (announceSnap.data?.docs ?? []).where((d) {
+                  final data = d.data() as Map<String, dynamic>;
+                  final t = data['target'] as String? ?? 'all';
+                  if (t != 'all' && t != 'patient') return false;
+                  final ts = data['createdAt'];
+                  if (ts is Timestamp) {
+                    return ts.toDate().isAfter(cutoff1AM);
+                  }
+                  return true;
+                }).toList();
+
+                final totalItems = linkDocs.length + notifDocs.length + announceDocs.length;
+                if (totalItems == 0) {
+                  return _buildEmptyNotificationsView(context, isDark);
+                }
+
+                return ListView(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  children: [
+                    // 1. Link Requests (if any)
+                    if (linkDocs.isNotEmpty && connectionRequestCardBuilder != null) ...[
+                      _buildSectionTag('CARE PARTNER INVITATIONS', Icons.link_rounded, const Color(0xFF00796B)),
+                      const SizedBox(height: 8),
+                      for (final doc in linkDocs)
+                        connectionRequestCardBuilder!(doc, isDark),
+                      const SizedBox(height: 14),
+                    ],
+
+                    // 2. Direct Caregiver Reminders (if any)
+                    if (notifDocs.isNotEmpty && caregiverReminderCardBuilder != null) ...[
+                      _buildSectionTag('CAREGIVER REMINDERS', Icons.notifications_active_rounded, const Color(0xFF00BFA5)),
+                      const SizedBox(height: 8),
+                      for (final doc in notifDocs)
+                        caregiverReminderCardBuilder!(doc, isDark),
+                      const SizedBox(height: 14),
+                    ],
+
+                    // 3. Admin Announcements (if any)
+                    if (announceDocs.isNotEmpty && announcementCardBuilder != null) ...[
+                      _buildSectionTag('SYSTEM ANNOUNCEMENTS', Icons.campaign_rounded, Colors.amber.shade800),
+                      const SizedBox(height: 8),
+                      for (final doc in announceDocs)
+                        announcementCardBuilder!(doc, isDark),
+                    ],
+                  ],
+                );
+              },
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildHeader(BuildContext context, bool isDark) {
+    final topPadding = MediaQuery.of(context).padding.top;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        // 1. Accent Wave (underneath)
+        Positioned.fill(
+          child: ClipPath(
+            clipper: const _NotificationHeaderAccentWaveClipper(),
+            child: Container(
+              color: isDark ? const Color(0xFF142B24) : const Color(0xFFC8E6D7),
+            ),
+          ),
+        ),
+
+        // 2. Main Wave (with gradient)
+        Positioned.fill(
+          child: ClipPath(
+            clipper: const _NotificationHeaderWaveClipper(),
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: isDark
+                      ? [const Color(0xFF18332A), const Color(0xFF1B3C32)]
+                      : [const Color(0xFFE4F4EC), const Color(0xFFD3EDE0)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+              ),
+            ),
+          ),
+        ),
+
+        // 3. Decorative Leaf Element on right
+        Positioned(
+          right: -6,
+          bottom: -10,
+          child: IgnorePointer(
+            child: Opacity(
+              opacity: isDark ? 0.8 : 0.95,
+              child: Image.asset(
+                'assets/images/notifications_leaf_bg.png',
+                width: 120,
+                height: 142,
+                fit: BoxFit.contain,
+              ),
+            ),
+          ),
+        ),
+
+        // 4. Header Content (Non-positioned: dynamically drives header height!)
+        Padding(
+          padding: EdgeInsets.only(
+            top: topPadding + 14,
+            left: 20,
+            right: 18,
+            bottom: 32,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Top Row: Badge + Close Button
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: isDark ? const Color(0xFF1E342D) : Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: isDark ? const Color(0xFF2D4B41) : const Color(0xFFCEE9DC),
+                          width: 1.2,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.notifications_active_rounded,
+                            color: isDark ? const Color(0xFF5EEAD4) : const Color(0xFF00796B),
+                            size: 15,
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              context.tr('invitations_alerts'),
+                              style: TextStyle(
+                                color: isDark ? const Color(0xFF5EEAD4) : const Color(0xFF00796B),
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: onClose ?? () => Navigator.of(context).pop(),
+                      borderRadius: BorderRadius.circular(20),
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: isDark ? const Color(0xFF1E342D) : Colors.white,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: isDark ? const Color(0xFF2D4B41) : const Color(0xFFCEE9DC),
+                            width: 1.2,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
+                              blurRadius: 6,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Icon(
+                          Icons.close_rounded,
+                          color: isDark ? Colors.white70 : const Color(0xFF143B33),
+                          size: 18,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Text(
+                context.tr('notifications'),
+                style: TextStyle(
+                  color: isDark ? Colors.white : const Color(0xFF10362D),
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.5,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                context.tr('caregiver_requests_sub'),
+                style: TextStyle(
+                  color: isDark ? Colors.white70 : const Color(0xFF43675E),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  height: 1.3,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildEmptyNotificationsView(BuildContext context, bool isDark) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  const SizedBox(height: 10),
+                  // Bell + leaves illustration
+                  Image.asset(
+                    'assets/images/notifications_bell_empty.png',
+                    width: 195,
+                    height: 165,
+                    fit: BoxFit.contain,
+                  ),
+                  const SizedBox(height: 18),
+                  // Heading
+                  Text(
+                    context.tr('no_pending_invitations'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.3,
+                      color: isDark ? Colors.white : const Color(0xFF10362D),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  // Subtitle
+                  Text(
+                    context.tr('notifications_empty_sub'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      height: 1.45,
+                      color: isDark ? Colors.white60 : const Color(0xFF53746C),
+                    ),
+                  ),
+                  const SizedBox(height: 28),
+                  // Info Card
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF182723) : const Color(0xFFEEF6F2),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: isDark ? const Color(0xFF274139) : const Color(0xFFD6EAE0),
+                        width: 1.2,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: isDark ? const Color(0xFF223831) : Colors.white,
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.04),
+                                blurRadius: 4,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Icon(
+                            Icons.eco_rounded,
+                            color: isDark ? const Color(0xFF48C9A8) : const Color(0xFF0D5D4D),
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            context.tr('notifications_empty_hint'),
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w500,
+                              height: 1.35,
+                              color: isDark ? Colors.white70 : const Color(0xFF386055),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildSectionTag(String title, IconData icon, Color color) {
+    return Row(
+      children: [
+        Icon(icon, size: 14, color: color),
+        const SizedBox(width: 6),
+        Text(
+          title,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 0.5,
+            color: color,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _NotificationHeaderWaveClipper extends CustomClipper<Path> {
+  const _NotificationHeaderWaveClipper();
+
+  @override
+  Path getClip(Size size) {
+    final path = Path();
+    path.lineTo(0, size.height - 24);
+    path.quadraticBezierTo(
+      size.width * 0.35,
+      size.height + 4,
+      size.width * 0.70,
+      size.height - 18,
+    );
+    path.quadraticBezierTo(
+      size.width * 0.88,
+      size.height - 20,
+      size.width,
+      size.height - 6,
+    );
+    path.lineTo(size.width, 0);
+    path.close();
+    return path;
+  }
+
+  @override
+  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
+}
+
+class _NotificationHeaderAccentWaveClipper extends CustomClipper<Path> {
+  const _NotificationHeaderAccentWaveClipper();
+
+  @override
+  Path getClip(Size size) {
+    final path = Path();
+    path.lineTo(0, size.height + 25);
+    path.quadraticBezierTo(
+      size.width * 0.35,
+      size.height + 15,
+      size.width * 0.85,
+      size.height - 15,
+    );
+    path.lineTo(size.width, 0);
+    path.close();
+    return path;
+  }
+
+  @override
+  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
 }

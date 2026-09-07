@@ -216,6 +216,10 @@ class AppTranslations {
       'no_pending_invitations': 'No Pending Invitations',
       'no_pending_invitations_sub':
           'You are all caught up! When a caregiver sends a link request with your Connect Code, it will show up here.',
+      'notifications_empty_sub':
+          'No new reminders or invitations right now. You are all caught up!',
+      'notifications_empty_hint':
+          'We\'ll let you know here when there\'s something new.',
       'caregiver_link_request': 'Caregiver Link Request',
       'pending_approval': 'Pending Approval',
       'verified_caregiver': 'Verified Caregiver',
@@ -543,6 +547,10 @@ class AppTranslations {
       'no_pending_invitations': 'कोई लंबित निमंत्रण नहीं',
       'no_pending_invitations_sub':
           'सब कुछ अप-टू-डेट है! जब कोई केयरगिवर आपके कनेक्ट कोड के साथ लिंक अनुरोध भेजेगा, तो वह यहाँ दिखाई देगा।',
+      'notifications_empty_sub':
+          'अभी कोई नया रिमाइंडर या निमंत्रण नहीं है। आप पूरी तरह अप-टू-डेट हैं!',
+      'notifications_empty_hint':
+          'कुछ नया होने पर हम आपको यहाँ सूचित करेंगे।',
       'caregiver_link_request': 'केयरगिवर लिंक अनुरोध',
       'pending_approval': 'मंजूरी लंबित',
       'verified_caregiver': 'सत्यापित केयरगिवर',
@@ -872,6 +880,10 @@ class AppTranslations {
       'no_pending_invitations': 'কোনো অপেক্ষারত আমন্ত্রণ নেই',
       'no_pending_invitations_sub':
           'সব কিছু ঠিক আছে! কোনো কেয়ারগিভার আপনার কানেক্ট কোড ব্যবহার করে অনুরোধ পাঠালে তা এখানে দেখা যাবে।',
+      'notifications_empty_sub':
+          'এখন কোনো নতুন রিমাইন্ডার বা আমন্ত্রণ নেই। আপনি সম্পূর্ণরূপে আপ-টু-ডেট!',
+      'notifications_empty_hint':
+          'নতুন কিছু এলে আমরা আপনাকে এখানে জানাব।',
       'caregiver_link_request': 'কেয়ারগিভার লিংক অনুরোধ',
       'pending_approval': 'অনুমোদনের অপেক্ষায়',
       'verified_caregiver': 'যাচাইকৃত কেয়ারগিভার',
@@ -1197,6 +1209,10 @@ class AppTranslations {
       'no_pending_invitations': 'কোনো স্থগিত নিমন্ত্ৰণ নাই',
       'no_pending_invitations_sub':
           'সকলো আপডেট কৰা হৈছে! যেতিয়া কোনো তত্ত্বাৱধায়কে আপোনাৰ সংযোগ ক\'ড ব্যৱহাৰ কৰি অনুৰোধ পঠাব, সেয়া ইয়াত দেখা যাব।',
+      'notifications_empty_sub':
+          'এই মুহূৰ্তত কোনো নতুন সোঁৱৰণী বা নিমন্ত্ৰণ নাই। আপুনি সম্পূৰ্ণৰূপে আপ-টু-ডেট!',
+      'notifications_empty_hint':
+          'নতুন কিবা আহিলে আমি আপোনাক ইয়াত আটাইবোৰ জনাম।',
       'caregiver_link_request': 'তত্ত্বাৱধায়ক সংযোগ অনুৰোধ',
       'pending_approval': 'অনুমোদনৰ অপেক্ষাত',
       'verified_caregiver': 'প্ৰমাণিত তত্ত্বাৱধায়ক',
@@ -1520,6 +1536,10 @@ class AppTranslations {
       'no_pending_invitations': 'ঙাইদুনা লৈবা কৌবা অমত্তা লৈতে',
       'no_pending_invitations_sub':
           'পুম্নমক অপ-টু-দেত ওইরে! কেয়রগিবর অমনা নহাক্কী কনেক্ত কোদ শিজিন্নদুনা রিক্বেস্ত থারকপা মতমদা মসিদা উবা ফংগনি।',
+      'notifications_empty_sub':
+          'হৌজিক্কী ওইনা অনৌবা নীংশিংহন্বা নত্রগা কৌবা অমত্তা লৈতে। নহাক অপ-টু-দেট ওইরে!',
+      'notifications_empty_hint':
+          'অনৌবা খর লাকপদা ঐখোয়না মফমসিদা খংহনগনি।',
       'caregiver_link_request': 'কেয়রগিবর লিঙ্ক রিক্বেস্ত',
       'pending_approval': 'অয়াবা ঙাইরি',
       'verified_caregiver': 'ভেরিফাইদ কেয়রগিবর',
@@ -1844,6 +1864,10 @@ class AppTranslations {
       'no_pending_invitations': 'Sawmna nghak lai a awm lo',
       'no_pending_invitations_sub':
           'I inpeih vek e! Caregiver-in i Connect Code hmanga inzawmna an rawn dil hunah hetah a lang ang.',
+      'notifications_empty_sub':
+          'Tunah rih chuan hriattirna thar emaw sawmna a awm lo. I inpeih vek tawh e!',
+      'notifications_empty_hint':
+          'Thil thar a awm hunah he hmunah hian kan lo hriattir ang che.',
       'caregiver_link_request': 'Caregiver Inzawmna Dilna',
       'pending_approval': 'Pawm nghak lai',
       'verified_caregiver': 'Enfiah tawh Caregiver',
