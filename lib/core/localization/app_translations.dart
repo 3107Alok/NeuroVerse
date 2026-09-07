@@ -30,8 +30,10 @@ class AppTranslations {
       'active_days': 'Active Days',
       'todays_goal': 'Today\'s Goal',
       'exercises_completed_fmt': '{completed} of {total} exercises completed',
-      'goal_achieved': 'Wonderful job! You\'ve achieved your full training goal for today.',
-      'goal_remaining': 'Keep going! Just {remaining} more to reach today\'s milestone.',
+      'goal_achieved':
+          'Wonderful job! You\'ve achieved your full training goal for today.',
+      'goal_remaining':
+          'Keep going! Just {remaining} more to reach today\'s milestone.',
       'daily_streak_title': 'Daily Streak 🔥',
       'streak_days_fmt': '{days} Days',
       'todays_acc': 'Today\'s Acc',
@@ -41,6 +43,8 @@ class AppTranslations {
       'best_acc_fmt': 'Best: {acc}%',
       'not_started_yet': 'Not started yet',
       'level_fmt': 'Level {level}',
+      'exercises_empty_title': 'Your exercises will appear here as you play.',
+      'exercises_empty_subtitle': 'Start a game to begin today\'s practice.',
       'settings': 'Settings',
       'patient_settings': 'Patient Settings',
       'preferences': 'PREFERENCES',
@@ -62,12 +66,14 @@ class AppTranslations {
       'voice_language': 'Voice Assistant Language',
       'voice_language_sub': 'Speech assistant & game audio language',
       'daily_notifications': 'Daily Reminders',
-      'daily_notifications_sub': 'Gentle notifications to keep your streak alive',
+      'daily_notifications_sub':
+          'Gentle notifications to keep your streak alive',
       'privacy_policy': 'Privacy Policy',
       'app_version': 'App Version',
       'logout': 'Log Out',
       'logout_title': 'Sign Out of NeuroVerse?',
-      'logout_message': 'Your brain exercises, score, and streaks are safely backed up in the cloud. You can log back in anytime.',
+      'logout_message':
+          'Your brain exercises, score, and streaks are safely backed up in the cloud. You can log back in anytime.',
       'cancel': 'Cancel',
       'confirm_logout': 'Yes, Log Out',
       'voice_assistant': 'Voice Assistant',
@@ -78,17 +84,20 @@ class AppTranslations {
       'profile_sub': 'Personal details & care connection',
       'personal_details': 'Personal Details',
       'connected_caregivers': 'Connected Caregivers',
-      'no_caregivers': 'No caregiver linked yet. Share your Connect Code above with your family or doctor.',
+      'no_caregivers':
+          'No caregiver linked yet. Share your Connect Code above with your family or doctor.',
       'active_caregivers_fmt': '{count} Active',
       'share_code': 'Share Code',
       'connect_code': 'Caregiver Connect Code',
-      'connect_code_sub': 'Share this code with your family member or caregiver so they can monitor your progress from their app.',
+      'connect_code_sub':
+          'Share this code with your family member or caregiver so they can monitor your progress from their app.',
       'copy_code': 'Copy Code',
       'code_copied': 'Connect code copied to clipboard! 📋',
       'edit_profile': 'Edit Profile',
       'active_patient': 'Active Patient Account',
       'linked_caregiver': 'Linked Caregiver',
-      'caregiver_syncing': 'Daily activity & cognitive wellness actively syncing.',
+      'caregiver_syncing':
+          'Daily activity & cognitive wellness actively syncing.',
       'linked': 'Linked',
       'name': 'Name',
       'age': 'Age',
@@ -97,7 +106,8 @@ class AppTranslations {
       'email': 'Email',
       'clear_local_progress': 'Clear Local Progress',
       'clear_progress_title': 'Clear Progress?',
-      'clear_progress_desc': 'This will delete your local game score history stored on this device. Your account and caregiver connection will remain safe.',
+      'clear_progress_desc':
+          'This will delete your local game score history stored on this device. Your account and caregiver connection will remain safe.',
       'clear': 'Clear',
       'progress_cleared': 'Local progress data cleared successfully.',
       'sign_out_device': 'Sign out of your account on this device',
@@ -113,15 +123,18 @@ class AppTranslations {
       'other': 'Other',
       'language_preferences': 'Language & Speech Preferences',
       'app_language_desc': 'Language used for app screens, buttons, and menus',
-      'voice_language_desc': 'Language used for speech assistant responses and game voices',
+      'voice_language_desc':
+          'Language used for speech assistant responses and game voices',
       'caregiver_support': 'Caregiver & Support',
       'caretaker_name': 'Caretaker Name',
-      'caretaker_desc': 'Family member, nurse, or friend assisting you (optional)',
+      'caretaker_desc':
+          'Family member, nurse, or friend assisting you (optional)',
       'enter_caretaker': 'Enter caretaker name',
       'save_changes': 'Save Changes',
       'profile_updated': 'Profile updated successfully! ✨',
       'cognitive_games': 'Cognitive Games',
-      'cognitive_games_sub': 'Select an exercise to train memory, focus, and speed.',
+      'cognitive_games_sub':
+          'Select an exercise to train memory, focus, and speed.',
       'memory_match': 'Memory Match',
       'memory_match_sub': 'Match all pairs • Visual Memory',
       'pattern_path': 'Pattern Path',
@@ -140,8 +153,10 @@ class AppTranslations {
       'session_recorded': 'Session recorded successfully',
       'level_advanced': 'Level Advanced! 🚀',
       'difficulty_calibrated': 'Difficulty Calibrated 🎯',
-      'level_advanced_desc': 'NeuroVerse adjusted your level to Level {level} based on strong performance.',
-      'difficulty_calibrated_desc': 'Adjusted to Level {level} to maintain ideal cognitive comfort.',
+      'level_advanced_desc':
+          'NeuroVerse adjusted your level to Level {level} based on strong performance.',
+      'difficulty_calibrated_desc':
+          'Adjusted to Level {level} to maintain ideal cognitive comfort.',
       'current_level': 'Current Level',
       'accuracy_label': 'Accuracy',
       'performance': 'Performance',
@@ -159,15 +174,18 @@ class AppTranslations {
       'tap_stones_order': 'Tap the stones in the exact order shown',
       'find_odd_one': 'Find the Odd One Out',
       'focus_spot_unique': 'Spot the single unique symbol among the group',
-      'focus_wrong_tip': 'Oops! That\'s a matching icon. Find the different one!',
+      'focus_wrong_tip':
+          'Oops! That\'s a matching icon. Find the different one!',
       'memorize_words': 'Memorize these words:',
       'select_words': 'Select the words you saw:',
       'memorize_timer_fmt': 'Memorize: {sec} s',
-      'hint_distractions_cleared': 'Hint: Distractions cleared to help you focus! 🔍',
+      'hint_distractions_cleared':
+          'Hint: Distractions cleared to help you focus! 🔍',
       'analytics': 'Analytics',
       'analytics_sub': 'Track your cognitive journey & daily milestones',
       'no_analytics': 'No Analytics Yet',
-      'no_analytics_sub': 'Play your first cognitive game to start tracking your daily streaks, level progression, and accuracy!',
+      'no_analytics_sub':
+          'Play your first cognitive game to start tracking your daily streaks, level progression, and accuracy!',
       'total_games': 'Total Games',
       'avg_accuracy': 'Avg Accuracy',
       'cognitive_score': 'Cognitive Score',
@@ -187,7 +205,8 @@ class AppTranslations {
       'streak_active_tip': 'Tap to view active days & calendar',
       'streak_start_tip': 'Tap to see active days • Play today to start!',
       'profile_settings': 'Profile Settings',
-      'profile_settings_sub': 'Keep your details up to date to personalize exercises and care sync.',
+      'profile_settings_sub':
+          'Keep your details up to date to personalize exercises and care sync.',
       'please_enter_name': 'Please enter your name',
       'please_enter_age': 'Please enter age',
       'enter_valid_age': 'Please enter a valid age',
@@ -195,17 +214,20 @@ class AppTranslations {
       'notifications': 'Notifications',
       'caregiver_requests_sub': 'Caregiver connection requests & updates',
       'no_pending_invitations': 'No Pending Invitations',
-      'no_pending_invitations_sub': 'You are all caught up! When a caregiver sends a link request with your Connect Code, it will show up here.',
+      'no_pending_invitations_sub':
+          'You are all caught up! When a caregiver sends a link request with your Connect Code, it will show up here.',
       'caregiver_link_request': 'Caregiver Link Request',
       'pending_approval': 'Pending Approval',
       'verified_caregiver': 'Verified Caregiver',
-      'caregiver_link_desc': 'Connecting will allow {name} to follow your cognitive therapy journey, track daily game scores, and receive vital health notifications.',
+      'caregiver_link_desc':
+          'Connecting will allow {name} to follow your cognitive therapy journey, track daily game scores, and receive vital health notifications.',
       'decline': 'Decline',
       'declined_invitation': 'Declined invitation from {name}.',
       'accept_connect': 'Accept & Connect',
       'connected_with': 'Connected with {name}! 🎉',
       'unsynced_data': 'Unsynced Data',
-      'unsynced_data_desc': 'Your offline game progress has not been synchronized with the cloud.\n\nSigning out now may cause un-synced data to be lost.\n\nAre you sure you want to sign out anyway?',
+      'unsynced_data_desc':
+          'Your offline game progress has not been synchronized with the cloud.\n\nSigning out now may cause un-synced data to be lost.\n\nAre you sure you want to sign out anyway?',
       'cancel_stay': 'Cancel & Stay',
       'sign_out_anyway': 'Sign Out Anyway',
       'data_already_synced': 'Data Already Synced',
@@ -246,10 +268,14 @@ class AppTranslations {
       'step_mr_2': 'Memorize them before the timer runs out.',
       'step_mr_3': 'Select all the correct words you memorized.',
       // Game Descriptions
-      'desc_memory_match': 'Match pairs of nature & tea garden symbols hidden behind tiles.',
-      'desc_pattern_path': 'Memorize illuminated stones and trace the root bridge trail.',
-      'desc_focus_finder': 'Spot the single unique wildlife symbol in the Kaziranga grassland.',
-      'desc_memory_recall': 'Memorize North-East cultural words and recall them accurately.',
+      'desc_memory_match':
+          'Match pairs of nature & tea garden symbols hidden behind tiles.',
+      'desc_pattern_path':
+          'Memorize illuminated stones and trace the root bridge trail.',
+      'desc_focus_finder':
+          'Spot the single unique wildlife symbol in the Kaziranga grassland.',
+      'desc_memory_recall':
+          'Memorize North-East cultural words and recall them accurately.',
       // Theme Badges
       'tag_tea_estates': '🌸 Assam Tea Estates Edition',
       'tag_root_bridge': '🌱 Living Root Bridge Trail (Meghalaya)',
@@ -258,7 +284,8 @@ class AppTranslations {
       // Voice Assistant Written UI
       'ready_to_listen': 'Ready to Listen',
       'speak_now_help': 'Speak now, I’m here to help',
-      'voice_prompt_sub': 'You can ask about games, reminders,\nyour day, or anything else.',
+      'voice_prompt_sub':
+          'You can ask about games, reminders,\nyour day, or anything else.',
       'speak_naturally': 'Just speak naturally',
       'im_listening': 'I’m listening...',
       'app_tagline': 'A brighter mind, a kinder tomorrow',
@@ -296,7 +323,8 @@ class AppTranslations {
       'add_hydration_reminder': 'Add Hydration Reminder',
       'reminder_created_success': 'Reminder schedule saved successfully!',
       'daily_brain_reminder_title': 'Daily Brain Training',
-      'daily_brain_reminder_desc': 'Morning (9:00 AM) & Evening (7:00 PM) cognitive workouts',
+      'daily_brain_reminder_desc':
+          'Morning (9:00 AM) & Evening (7:00 PM) cognitive workouts',
       'active_reminders_count': '{count} Active Reminders',
       'reminder_schedule_details': 'Schedule Details',
       'reminder_type_selector': 'Reminder Type',
@@ -331,8 +359,10 @@ class AppTranslations {
       'active_days': 'सक्रिय दिन',
       'todays_goal': 'आज का लक्ष्य',
       'exercises_completed_fmt': '{completed} / {total} अभ्यास पूरे हुए',
-      'goal_achieved': 'अद्भुत काम! आपने आज का अपना पूरा प्रशिक्षण लक्ष्य हासिल कर लिया है।',
-      'goal_remaining': 'जारी रखें! आज के लक्ष्य तक पहुँचने के लिए केवल {remaining} और बाकी हैं।',
+      'goal_achieved':
+          'अद्भुत काम! आपने आज का अपना पूरा प्रशिक्षण लक्ष्य हासिल कर लिया है।',
+      'goal_remaining':
+          'जारी रखें! आज के लक्ष्य तक पहुँचने के लिए केवल {remaining} और बाकी हैं।',
       'daily_streak_title': 'दैनिक स्ट्रीक 🔥',
       'streak_days_fmt': '{days} दिन',
       'todays_acc': 'आज की सटीकता',
@@ -342,6 +372,9 @@ class AppTranslations {
       'best_acc_fmt': 'सर्वश्रेष्ठ: {acc}%',
       'not_started_yet': 'अभी शुरू नहीं हुआ',
       'level_fmt': 'लेवल {level}',
+      'exercises_empty_title': 'खेलने पर आपके अभ्यास यहाँ दिखाई देंगे।',
+      'exercises_empty_subtitle':
+          'आज का अभ्यास शुरू करने के लिए कोई खेल खेलें।',
       'settings': 'सेटिंग्स',
       'patient_settings': 'मरीज़ सेटिंग्स',
       'preferences': 'प्राथमिकताएं',
@@ -366,7 +399,8 @@ class AppTranslations {
       'app_version': 'ऐप संस्करण',
       'logout': 'लॉग आउट',
       'logout_title': 'न्यूरोवर्स से लॉग आउट करें?',
-      'logout_message': 'आपकी दिमागी प्रगति और स्ट्रीक क्लाउड में सुरक्षित हैं। आप कभी भी दोबारा लॉग इन कर सकते हैं।',
+      'logout_message':
+          'आपकी दिमागी प्रगति और स्ट्रीक क्लाउड में सुरक्षित हैं। आप कभी भी दोबारा लॉग इन कर सकते हैं।',
       'cancel': 'रद्द करें',
       'confirm_logout': 'हाँ, लॉग आउट करें',
       'voice_assistant': 'आवाज़ सहायक',
@@ -377,17 +411,20 @@ class AppTranslations {
       'profile_sub': 'व्यक्तिगत विवरण और देखभालकर्ता संपर्क',
       'personal_details': 'व्यक्तिगत विवरण',
       'connected_caregivers': 'जुड़े हुए केयरगिवर',
-      'no_caregivers': 'अभी कोई केयरगिवर नहीं जुड़ा है। लिंक करने के लिए कोड शेयर करें।',
+      'no_caregivers':
+          'अभी कोई केयरगिवर नहीं जुड़ा है। लिंक करने के लिए कोड शेयर करें।',
       'active_caregivers_fmt': '{count} सक्रिय',
       'share_code': 'शेयर कोड',
       'connect_code': 'केयरगिवर कनेक्ट कोड',
-      'connect_code_sub': 'इस कोड को अपने परिवार या डॉक्टर के साथ साझा करें ताकि वे ऐप से आपकी प्रगति देख सकें।',
+      'connect_code_sub':
+          'इस कोड को अपने परिवार या डॉक्टर के साथ साझा करें ताकि वे ऐप से आपकी प्रगति देख सकें।',
       'copy_code': 'कोड कॉपी करें',
       'code_copied': 'कनेक्ट कोड क्लिपबोर्ड पर कॉपी हो गया! 📋',
       'edit_profile': 'प्रोफ़ाइल बदलें',
       'active_patient': 'सक्रिय मरीज़ खाता',
       'linked_caregiver': 'जुड़े हुए केयरगिवर',
-      'caregiver_syncing': 'दैनिक गतिविधि और दिमागी स्वास्थ्य सक्रिय रूप से सिंक हो रहा है।',
+      'caregiver_syncing':
+          'दैनिक गतिविधि और दिमागी स्वास्थ्य सक्रिय रूप से सिंक हो रहा है।',
       'linked': 'जुड़ा हुआ',
       'name': 'नाम',
       'age': 'उम्र',
@@ -396,7 +433,8 @@ class AppTranslations {
       'email': 'ईमेल',
       'clear_local_progress': 'लोकल प्रगति डेटा मिटाएं',
       'clear_progress_title': 'प्रगति मिटाएं?',
-      'clear_progress_desc': 'यह इस डिवाइस पर सहेजे गए स्थानीय गेम स्कोर इतिहास को हटा देगा। आपका खाता सुरक्षित रहेगा।',
+      'clear_progress_desc':
+          'यह इस डिवाइस पर सहेजे गए स्थानीय गेम स्कोर इतिहास को हटा देगा। आपका खाता सुरक्षित रहेगा।',
       'clear': 'मिटाएं',
       'progress_cleared': 'स्थानीय प्रगति डेटा सफलतापूर्वक मिटा दिया गया।',
       'sign_out_device': 'इस डिवाइस से अपना खाता लॉग आउट करें',
@@ -411,16 +449,20 @@ class AppTranslations {
       'female': 'महिला',
       'other': 'अन्य',
       'language_preferences': 'भाषा और आवाज़ प्राथमिकताएं',
-      'app_language_desc': 'स्क्रीन, बटन और मेनू के लिए उपयोग की जाने वाली भाषा',
-      'voice_language_desc': 'आवाज़ सहायक और खेल ऑडियो के लिए उपयोग की जाने वाली भाषा',
+      'app_language_desc':
+          'स्क्रीन, बटन और मेनू के लिए उपयोग की जाने वाली भाषा',
+      'voice_language_desc':
+          'आवाज़ सहायक और खेल ऑडियो के लिए उपयोग की जाने वाली भाषा',
       'caregiver_support': 'केयरगिवर और सहायता',
       'caretaker_name': 'केयरटेकर का नाम',
-      'caretaker_desc': 'परिवार का सदस्य, नर्स या मित्र जो आपकी सहायता कर रहे हैं (वैकल्पिक)',
+      'caretaker_desc':
+          'परिवार का सदस्य, नर्स या मित्र जो आपकी सहायता कर रहे हैं (वैकल्पिक)',
       'enter_caretaker': 'केयरटेकर का नाम दर्ज करें',
       'save_changes': 'बदलाव सहेजें',
       'profile_updated': 'प्रोफ़ाइल सफलतापूर्वक अपडेट हो गई! ✨',
       'cognitive_games': 'दिमागी खेल',
-      'cognitive_games_sub': 'स्मृति, ध्यान और गति को तेज़ करने के लिए एक खेल चुनें।',
+      'cognitive_games_sub':
+          'स्मृति, ध्यान और गति को तेज़ करने के लिए एक खेल चुनें।',
       'memory_match': 'मेमोरी मैच',
       'memory_match_sub': 'सभी जोड़े मिलाएं • विज़ुअल मेमोरी',
       'pattern_path': 'पैटर्न पाथ',
@@ -439,8 +481,10 @@ class AppTranslations {
       'session_recorded': 'सत्र सफलतापूर्वक दर्ज किया गया',
       'level_advanced': 'लेवल बढ़ गया! 🚀',
       'difficulty_calibrated': 'कठिनाई संतुलित की गई 🎯',
-      'level_advanced_desc': 'शानदार प्रदर्शन के आधार पर न्यूरोवर्स ने आपका स्तर लेवल {level} कर दिया है।',
-      'difficulty_calibrated_desc': 'आदर्श दिमागी सहजता बनाए रखने के लिए लेवल {level} पर समायोजित किया गया।',
+      'level_advanced_desc':
+          'शानदार प्रदर्शन के आधार पर न्यूरोवर्स ने आपका स्तर लेवल {level} कर दिया है।',
+      'difficulty_calibrated_desc':
+          'आदर्श दिमागी सहजता बनाए रखने के लिए लेवल {level} पर समायोजित किया गया।',
       'current_level': 'वर्तमान लेवल',
       'accuracy_label': 'सटीकता',
       'performance': 'प्रदर्शन',
@@ -462,11 +506,13 @@ class AppTranslations {
       'memorize_words': 'इन शब्दों को याद रखें:',
       'select_words': 'जो शब्द आपने देखे उन्हें चुनें:',
       'memorize_timer_fmt': 'याद रखें: {sec} से',
-      'hint_distractions_cleared': 'संकेत: ध्यान केंद्रित करने में मदद के लिए अतिरिक्त चित्र हटा दिए गए हैं! 🔍',
+      'hint_distractions_cleared':
+          'संकेत: ध्यान केंद्रित करने में मदद के लिए अतिरिक्त चित्र हटा दिए गए हैं! 🔍',
       'analytics': 'प्रगति विश्लेषण',
       'analytics_sub': 'अपनी दिमागी प्रगति और दैनिक उपलब्धियां देखें',
       'no_analytics': 'अभी कोई डेटा नहीं है',
-      'no_analytics_sub': 'दैनिक स्ट्रीक, लेवल प्रगति और सटीकता ट्रैक करने के लिए अपना पहला खेल खेलें!',
+      'no_analytics_sub':
+          'दैनिक स्ट्रीक, लेवल प्रगति और सटीकता ट्रैक करने के लिए अपना पहला खेल खेलें!',
       'total_games': 'कुल खेल',
       'avg_accuracy': 'औसत सटीकता',
       'cognitive_score': 'ब्रेन स्कोर',
@@ -486,7 +532,8 @@ class AppTranslations {
       'streak_active_tip': 'सक्रिय दिन और कैलेंडर देखने के लिए टैप करें',
       'streak_start_tip': 'सक्रिय दिन देखें • शुरू करने के लिए आज ही खेलें!',
       'profile_settings': 'प्रोफ़ाइल सेटिंग्स',
-      'profile_settings_sub': 'अभ्यासों और देखभाल तालमेल को बेहतर बनाने के लिए अपनी जानकारी अपडेट रखें।',
+      'profile_settings_sub':
+          'अभ्यासों और देखभाल तालमेल को बेहतर बनाने के लिए अपनी जानकारी अपडेट रखें।',
       'please_enter_name': 'कृपया अपना नाम दर्ज करें',
       'please_enter_age': 'कृपया अपनी उम्र दर्ज करें',
       'enter_valid_age': 'कृपया एक मान्य उम्र दर्ज करें',
@@ -494,17 +541,20 @@ class AppTranslations {
       'notifications': 'सूचनाएं',
       'caregiver_requests_sub': 'देखभालकर्ता कनेक्शन अनुरोध और अपडेट',
       'no_pending_invitations': 'कोई लंबित निमंत्रण नहीं',
-      'no_pending_invitations_sub': 'सब कुछ अप-टू-डेट है! जब कोई केयरगिवर आपके कनेक्ट कोड के साथ लिंक अनुरोध भेजेगा, तो वह यहाँ दिखाई देगा।',
+      'no_pending_invitations_sub':
+          'सब कुछ अप-टू-डेट है! जब कोई केयरगिवर आपके कनेक्ट कोड के साथ लिंक अनुरोध भेजेगा, तो वह यहाँ दिखाई देगा।',
       'caregiver_link_request': 'केयरगिवर लिंक अनुरोध',
       'pending_approval': 'मंजूरी लंबित',
       'verified_caregiver': 'सत्यापित केयरगिवर',
-      'caregiver_link_desc': 'जुड़ने से {name} आपकी कॉग्निटिव थेरेपी यात्रा देख सकेंगे, दैनिक गेम स्कोर ट्रैक कर सकेंगे और महत्वपूर्ण सूचनाएं प्राप्त कर सकेंगे।',
+      'caregiver_link_desc':
+          'जुड़ने से {name} आपकी कॉग्निटिव थेरेपी यात्रा देख सकेंगे, दैनिक गेम स्कोर ट्रैक कर सकेंगे और महत्वपूर्ण सूचनाएं प्राप्त कर सकेंगे।',
       'decline': 'अस्वीकार करें',
       'declined_invitation': '{name} का निमंत्रण अस्वीकार कर दिया।',
       'accept_connect': 'स्वीकारें और जुड़ें',
       'connected_with': '{name} से सफलतापूर्वक जुड़े! 🎉',
       'unsynced_data': 'असिंक्रनाइज़्ड डेटा',
-      'unsynced_data_desc': 'आपकी ऑफ़लाइन गेम प्रगति अभी क्लाउड के साथ सिंक नहीं हुई है।\n\nअभी साइन आउट करने से असिंक्रनाइज़्ड डेटा खो सकता है।\n\nक्या आप वाकई साइन आउट करना चाहते हैं?',
+      'unsynced_data_desc':
+          'आपकी ऑफ़लाइन गेम प्रगति अभी क्लाउड के साथ सिंक नहीं हुई है।\n\nअभी साइन आउट करने से असिंक्रनाइज़्ड डेटा खो सकता है।\n\nक्या आप वाकई साइन आउट करना चाहते हैं?',
       'cancel_stay': 'रद्द करें और बने रहें',
       'sign_out_anyway': 'फिर भी साइन आउट करें',
       'data_already_synced': 'डेटा पहले से सिंक है',
@@ -512,7 +562,8 @@ class AppTranslations {
       'syncing_cloud': 'क्लाउड से सिंक हो रहा है...',
       'saving_progress': 'आपकी प्रगति और स्कोर सुरक्षित किए जा रहे हैं',
       'synced_success': 'सफलतापूर्वक सिंक हुआ!',
-      'progress_saved_cloud': 'आपकी प्रगति सुरक्षित रूप से क्लाउड में सेव हो गई है।',
+      'progress_saved_cloud':
+          'आपकी प्रगति सुरक्षित रूप से क्लाउड में सेव हो गई है।',
       'sync_failed': 'सिंक विफल रहा',
       'sync_failed_sub': 'अपना इंटरनेट कनेक्शन जांचें और पुन: प्रयास करें।',
       'tap_mic_to_speak': 'बोलने के लिए माइक दबाएं',
@@ -545,10 +596,14 @@ class AppTranslations {
       'step_mr_2': 'समय समाप्त होने से पहले उन्हें याद कर लें।',
       'step_mr_3': 'याद किए गए सही शब्दों को चुनें।',
       // Game Descriptions
-      'desc_memory_match': 'टाइल के पीछे छिपे चाय बागान व प्रकृति प्रतीकों के जोड़े मिलाएं।',
-      'desc_pattern_path': 'चमकते पत्थरों को याद रखें और जीवित रूट ब्रिज मार्ग बनाएं।',
-      'desc_focus_finder': 'काजीरंगा के घास के मैदान में एकमात्र अनोखे वन्यजीव प्रतीक को पहचानें।',
-      'desc_memory_recall': 'पूर्वोत्तर की सांस्कृतिक धरोहर के शब्दों को याद करें और बताएं।',
+      'desc_memory_match':
+          'टाइल के पीछे छिपे चाय बागान व प्रकृति प्रतीकों के जोड़े मिलाएं।',
+      'desc_pattern_path':
+          'चमकते पत्थरों को याद रखें और जीवित रूट ब्रिज मार्ग बनाएं।',
+      'desc_focus_finder':
+          'काजीरंगा के घास के मैदान में एकमात्र अनोखे वन्यजीव प्रतीक को पहचानें।',
+      'desc_memory_recall':
+          'पूर्वोत्तर की सांस्कृतिक धरोहर के शब्दों को याद करें और बताएं।',
       // Theme Badges
       'tag_tea_estates': '🌸 असम चाय बागान संस्करण',
       'tag_root_bridge': '🌱 लिविंग रूट ब्रिज ट्रेल (मेघालय)',
@@ -557,7 +612,8 @@ class AppTranslations {
       // Voice Assistant Written UI
       'ready_to_listen': 'सुनने के लिए तैयार',
       'speak_now_help': 'अब बोलिए, मैं मदद के लिए यहाँ हूँ',
-      'voice_prompt_sub': 'आप खेल, अनुस्मारक, अपनी दिनचर्या या कुछ भी पूछ सकते हैं।',
+      'voice_prompt_sub':
+          'आप खेल, अनुस्मारक, अपनी दिनचर्या या कुछ भी पूछ सकते हैं।',
       'speak_naturally': 'सहज भाव से बोलिए',
       'im_listening': 'मैं सुन रहा हूँ...',
       'app_tagline': 'एक उज्जवल मन, एक सुखद कल',
@@ -590,12 +646,14 @@ class AppTranslations {
       'first_reminder_time': 'पहले रिमाइंडर का समय',
       'repeat_gap': 'दोहराव अंतराल',
       'no_reminders_found': 'कोई रिमाइंडर नहीं मिला',
-      'no_reminders_desc': 'केयरगिवर द्वारा सेट किए गए रिमाइंडर यहाँ दिखाई देंगे।',
+      'no_reminders_desc':
+          'केयरगिवर द्वारा सेट किए गए रिमाइंडर यहाँ दिखाई देंगे।',
       'add_medicine_reminder': 'दवाई रिमाइंडर जोड़ें',
       'add_hydration_reminder': 'पानी रिमाइंडर जोड़ें',
       'reminder_created_success': 'रिमाइंडर शेड्यूल सफलतापूर्वक सुरक्षित हुआ!',
       'daily_brain_reminder_title': 'दैनिक दिमागी अभ्यास',
-      'daily_brain_reminder_desc': 'सुबह (9:00 बजे) और शाम (7:00 बजे) का अभ्यास',
+      'daily_brain_reminder_desc':
+          'सुबह (9:00 बजे) और शाम (7:00 बजे) का अभ्यास',
       'active_reminders_count': '{count} सक्रिय रिमाइंडर',
       'reminder_schedule_details': 'शेड्यूल विवरण',
       'reminder_type_selector': 'रिमाइंडर का प्रकार',
@@ -630,8 +688,10 @@ class AppTranslations {
       'active_days': 'সক্রিয় দিন',
       'todays_goal': 'আজকের লক্ষ্য',
       'exercises_completed_fmt': '{completed} / {total} টি অনুশীলন সম্পন্ন',
-      'goal_achieved': 'অসাধারণ কাজ! আপনি আজকের সম্পূর্ণ অনুশীলনের লক্ষ্য পূরণ করেছেন।',
-      'goal_remaining': 'চালিয়ে যান! আজকের লক্ষ্য স্পর্শ করতে আর মাত্র {remaining} টি বাকি।',
+      'goal_achieved':
+          'অসাধারণ কাজ! আপনি আজকের সম্পূর্ণ অনুশীলনের লক্ষ্য পূরণ করেছেন।',
+      'goal_remaining':
+          'চালিয়ে যান! আজকের লক্ষ্য স্পর্শ করতে আর মাত্র {remaining} টি বাকি।',
       'daily_streak_title': 'দৈনিক স্ট্রিক 🔥',
       'streak_days_fmt': '{days} দিন',
       'todays_acc': 'আজকের নির্ভুলতা',
@@ -641,6 +701,10 @@ class AppTranslations {
       'best_acc_fmt': 'সেরা: {acc}%',
       'not_started_yet': 'এখনও শুরু হয়নি',
       'level_fmt': 'লেভেল {level}',
+      'exercises_empty_title':
+          'খেলার সাথে সাথে আপনার অনুশীলন এখানে প্রদর্শিত হবে।',
+      'exercises_empty_subtitle':
+          'আজকের অনুশীলন শুরু করতে একটি খেলা শুরু করুন।',
       'settings': 'সেটিংস',
       'patient_settings': 'রোগীর সেটিংস',
       'preferences': 'পছন্দসমূহ',
@@ -665,7 +729,8 @@ class AppTranslations {
       'app_version': 'অ্যাপ সংস্করণ',
       'logout': 'লগ আউট',
       'logout_title': 'নিউরোভার্স থেকে লগ আউট করবেন?',
-      'logout_message': 'আপনার অগ্রগতি এবং স্ট্রিক ক্লাউডে সংরক্ষিত আছে। আপনি যেকোনো সময় আবার লগইন করতে পারেন।',
+      'logout_message':
+          'আপনার অগ্রগতি এবং স্ট্রিক ক্লাউডে সংরক্ষিত আছে। আপনি যেকোনো সময় আবার লগইন করতে পারেন।',
       'cancel': 'বাতিল',
       'confirm_logout': 'হ্যাঁ, লগ আউট',
       'voice_assistant': 'ভয়েস সহকারী',
@@ -680,13 +745,15 @@ class AppTranslations {
       'active_caregivers_fmt': '{count} সক্রিয়',
       'share_code': 'শেয়ার কোড',
       'connect_code': 'কেয়ারগিভার কানেক্ট কোড',
-      'connect_code_sub': 'আপনার পরিবারের সদস্য বা কেয়ারগিভারের সাথে কোডটি শেয়ার করুন।',
+      'connect_code_sub':
+          'আপনার পরিবারের সদস্য বা কেয়ারগিভারের সাথে কোডটি শেয়ার করুন।',
       'copy_code': 'কোড কপি করুন',
       'code_copied': 'কানেক্ট কোড ক্লিপবোর্ডে কপি করা হয়েছে! 📋',
       'edit_profile': 'প্রোফাইল সম্পাদনা',
       'active_patient': 'সক্রিয় রোগীর অ্যাকাউন্ট',
       'linked_caregiver': 'সংযুক্ত কেয়ারগিভার',
-      'caregiver_syncing': 'দৈনিক কার্যকলাপ এবং মানসিক সুস্থতা সক্রিয়ভাবে সিঙ্ক হচ্ছে।',
+      'caregiver_syncing':
+          'দৈনিক কার্যকলাপ এবং মানসিক সুস্থতা সক্রিয়ভাবে সিঙ্ক হচ্ছে।',
       'linked': 'সংযুক্ত',
       'name': 'নাম',
       'age': 'বয়স',
@@ -695,7 +762,8 @@ class AppTranslations {
       'email': 'ইমেল',
       'clear_local_progress': 'স্থানীয় অগ্রগতি মুছুন',
       'clear_progress_title': 'অগ্রগতি মুছবেন?',
-      'clear_progress_desc': 'এটি এই ডিভাইসে সংরক্ষিত গেমের স্কোর মুছে ফেলবে। আপনার অ্যাকাউন্ট সুরক্ষিত থাকবে।',
+      'clear_progress_desc':
+          'এটি এই ডিভাইসে সংরক্ষিত গেমের স্কোর মুছে ফেলবে। আপনার অ্যাকাউন্ট সুরক্ষিত থাকবে।',
       'clear': 'মুছুন',
       'progress_cleared': 'স্থানীয় অগ্রগতির তথ্য সফলভাবে মুছে ফেলা হয়েছে।',
       'sign_out_device': 'এই ডিভাইস থেকে আপনার অ্যাকাউন্ট লগ আউট করুন',
@@ -714,12 +782,14 @@ class AppTranslations {
       'voice_language_desc': 'ভয়েস সহকারী ও গেমের অডিওর ভাষা',
       'caregiver_support': 'কেয়ারগিভার ও সহায়তা',
       'caretaker_name': 'তত্ত্বাবধায়কের নাম',
-      'caretaker_desc': 'পরিবারের সদস্য, নার্স বা বন্ধু যিনি আপনাকে সাহায্য করছেন (ঐচ্ছিক)',
+      'caretaker_desc':
+          'পরিবারের সদস্য, নার্স বা বন্ধু যিনি আপনাকে সাহায্য করছেন (ঐচ্ছিক)',
       'enter_caretaker': 'তত্ত্বাবধায়কের নাম লিখুন',
       'save_changes': 'পরিবর্তন সংরক্ষণ করুন',
       'profile_updated': 'প্রোফাইল সফলভাবে আপডেট করা হয়েছে! ✨',
       'cognitive_games': 'জ্ঞানীয় গেমস',
-      'cognitive_games_sub': 'স্মৃতিশক্তি, মনোযোগ ও গতি বৃদ্ধির জন্য একটি খেলা বেছে নিন।',
+      'cognitive_games_sub':
+          'স্মৃতিশক্তি, মনোযোগ ও গতি বৃদ্ধির জন্য একটি খেলা বেছে নিন।',
       'memory_match': 'মেমরি ম্যাচ',
       'memory_match_sub': 'সকল জোড়া মেলান • ভিজ্যুয়াল মেমরি',
       'pattern_path': 'প্যাটার্ন পাথ',
@@ -738,8 +808,10 @@ class AppTranslations {
       'session_recorded': 'সেশন সফলভাবে রেকর্ড হয়েছে',
       'level_advanced': 'লেভেল উন্নত হয়েছে! 🚀',
       'difficulty_calibrated': 'কঠিনতা সমন্বয় করা হয়েছে 🎯',
-      'level_advanced_desc': 'ভালো ফলাফলের ওপর ভিত্তি করে নিউরোভার্স আপনার স্তর লেভেল {level}-এ উন্নীত করেছে।',
-      'difficulty_calibrated_desc': 'আদর্শ মানসিক স্বাচ্ছন্দ্য বজায় রাখতে লেভেল {level}-এ সমন্বয় করা হয়েছে।',
+      'level_advanced_desc':
+          'ভালো ফলাফলের ওপর ভিত্তি করে নিউরোভার্স আপনার স্তর লেভেল {level}-এ উন্নীত করেছে।',
+      'difficulty_calibrated_desc':
+          'আদর্শ মানসিক স্বাচ্ছন্দ্য বজায় রাখতে লেভেল {level}-এ সমন্বয় করা হয়েছে।',
       'current_level': 'বর্তমান লেভেল',
       'accuracy_label': 'নির্ভুলতা',
       'performance': 'কর্মক্ষমতা',
@@ -761,21 +833,25 @@ class AppTranslations {
       'memorize_words': 'এই শব্দগুলি মনে রাখুন:',
       'select_words': 'যে শব্দগুলি দেখেছেন সেগুলি নির্বাচন করুন:',
       'memorize_timer_fmt': 'মনে রাখুন: {sec} সেকেন্ড',
-      'hint_distractions_cleared': 'ইঙ্গিত: বিভ্রান্তি দূর করা হয়েছে মনোযোগ দেওয়ার সুবিধার জন্য! 🔍',
+      'hint_distractions_cleared':
+          'ইঙ্গিত: বিভ্রান্তি দূর করা হয়েছে মনোযোগ দেওয়ার সুবিধার জন্য! 🔍',
       'analytics': 'অগ্রগতি বিশ্লেষণ',
       'analytics_sub': 'আপনার জ্ঞানীয় যাত্রা এবং দৈনিক মাইলফলক ট্র্যাক করুন',
       'no_analytics': 'এখনও কোনো তথ্য নেই',
-      'no_analytics_sub': 'দৈনিক স্ট্রিক, লেভেল ও নির্ভুলতা দেখতে আপনার প্রথম খেলাটি খেলুন!',
+      'no_analytics_sub':
+          'দৈনিক স্ট্রিক, লেভেল ও নির্ভুলতা দেখতে আপনার প্রথম খেলাটি খেলুন!',
       'total_games': 'মোট গেমস',
       'avg_accuracy': 'গড় নির্ভুলতা',
       'cognitive_score': 'কগনিটিভ স্কোর',
       'daily_tracking': 'দৈনিক লেভেল ট্র্যাকিং',
-      'daily_tracking_sub': 'প্রতিদিন কোন কোন লেভেল সম্পন্ন করেছেন তা ট্র্যাক করুন।',
+      'daily_tracking_sub':
+          'প্রতিদিন কোন কোন লেভেল সম্পন্ন করেছেন তা ট্র্যাক করুন।',
       'daily_reset_active': 'দৈনিক রিসেট সক্রিয়',
       'today_date_fmt': 'আজ ({date})',
       'yesterday_date_fmt': 'গতকাল ({date})',
       'game_performance': 'খেলার পারফরম্যান্স',
-      'game_performance_sub': 'অনুশীলন অনুযায়ী সামগ্রিক পরিসংখ্যান ও নির্ভুলতা।',
+      'game_performance_sub':
+          'অনুশীলন অনুযায়ী সামগ্রিক পরিসংখ্যান ও নির্ভুলতা।',
       'best_acc_plays_fmt': 'সেরা নির্ভুলতা: {acc}% • খেলা: {count}',
       'avg_time': 'গড় সময়',
       'total_plays': 'মোট খেলা',
@@ -785,7 +861,8 @@ class AppTranslations {
       'streak_active_tip': 'সক্রিয় দিন এবং ক্যালেন্ডার দেখতে ট্যাপ করুন',
       'streak_start_tip': 'সক্রিয় দিন দেখুন • শুরু করতে আজই খেলুন!',
       'profile_settings': 'প্রোফাইল সেটিংস',
-      'profile_settings_sub': 'অনুশীলন এবং পরিচর্যা সমন্বয় ব্যক্তিগতকৃত করতে আপনার বিবরণ আপডেট রাখুন।',
+      'profile_settings_sub':
+          'অনুশীলন এবং পরিচর্যা সমন্বয় ব্যক্তিগতকৃত করতে আপনার বিবরণ আপডেট রাখুন।',
       'please_enter_name': 'অনুগ্রহ করে আপনার নাম লিখুন',
       'please_enter_age': 'অনুগ্রহ করে বয়স লিখুন',
       'enter_valid_age': 'অনুগ্রহ করে একটি সঠিক বয়স লিখুন',
@@ -793,17 +870,20 @@ class AppTranslations {
       'notifications': 'বিজ্ঞপ্তি',
       'caregiver_requests_sub': 'পরিচর্যাকারের সংযোগ অনুরোধ এবং আপডেট',
       'no_pending_invitations': 'কোনো অপেক্ষারত আমন্ত্রণ নেই',
-      'no_pending_invitations_sub': 'সব কিছু ঠিক আছে! কোনো কেয়ারগিভার আপনার কানেক্ট কোড ব্যবহার করে অনুরোধ পাঠালে তা এখানে দেখা যাবে।',
+      'no_pending_invitations_sub':
+          'সব কিছু ঠিক আছে! কোনো কেয়ারগিভার আপনার কানেক্ট কোড ব্যবহার করে অনুরোধ পাঠালে তা এখানে দেখা যাবে।',
       'caregiver_link_request': 'কেয়ারগিভার লিংক অনুরোধ',
       'pending_approval': 'অনুমোদনের অপেক্ষায়',
       'verified_caregiver': 'যাচাইকৃত কেয়ারগিভার',
-      'caregiver_link_desc': 'সংযুক্ত হলে {name} আপনার থেরাপি পর্যবেক্ষণ, দৈনিক স্কোর ট্র্যাক এবং প্রয়োজনীয় স্বাস্থ্য বিজ্ঞপ্তি পেতে পারবেন।',
+      'caregiver_link_desc':
+          'সংযুক্ত হলে {name} আপনার থেরাপি পর্যবেক্ষণ, দৈনিক স্কোর ট্র্যাক এবং প্রয়োজনীয় স্বাস্থ্য বিজ্ঞপ্তি পেতে পারবেন।',
       'decline': 'প্রত্যাখ্যান করুন',
       'declined_invitation': '{name}-এর আমন্ত্রণ প্রত্যাখ্যান করা হয়েছে।',
       'accept_connect': 'স্বীকার করুন ও যুক্ত হোন',
       'connected_with': '{name}-এর সাথে সফলভাবে সংযুক্ত হয়েছেন! 🎉',
       'unsynced_data': 'অসিঙ্ককৃত ডেটা',
-      'unsynced_data_desc': 'আপনার অফলাইন গেম অগ্রগতি ক্লাউডে সিঙ্ক হয়নি।\n\nএখন সাইন আউট করলে ডেটা হারিয়ে যেতে পারে।\n\nআপনি কি নিশ্চিত যে সাইন আউট করবেন?',
+      'unsynced_data_desc':
+          'আপনার অফলাইন গেম অগ্রগতি ক্লাউডে সিঙ্ক হয়নি।\n\nএখন সাইন আউট করলে ডেটা হারিয়ে যেতে পারে।\n\nআপনি কি নিশ্চিত যে সাইন আউট করবেন?',
       'cancel_stay': 'বাতিল করুন ও থাকুন',
       'sign_out_anyway': 'তবুও সাইন আউট করুন',
       'data_already_synced': 'ডেটা ইতিমধ্যে সিঙ্ক করা আছে',
@@ -811,7 +891,8 @@ class AppTranslations {
       'syncing_cloud': 'ক্লাউডের সাথে সিঙ্ক হচ্ছে...',
       'saving_progress': 'আপনার অগ্রগতি ও স্কোর সংরক্ষণ করা হচ্ছে',
       'synced_success': 'সফলভাবে সিঙ্ক হয়েছে!',
-      'progress_saved_cloud': 'আপনার অগ্রগতি সুরক্ষিতভাবে ক্লাউডে সংরক্ষিত হয়েছে।',
+      'progress_saved_cloud':
+          'আপনার অগ্রগতি সুরক্ষিতভাবে ক্লাউডে সংরক্ষিত হয়েছে।',
       'sync_failed': 'সিঙ্ক ব্যর্থ হয়েছে',
       'sync_failed_sub': 'ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।',
       'tap_mic_to_speak': 'কথা বলতে মাইকে ট্যাপ করুন',
@@ -844,10 +925,14 @@ class AppTranslations {
       'step_mr_2': 'সময় শেষ হওয়ার আগে শব্দগুলি মনে রাখুন।',
       'step_mr_3': 'আপনার মনে রাখা সঠিক শব্দগুলি নির্বাচন করুন।',
       // Game Descriptions
-      'desc_memory_match': 'টাইলসের পেছনে লুকানো চা বাগান ও প্রকৃতির প্রতীকের জোড়া মেলান।',
-      'desc_pattern_path': 'উজ্জ্বল পাথর মনে রাখুন এবং জীবন্ত রুট ব্রিজের পথ অনুসরণ করুন।',
-      'desc_focus_finder': 'কাজিরাঙ্গার তৃণভূমিতে থাকা একক অনন্য বন্যপ্রাণী প্রতীক খুঁজুন।',
-      'desc_memory_recall': 'উত্তর-পূর্বের সাংস্কৃতিক ঐতিহ্যের শব্দ মনে রাখুন এবং স্মরণ করুন।',
+      'desc_memory_match':
+          'টাইলসের পেছনে লুকানো চা বাগান ও প্রকৃতির প্রতীকের জোড়া মেলান।',
+      'desc_pattern_path':
+          'উজ্জ্বল পাথর মনে রাখুন এবং জীবন্ত রুট ব্রিজের পথ অনুসরণ করুন।',
+      'desc_focus_finder':
+          'কাজিরাঙ্গার তৃণভূমিতে থাকা একক অনন্য বন্যপ্রাণী প্রতীক খুঁজুন।',
+      'desc_memory_recall':
+          'উত্তর-পূর্বের সাংস্কৃতিক ঐতিহ্যের শব্দ মনে রাখুন এবং স্মরণ করুন।',
       // Theme Badges
       'tag_tea_estates': '🌸 আসাম চা বাগান সংস্করণ',
       'tag_root_bridge': '🌱 লিভিং রুট ব্রিজ ট্রেল (মেঘালয়)',
@@ -856,7 +941,8 @@ class AppTranslations {
       // Voice Assistant Written UI
       'ready_to_listen': 'শোনার জন্য প্রস্তুত',
       'speak_now_help': 'এখন বলুন, আমি আপনাকে সাহায্য করতে প্রস্তুত',
-      'voice_prompt_sub': 'আপনি গেম, অনুস্মারক, দিনলিপি বা যেকোনো বিষয়ে জিজ্ঞাসা করতে পারেন।',
+      'voice_prompt_sub':
+          'আপনি গেম, অনুস্মারক, দিনলিপি বা যেকোনো বিষয়ে জিজ্ঞাসা করতে পারেন।',
       'speak_naturally': 'স্বাভাবিকভাবে কথা বলুন',
       'im_listening': 'আমি শুনছি...',
       'app_tagline': 'একটি উজ্জ্বল মন, একটি সুন্দর আগামীকাল',
@@ -892,7 +978,8 @@ class AppTranslations {
       'no_reminders_desc': 'কেয়ারগিভারের নির্ধারিত অনুস্মারক এখানে দেখাবে।',
       'add_medicine_reminder': 'ওষুধের অনুস্মারক যোগ করুন',
       'add_hydration_reminder': 'পানির অনুস্মারক যোগ করুন',
-      'reminder_created_success': 'অনুস্মারকের সময়সূচি সফলভাবে সংরক্ষিত হয়েছে!',
+      'reminder_created_success':
+          'অনুস্মারকের সময়সূচি সফলভাবে সংরক্ষিত হয়েছে!',
       'daily_brain_reminder_title': 'দৈনন্দিন মস্তিষ্কের ব্যায়াম',
       'daily_brain_reminder_desc': 'সকাল (৯:০০) ও সন্ধ্যা (৭:০০) ব্যায়াম',
       'active_reminders_count': '{count}টি সক্রিয় অনুস্মারক',
@@ -929,8 +1016,10 @@ class AppTranslations {
       'active_days': 'সক্ৰিয় দিন',
       'todays_goal': 'আজিৰ লক্ষ্য',
       'exercises_completed_fmt': '{completed} / {total} টা অনুশীলন সম্পূৰ্ণ',
-      'goal_achieved': 'বৰ সুন্দৰ কাম! আপুনি আজিৰ সম্পূৰ্ণ অনুশীলনৰ লক্ষ্যত উপনীত হৈছে।',
-      'goal_remaining': 'চলাই যাওক! আজিৰ লক্ষ্য পূৰণ কৰিবলৈ আৰু মাত্ৰ {remaining} টা বাকী।',
+      'goal_achieved':
+          'বৰ সুন্দৰ কাম! আপুনি আজিৰ সম্পূৰ্ণ অনুশীলনৰ লক্ষ্যত উপনীত হৈছে।',
+      'goal_remaining':
+          'চলাই যাওক! আজিৰ লক্ষ্য পূৰণ কৰিবলৈ আৰু মাত্ৰ {remaining} টা বাকী।',
       'daily_streak_title': 'দৈনিক ষ্ট্ৰীক 🔥',
       'streak_days_fmt': '{days} দিন',
       'todays_acc': 'আজিৰ শুদ্ধতা',
@@ -940,6 +1029,9 @@ class AppTranslations {
       'best_acc_fmt': 'শ্ৰেষ্ঠ: {acc}%',
       'not_started_yet': 'এতিয়াও আৰম্ভ হোৱা নাই',
       'level_fmt': 'স্তৰ {level}',
+      'exercises_empty_title': 'খেলার লগে লগে আপোনাৰ অনুশীলন ইয়াত দেখা যাব।',
+      'exercises_empty_subtitle':
+          'আজিৰ অনুশীলন আৰম্ভ কৰিবলৈ এটা খেল আৰম্ভ কৰক।',
       'settings': 'ছেটিংছ',
       'patient_settings': 'ৰোগীৰ ছেটিংছ',
       'preferences': 'পছন্দসমূহ',
@@ -964,7 +1056,8 @@ class AppTranslations {
       'app_version': 'এপ সংস্কৰণ',
       'logout': 'লগ আউট',
       'logout_title': 'নিউৰোভাৰ্ছৰ পৰা লগ আউট কৰিবনে?',
-      'logout_message': 'আপোনাৰ অগ্ৰগতি আৰু ষ্ট্ৰীক ক্লাউডত সুৰক্ষিত আছে। আপুনি যিকোনো সময়তে পুনৰ লগইন কৰিব পাৰিব।',
+      'logout_message':
+          'আপোনাৰ অগ্ৰগতি আৰু ষ্ট্ৰীক ক্লাউডত সুৰক্ষিত আছে। আপুনি যিকোনো সময়তে পুনৰ লগইন কৰিব পাৰিব।',
       'cancel': 'বাতিল',
       'confirm_logout': 'হয়, লগ আউট কৰক',
       'voice_assistant': 'ভয়েচ সহায়ক',
@@ -975,7 +1068,8 @@ class AppTranslations {
       'profile_sub': 'ব্যক্তিগত তথ্য আৰু তত্ত্বাৱধায়ক সংযোগ',
       'personal_details': 'ব্যক্তিগত তথ্য',
       'connected_caregivers': 'সংযুক্ত কেয়াৰগিভাৰ',
-      'no_caregivers': 'কোনো কেয়াৰগিভাৰ যুক্ত হোৱা নাই। সংযোগ কৰিবলৈ কোড শ্বেয়াৰ কৰক।',
+      'no_caregivers':
+          'কোনো কেয়াৰগিভাৰ যুক্ত হোৱা নাই। সংযোগ কৰিবলৈ কোড শ্বেয়াৰ কৰক।',
       'active_caregivers_fmt': '{count} সক্ৰিয়',
       'share_code': 'শ্বেয়াৰ কোড',
       'connect_code': 'কেয়াৰগিভাৰ সংযোগ কোড',
@@ -985,7 +1079,8 @@ class AppTranslations {
       'edit_profile': 'প্ৰফাইল সম্পাদনা',
       'active_patient': 'সক্ৰিয় ৰোগী একাউণ্ট',
       'linked_caregiver': 'সংযুক্ত কেয়াৰগিভাৰ',
-      'caregiver_syncing': 'দৈনিক অগ্ৰগতি আৰু মানসিক সুস্থতা সুৰক্ষিতভাৱে চিন্ক হৈ আছে।',
+      'caregiver_syncing':
+          'দৈনিক অগ্ৰগতি আৰু মানসিক সুস্থতা সুৰক্ষিতভাৱে চিন্ক হৈ আছে।',
       'linked': 'সংযুক্ত',
       'name': 'নাম',
       'age': 'বয়স',
@@ -994,7 +1089,8 @@ class AppTranslations {
       'email': 'ইমেইল',
       'clear_local_progress': 'স্থানীয় তথ্য মচক',
       'clear_progress_title': 'তথ্য মচিবনে?',
-      'clear_progress_desc': 'ই এই ডিভাইচত সংৰক্ষিত খেলৰ স্কোৰ মচি পেলাব। আপোনাৰ একাউণ্ট সুৰক্ষিত থাকিব।',
+      'clear_progress_desc':
+          'ই এই ডিভাইচত সংৰক্ষিত খেলৰ স্কোৰ মচি পেলাব। আপোনাৰ একাউণ্ট সুৰক্ষিত থাকিব।',
       'clear': 'মচক',
       'progress_cleared': 'স্থানীয় অগ্ৰগতি তথ্য সফলভাৱে মচি পেলোৱা হ’ল।',
       'sign_out_device': 'এই ডিভাইচৰ পৰা আপোনাৰ একাউণ্ট লগ আউট কৰক',
@@ -1013,12 +1109,14 @@ class AppTranslations {
       'voice_language_desc': 'ভয়েচ সহায়ক আৰু খেলৰ মাতৰ বাবে ব্যৱহৃত ভাষা',
       'caregiver_support': 'কেয়াৰগিভাৰ আৰু সহায়',
       'caretaker_name': 'তত্ত্বাৱধায়কৰ নাম',
-      'caretaker_desc': 'পৰিয়ালৰ সদস্য, নাৰ্ছ বা বন্ধু যিয়ে সহায় কৰিছে (ঐচ্ছিক)',
+      'caretaker_desc':
+          'পৰিয়ালৰ সদস্য, নাৰ্ছ বা বন্ধু যিয়ে সহায় কৰিছে (ঐচ্ছিক)',
       'enter_caretaker': 'তত্ত্বাৱধায়কৰ নাম লিখক',
       'save_changes': 'সলনি সংৰক্ষণ কৰক',
       'profile_updated': 'প্ৰফাইল সফলভাৱে আপডেট কৰা হ’ল! ✨',
       'cognitive_games': 'জ্ঞানীয় খেল',
-      'cognitive_games_sub': 'স্মৃতি, মনোযোগ আৰু গতিৰ অনুশীলনৰ বাবে খেল নিৰ্বাচন কৰক।',
+      'cognitive_games_sub':
+          'স্মৃতি, মনোযোগ আৰু গতিৰ অনুশীলনৰ বাবে খেল নিৰ্বাচন কৰক।',
       'memory_match': 'মেমৰি মেচ',
       'memory_match_sub': 'জোৰাবোৰ মেলাওক • দৃষ্টিশক্তিৰ স্মৃতি',
       'pattern_path': 'পেটাৰ্ন পাথ',
@@ -1037,8 +1135,10 @@ class AppTranslations {
       'session_recorded': 'অধিবেশন সফলভাৱে সংৰক্ষিত হ’ল',
       'level_advanced': 'স্তৰ উন্নীত হ’ল! 🚀',
       'difficulty_calibrated': 'কঠিনতা সমন্বয় কৰা হ’ল 🎯',
-      'level_advanced_desc': 'ভাল প্ৰদৰ্শনৰ ভিত্তিত নিউৰোভাৰ্ছে আপোনাৰ স্তৰ {level} লৈ উন্নীত কৰিলে।',
-      'difficulty_calibrated_desc': 'আদৰ্শ মানসিক স্বাচ্ছন্দ্য বজাই ৰাখিবলৈ স্তৰ {level} লৈ সমন্বয় কৰা হ’ল।',
+      'level_advanced_desc':
+          'ভাল প্ৰদৰ্শনৰ ভিত্তিত নিউৰোভাৰ্ছে আপোনাৰ স্তৰ {level} লৈ উন্নীত কৰিলে।',
+      'difficulty_calibrated_desc':
+          'আদৰ্শ মানসিক স্বাচ্ছন্দ্য বজাই ৰাখিবলৈ স্তৰ {level} লৈ সমন্বয় কৰা হ’ল।',
       'current_level': 'বৰ্তমান স্তৰ',
       'accuracy_label': 'শুদ্ধতা',
       'performance': 'কাৰ্যক্ষমতা',
@@ -1060,11 +1160,13 @@ class AppTranslations {
       'memorize_words': 'এই শব্দবোৰ মনত ৰাখক:',
       'select_words': 'দেখা শব্দবোৰ বাছনি কৰক:',
       'memorize_timer_fmt': 'মনত ৰাখক: {sec} ছেকেণ্ড',
-      'hint_distractions_cleared': 'ইঙ্গিত: সহজে চাবলৈ অতিৰিক্ত চিহ্ন আতঁৰাই দিয়া হ’ল! 🔍',
+      'hint_distractions_cleared':
+          'ইঙ্গিত: সহজে চাবলৈ অতিৰিক্ত চিহ্ন আতঁৰাই দিয়া হ’ল! 🔍',
       'analytics': 'অগ্ৰগতি বিশ্লেষণ',
       'analytics_sub': 'মগজুৰ যাত্ৰা আৰু দৈনিক মাইলৰ খুঁটি পৰ্যবেক্ষণ কৰক',
       'no_analytics': 'এতিয়াও কোনো তথ্য নাই',
-      'no_analytics_sub': 'ষ্ট্ৰীক, স্তৰ আৰু শুদ্ধতা চাবলৈ আপোনাৰ প্ৰথম খেলখন খেলক!',
+      'no_analytics_sub':
+          'ষ্ট্ৰীক, স্তৰ আৰু শুদ্ধতা চাবলৈ আপোনাৰ প্ৰথম খেলখন খেলক!',
       'total_games': 'মুঠ খেল',
       'avg_accuracy': 'গড় শুদ্ধতা',
       'cognitive_score': 'জ্ঞানীয় স্কোৰ',
@@ -1084,7 +1186,8 @@ class AppTranslations {
       'streak_active_tip': 'সক্ৰিয় দিন আৰু কেলেন্ডাৰ চাবলৈ টেপ কৰক',
       'streak_start_tip': 'সক্ৰিয় দিন চাওক • আৰম্ভ কৰিবলৈ আজি খেলক!',
       'profile_settings': 'প্ৰফাইল ছেটিংছ',
-      'profile_settings_sub': 'অনুশীলন আৰু যত্ন সমন্বয় ব্যক্তিগতকৃত কৰিবলৈ আপোনাৰ বিৱৰণ আপডেইট ৰাখক।',
+      'profile_settings_sub':
+          'অনুশীলন আৰু যত্ন সমন্বয় ব্যক্তিগতকৃত কৰিবলৈ আপোনাৰ বিৱৰণ আপডেইট ৰাখক।',
       'please_enter_name': 'অনুগ্ৰহ কৰি আপোনাৰ নাম লিখক',
       'please_enter_age': 'অনুগ্ৰহ কৰি বয়স লিখক',
       'enter_valid_age': 'অনুগ্ৰহ কৰি এটা বৈধ বয়স লিখক',
@@ -1092,17 +1195,20 @@ class AppTranslations {
       'notifications': 'জাননীসমূহ',
       'caregiver_requests_sub': 'যত্নলোৱাৰ সংযোগ অনুৰোধ আৰু আপডেইট',
       'no_pending_invitations': 'কোনো স্থগিত নিমন্ত্ৰণ নাই',
-      'no_pending_invitations_sub': 'সকলো আপডেট কৰা হৈছে! যেতিয়া কোনো তত্ত্বাৱধায়কে আপোনাৰ সংযোগ ক\'ড ব্যৱহাৰ কৰি অনুৰোধ পঠাব, সেয়া ইয়াত দেখা যাব।',
+      'no_pending_invitations_sub':
+          'সকলো আপডেট কৰা হৈছে! যেতিয়া কোনো তত্ত্বাৱধায়কে আপোনাৰ সংযোগ ক\'ড ব্যৱহাৰ কৰি অনুৰোধ পঠাব, সেয়া ইয়াত দেখা যাব।',
       'caregiver_link_request': 'তত্ত্বাৱধায়ক সংযোগ অনুৰোধ',
       'pending_approval': 'অনুমোদনৰ অপেক্ষাত',
       'verified_caregiver': 'প্ৰমাণিত তত্ত্বাৱধায়ক',
-      'caregiver_link_desc': 'সংযোগ কৰিলে {name}-এ আপোনাৰ থেৰাপী প্ৰক্ৰিয়া নিৰীক্ষণ, দৈনিক স্কোৰ ট্ৰেক আৰু প্ৰয়োজনীয় স্বাস্থ্য জাননী পাব পাৰিব।',
+      'caregiver_link_desc':
+          'সংযোগ কৰিলে {name}-এ আপোনাৰ থেৰাপী প্ৰক্ৰিয়া নিৰীক্ষণ, দৈনিক স্কোৰ ট্ৰেক আৰু প্ৰয়োজনীয় স্বাস্থ্য জাননী পাব পাৰিব।',
       'decline': 'প্ৰত্যাখ্যান কৰক',
       'declined_invitation': '{name}-ৰ নিমন্ত্ৰণ প্ৰত্যাখ্যান কৰা হ\'ল।',
       'accept_connect': 'গ্ৰহণ কৰক আৰু সংযোগ কৰক',
       'connected_with': '{name}-ৰ সৈতে সফলতাৰে সংযোগ হ\'ল! 🎉',
       'unsynced_data': 'অসংমিশ্ৰিত তথ্য',
-      'unsynced_data_desc': 'আপোনাৰ অফলাইন খেলৰ অগ্ৰগতি এতিয়াও ক্লাউডত সংমিশ্ৰিত হোৱা নাই।\n\nএতিয়া ছাইন আউট কৰিলে তথ্য হেৰাব পাৰে।\n\nআপুনি সঁচাকৈয়ে ছাইন আউট কৰিব বিচাৰেনে?',
+      'unsynced_data_desc':
+          'আপোনাৰ অফলাইন খেলৰ অগ্ৰগতি এতিয়াও ক্লাউডত সংমিশ্ৰিত হোৱা নাই।\n\nএতিয়া ছাইন আউট কৰিলে তথ্য হেৰাব পাৰে।\n\nআপুনি সঁচাকৈয়ে ছাইন আউট কৰিব বিচাৰেনে?',
       'cancel_stay': 'বাতিল কৰক আৰু থাকক',
       'sign_out_anyway': 'তথাপি ছাইন আউট কৰক',
       'data_already_synced': 'তথ্য ইতিপূৰ্বেই সংমিশ্ৰিত হৈছে',
@@ -1143,10 +1249,14 @@ class AppTranslations {
       'step_mr_2': 'সময় শেষ হোৱাৰ আগতে সেইবোৰ মনত ৰাখক।',
       'step_mr_3': 'মনত ৰখা সঠিক শব্দবোৰ বাছক।',
       // Game Descriptions
-      'desc_memory_match': 'টাইলৰ আঁৰত থকা চাহ বাগিচা আৰু প্ৰকৃতিৰ চিহ্নবোৰৰ যোৰ মেলাওক।',
-      'desc_pattern_path': 'জ্বলি থকা শিলবোৰ মনত ৰাখি জীৱন্ত ৰুট ব্ৰিজৰ পথ অনুসৰণ কৰক।',
-      'desc_focus_finder': 'কাজিৰঙাৰ ঘাঁহনিত থকা অনন্য বন্যপ্ৰাণীৰ চিহ্নটো বিচাৰি উলিয়াওক।',
-      'desc_memory_recall': 'উত্তৰ-পূবৰ সাংস্কৃতিক ঐতিহ্যৰ শব্দবোৰ মনত ৰাখি কওক।',
+      'desc_memory_match':
+          'টাইলৰ আঁৰত থকা চাহ বাগিচা আৰু প্ৰকৃতিৰ চিহ্নবোৰৰ যোৰ মেলাওক।',
+      'desc_pattern_path':
+          'জ্বলি থকা শিলবোৰ মনত ৰাখি জীৱন্ত ৰুট ব্ৰিজৰ পথ অনুসৰণ কৰক।',
+      'desc_focus_finder':
+          'কাজিৰঙাৰ ঘাঁহনিত থকা অনন্য বন্যপ্ৰাণীৰ চিহ্নটো বিচাৰি উলিয়াওক।',
+      'desc_memory_recall':
+          'উত্তৰ-পূবৰ সাংস্কৃতিক ঐতিহ্যৰ শব্দবোৰ মনত ৰাখি কওক।',
       // Theme Badges
       'tag_tea_estates': '🌸 অসম চাহ বাগিচা সংস্কৰণ',
       'tag_root_bridge': '🌱 লিভিং ৰুট ব্ৰিজ ট্রেইল (মেঘালয়)',
@@ -1155,7 +1265,8 @@ class AppTranslations {
       // Voice Assistant Written UI
       'ready_to_listen': 'শুনিবলৈ সাজু',
       'speak_now_help': 'এতিয়া কওক, মই সহায় কৰিবলৈ সাজু',
-      'voice_prompt_sub': 'আপুনি খেল, সোঁৱৰণী, দিনটোৰ কথা বা অন্য যিকোনো কথা সুধিব পাৰে।',
+      'voice_prompt_sub':
+          'আপুনি খেল, সোঁৱৰণী, দিনটোৰ কথা বা অন্য যিকোনো কথা সুধিব পাৰে।',
       'speak_naturally': 'স্বাভাৱিকভাৱে কওক',
       'im_listening': 'মই শুনি আছোঁ...',
       'app_tagline': 'এক উজ্জ্বল মন, এক সুন্দৰ কাইলৈ',
@@ -1212,7 +1323,8 @@ class AppTranslations {
       'greeting_afternoon': 'নুমিদাংৱাইরম ফজরবা',
       'greeting_evening': 'নুমিদাং ফজরবা',
       'greeting_night': 'অহিংশুং ফজরবা',
-      'subtitle_morning': 'নহাক্কী নোংমগী ৱাখলগী এক্সরসাইজ হৌনবা শেম-শাবা ওইরেবা?',
+      'subtitle_morning':
+          'নহাক্কী নোংমগী ৱাখলগী এক্সরসাইজ হৌনবা শেম-শাবা ওইরেবা?',
       'subtitle_afternoon': 'ৱাখল শেংহনবা এক্সরসাইজ তৌনবগী অফবা মতম।',
       'subtitle_evening': 'লাইবা ৱাখলগী এক্সরসাইজগা লোয়ননা নুমিদাং লেপউ।',
       'subtitle_night': 'তুম্বা য়াবা নুমিদাংগী মমাংদা তপ্না এক্সরসাইজ তৌউ।',
@@ -1228,8 +1340,10 @@ class AppTranslations {
       'active_days': 'এক্টিভ নুমিৎ',
       'todays_goal': 'ঙসিগী পান্দম',
       'exercises_completed_fmt': '{completed} / {total} এক্সরসাইজ লোইশিল্লে',
-      'goal_achieved': 'য়াম্না ফরে! নহাক্না ঙসিগী অপুনবা শান্নবগী পান্দম ফংলে।',
-      'goal_remaining': 'মাংলোমদা চংশিল্লু! ঙসিগী পান্দম ফংনবা {remaining} খক ৱাৎলি।',
+      'goal_achieved':
+          'য়াম্না ফরে! নহাক্না ঙসিগী অপুনবা শান্নবগী পান্দম ফংলে।',
+      'goal_remaining':
+          'মাংলোমদা চংশিল্লু! ঙসিগী পান্দম ফংনবা {remaining} খক ৱাৎলি।',
       'daily_streak_title': 'নোংমগী স্ত্রীক 🔥',
       'streak_days_fmt': '{days} নুমিৎ',
       'todays_acc': 'ঙসিগী চুম্বা',
@@ -1239,6 +1353,9 @@ class AppTranslations {
       'best_acc_fmt': 'খ্বাইদগী ফবা: {acc}%',
       'not_started_yet': 'হৌজিকফাওবা হৌদ্রি',
       'level_fmt': 'থাক {level}',
+      'exercises_empty_title':
+          'শানবগী মতুংদা নহাক্কী এক্সরসাইজশিং মফমসিদা উবা ফংগনি।',
+      'exercises_empty_subtitle': 'ঙসিগী প্রেক্টিস হৌনবা শান্নপোৎ অমা শান্নৌ।',
       'settings': 'সেটিংস',
       'patient_settings': 'অনাবাগী সেটিংস',
       'preferences': 'পাম্বশিং',
@@ -1263,7 +1380,8 @@ class AppTranslations {
       'app_version': 'এপকী ভর্জন',
       'logout': 'থোকপা',
       'logout_title': 'নিউরোভার্সতগী থোক্লগদ্রা?',
-      'logout_message': 'নহাক্কী মাংলোমদা চঙশিনবা ক্লৌদতা লৈ। নহাক মতম অমত্তদা অমুক লোগইন তৌবা য়াই।',
+      'logout_message':
+          'নহাক্কী মাংলোমদা চঙশিনবা ক্লৌদতা লৈ। নহাক মতম অমত্তদা অমুক লোগইন তৌবা য়াই।',
       'cancel': 'তৌগনু',
       'confirm_logout': 'হোই, থোক্লগে',
       'voice_assistant': 'খোঞ্জেলগী মতেংপাং',
@@ -1284,7 +1402,8 @@ class AppTranslations {
       'edit_profile': 'প্রোফাইল শেমদোকপা',
       'active_patient': 'এক্টিভ অনাবাগী একাউন্ট',
       'linked_caregiver': 'শম্নরবা কেয়রগিভর',
-      'caregiver_syncing': 'নোংমগী থবক অমসুং ৱাখলগী অফ-ফত্তা ক্লাউদতা সিন্ক তৌরি।',
+      'caregiver_syncing':
+          'নোংমগী থবক অমসুং ৱাখলগী অফ-ফত্তা ক্লাউদতা সিন্ক তৌরি।',
       'linked': 'শম্নরে',
       'name': 'মিং',
       'age': 'চহি',
@@ -1293,7 +1412,8 @@ class AppTranslations {
       'email': 'ইমেল',
       'clear_local_progress': 'মফমসিগী ডাটা মুথত্পা',
       'clear_progress_title': 'ডাটা মুথত্লগদ্রা?',
-      'clear_progress_desc': 'মসিনা ডিভাইসিদা লৈবা স্কোর হিস্ট্রি মুথত্কনি। নহাক্কী একাউন্ট কনবা ওইনা লৈগনি।',
+      'clear_progress_desc':
+          'মসিনা ডিভাইসিদা লৈবা স্কোর হিস্ট্রি মুথত্কনি। নহাক্কী একাউন্ট কনবা ওইনা লৈগনি।',
       'clear': 'মুথত্পা',
       'progress_cleared': 'মফমসিগী প্রোগ্রেস ডাটা মুথত্লে।',
       'sign_out_device': 'ডিভাইস অসিদগী নহাক্কী একাউন্ট লোগ আউট তৌউ',
@@ -1317,7 +1437,8 @@ class AppTranslations {
       'save_changes': 'হোংদোকপশিং সেভ তৌউ',
       'profile_updated': 'প্রোফাইল ফগৎহল্লে! ✨',
       'cognitive_games': 'ৱাখলগী শান্নপোৎ',
-      'cognitive_games_sub': 'ৱাখল, মিৎয়েং অমসুং য়াংবা হেনগৎহন্নবা শান্নপোৎ খল্লু।',
+      'cognitive_games_sub':
+          'ৱাখল, মিৎয়েং অমসুং য়াংবা হেনগৎহন্নবা শান্নপোৎ খল্লু।',
       'memory_match': 'মেমোরি ম্যাচ',
       'memory_match_sub': 'মান্নবা খুদমশিং থিবু • মিৎয়েংগী নিংশিংবা',
       'pattern_path': 'পেটার্ন পাথ',
@@ -1336,8 +1457,10 @@ class AppTranslations {
       'session_recorded': 'শান্নবা মাইপাক্না রিকোর্দ তৌরে',
       'level_advanced': 'থাক ৱাংখৎলে! 🚀',
       'difficulty_calibrated': 'লুরবা খল্লে 🎯',
-      'level_advanced_desc': 'ফবা শান্নবদা য়ুম্ফম ওইরগা নিউরোভার্সনা থাক {level} দা পুখৎলে।',
-      'difficulty_calibrated_desc': 'অচুম্বা ৱাখলগী শান্তি লৈহন্নবা থাক {level} দা লেপখ্রে।',
+      'level_advanced_desc':
+          'ফবা শান্নবদা য়ুম্ফম ওইরগা নিউরোভার্সনা থাক {level} দা পুখৎলে।',
+      'difficulty_calibrated_desc':
+          'অচুম্বা ৱাখলগী শান্তি লৈহন্নবা থাক {level} দা লেপখ্রে।',
       'current_level': 'হৌজিক্কী থাক',
       'accuracy_label': 'চুম্বা',
       'performance': 'শান্নবগী শক্তি',
@@ -1354,16 +1477,19 @@ class AppTranslations {
       'memorize_stones': 'ঙাল্লিবা নুংশিংগী ক্ৰম নিংশিংউ',
       'tap_stones_order': 'উৎলিবা ক্ৰমদা নুংশিংদা নম্মু',
       'find_odd_one': 'তোঙানবা খুদম থিদোকউ',
-      'focus_spot_unique': 'কাঙলূপ অদুগী মনুংদগী অমত্তা ঙাইরবা তোঙানবা খুদম থিদোকউ',
+      'focus_spot_unique':
+          'কাঙলূপ অদুগী মনুংদগী অমত্তা ঙাইরবা তোঙানবা খুদম থিদোকউ',
       'focus_wrong_tip': 'অশোইবা! অসি মান্নবা খুদম্নি। তোঙানবা অদু খল্লু!',
       'memorize_words': 'ৱাহৈশিং অসি নিংশিংউ:',
       'select_words': 'উখিবা ৱাহৈশিং অদু খল্লু:',
       'memorize_timer_fmt': 'নিংশিংউ: {sec} সেকন্দ',
-      'hint_distractions_cleared': 'হি্ন্ট: মিৎয়েং চংনবা অতোপ্পশিং লৌথোক্লে! 🔍',
+      'hint_distractions_cleared':
+          'হি্ন্ট: মিৎয়েং চংনবা অতোপ্পশিং লৌথোক্লে! 🔍',
       'analytics': 'মাংলোমদা চংশিনবগী য়েংশিনবা',
       'analytics_sub': 'নহাক্কী ৱাখলগী চংশিনবা অমসুং নোংমগী অফবা ফল য়েংউ',
       'no_analytics': 'হৌজিকফাওবা ডাটা লৈত্রি',
-      'no_analytics_sub': 'স্ত্রীক অমসুং চুম্বা য়েংনবা নহাক্কী অহানবা গেম শান্নউ!',
+      'no_analytics_sub':
+          'স্ত্রীক অমসুং চুম্বা য়েংনবা নহাক্কী অহানবা গেম শান্নউ!',
       'total_games': 'অপুনবা গেমস',
       'avg_accuracy': 'চাংচৎ চুম্বা',
       'cognitive_score': 'ৱাখলগী স্কোর',
@@ -1383,7 +1509,8 @@ class AppTranslations {
       'streak_active_tip': 'এক্টিভ নুমিৎ অমসুং কেলেন্ডার য়েংনবা তেপ তৌবীয়ু',
       'streak_start_tip': 'এক্টিভ নুমিৎ য়েংবীয়ু • হৌনবা ঙসি শানবীয়ু!',
       'profile_settings': 'প্রোফাইল সেটিংস',
-      'profile_settings_sub': 'এক্সরসাইজ অমসুং কেয়ার সিঙ্ক ফহন্নবা নহাক্কী অকুপ্পা ৱারোলশিং অপদেত তৌবীয়ু।',
+      'profile_settings_sub':
+          'এক্সরসাইজ অমসুং কেয়ার সিঙ্ক ফহন্নবা নহাক্কী অকুপ্পা ৱারোলশিং অপদেত তৌবীয়ু।',
       'please_enter_name': 'চানবীদুনা নহাক্কী মিং ইবীয়ু',
       'please_enter_age': 'চানবীদুনা চহি ইবীয়ু',
       'enter_valid_age': 'চানবীদুনা অচুম্বা চহি ইবীয়ু',
@@ -1391,17 +1518,20 @@ class AppTranslations {
       'notifications': 'নোটিফিকেশন',
       'caregiver_requests_sub': 'কেয়ারগিভর কন্নেক্সন রিকোয়েস্ট অমসুং অপদেত',
       'no_pending_invitations': 'ঙাইদুনা লৈবা কৌবা অমত্তা লৈতে',
-      'no_pending_invitations_sub': 'পুম্নমক অপ-টু-দেত ওইরে! কেয়রগিবর অমনা নহাক্কী কনেক্ত কোদ শিজিন্নদুনা রিক্বেস্ত থারকপা মতমদা মসিদা উবা ফংগনি।',
+      'no_pending_invitations_sub':
+          'পুম্নমক অপ-টু-দেত ওইরে! কেয়রগিবর অমনা নহাক্কী কনেক্ত কোদ শিজিন্নদুনা রিক্বেস্ত থারকপা মতমদা মসিদা উবা ফংগনি।',
       'caregiver_link_request': 'কেয়রগিবর লিঙ্ক রিক্বেস্ত',
       'pending_approval': 'অয়াবা ঙাইরি',
       'verified_caregiver': 'ভেরিফাইদ কেয়রগিবর',
-      'caregiver_link_desc': 'শম্নবনা {name}দা নহাক্কী থেরাপীগী খোঙচৎ য়েংবা, নোংমগী গেম স্কোর ত্রেক তৌবা অমসুং মরুওইবা হেল্থ নোতিফিকেসন ফংহনগনি।',
+      'caregiver_link_desc':
+          'শম্নবনা {name}দা নহাক্কী থেরাপীগী খোঙচৎ য়েংবা, নোংমগী গেম স্কোর ত্রেক তৌবা অমসুং মরুওইবা হেল্থ নোতিফিকেসন ফংহনগনি।',
       'decline': 'য়াদবা',
       'declined_invitation': '{name}গী কৌবা য়াদে।',
       'accept_connect': 'য়ারগা শম্নৌ',
       'connected_with': '{name}গা মাইয়োক্ননা শম্নরে! 🎉',
       'unsynced_data': 'সিঙ্ক তৌদ্রিবা দেতা',
-      'unsynced_data_desc': 'নহাক্কী ওফলাইন গেম প্রোগ্রেস ক্লাউদকা সিঙ্ক তৌদ্রি।\n\nহৌজিক সাইন আউত তৌবনা দেতা মাংহনবা য়াই।\n\nনহাক তশেংনামক সাইন আউত তৌনিংব্রা?',
+      'unsynced_data_desc':
+          'নহাক্কী ওফলাইন গেম প্রোগ্রেস ক্লাউদকা সিঙ্ক তৌদ্রি।\n\nহৌজিক সাইন আউত তৌবনা দেতা মাংহনবা য়াই।\n\nনহাক তশেংনামক সাইন আউত তৌনিংব্রা?',
       'cancel_stay': 'তৌদবা অমসুং লৈবা',
       'sign_out_anyway': 'সাইন আউত তৌবা',
       'data_already_synced': 'দেতা হান্ননা সিঙ্ক তৌরে',
@@ -1442,10 +1572,14 @@ class AppTranslations {
       'step_mr_2': 'মতম লোইদ্রিঙৈদা মখোয় অদু নীংশিংউ।',
       'step_mr_3': 'নহাক্না নিংশিংলিবা অচুম্বা ৱাহৈশিং অদু খনগৎলু।',
       // Game Descriptions
-      'desc_memory_match': 'তাইলগী মখাদা লুৎলিবা মহৌশাগী খুদমশিংগী চান্নবা জোরা থিবিয়ু।',
-      'desc_pattern_path': 'ঙাল্লিবা নুংশিং নীংশিংদুনা লিভিং রুট থোংগী লম্বি য়াৎলু।',
-      'desc_focus_finder': 'কাজিরঙ্গা লম্লক্তা লৈবা তোঙানবা শা-উচেককী খুদম অমা থিদোকউ।',
-      'desc_memory_recall': 'নোংপোক-অৱাংগী হেরিতেজ ৱাহৈশিং নীংশিংদুনা থোকহল্লু।',
+      'desc_memory_match':
+          'তাইলগী মখাদা লুৎলিবা মহৌশাগী খুদমশিংগী চান্নবা জোরা থিবিয়ু।',
+      'desc_pattern_path':
+          'ঙাল্লিবা নুংশিং নীংশিংদুনা লিভিং রুট থোংগী লম্বি য়াৎলু।',
+      'desc_focus_finder':
+          'কাজিরঙ্গা লম্লক্তা লৈবা তোঙানবা শা-উচেককী খুদম অমা থিদোকউ।',
+      'desc_memory_recall':
+          'নোংপোক-অৱাংগী হেরিতেজ ৱাহৈশিং নীংশিংদুনা থোকহল্লু।',
       // Theme Badges
       'tag_tea_estates': '🌸 আসাম চা পাম ইদিসন',
       'tag_root_bridge': '🌱 লিভিং রুট থোং ট্রেল (মেঘালয়)',
@@ -1454,7 +1588,8 @@ class AppTranslations {
       // Voice Assistant Written UI
       'ready_to_listen': 'তাক্নবা শেম-শারে',
       'speak_now_help': 'হৌজিক ঙাংবীয়ু, ঐহাক মতেং পাংনবা লৈরি',
-      'voice_prompt_sub': 'অদোম শান্নবা, নিংশিংহনবা, নুমিৎ অদুগী মরমদা নত্রগা অতোপ্পা ৱাফম খঙবা য়াগনি।',
+      'voice_prompt_sub':
+          'অদোম শান্নবা, নিংশিংহনবা, নুমিৎ অদুগী মরমদা নত্রগা অতোপ্পা ৱাফম খঙবা য়াগনি।',
       'speak_naturally': 'মহাম-মতম ওইনা ঙাংবীয়ু',
       'im_listening': 'ঐহাক্না তাক্লি...',
       'app_tagline': 'মঙাল লৈবা ৱাখল, ফজরবা নোংঙাল',
@@ -1492,7 +1627,8 @@ class AppTranslations {
       'add_hydration_reminder': 'ঈশিংগী নীতম হাপচিল্লু',
       'reminder_created_success': 'নীতমগী মতম মায়পাক্না থমখ্রে!',
       'daily_brain_reminder_title': 'নোংমগী ৱাখলগী এক্সরসাইজ',
-      'daily_brain_reminder_desc': 'অয়ুক (৯:০০) অমসুং নুমিদাং (৭:০০)গী এক্সরসাইজ',
+      'daily_brain_reminder_desc':
+          'অয়ুক (৯:০০) অমসুং নুমিদাং (৭:০০)গী এক্সরসাইজ',
       'active_reminders_count': '{count} এক্টিভ নীতম',
       'reminder_schedule_details': 'নীতমগী অকুপ্পা ৱারোল',
       'reminder_type_selector': 'নীতমগী মখল',
@@ -1513,7 +1649,8 @@ class AppTranslations {
       'greeting_night': 'Mùtṭha chibai',
       'subtitle_morning': 'Vawiin i thluak sawizawina tan i inpeih em?',
       'subtitle_afternoon': 'Chhùn lam thluak sawizawina hun tha tak a ni.',
-      'subtitle_evening': 'Thluak sawizawina zângkhai takin tlai lam hmang rawh.',
+      'subtitle_evening':
+          'Thluak sawizawina zângkhai takin tlai lam hmang rawh.',
       'subtitle_night': 'Mut hahdam hmaa thluak sawizawina dam tak.',
       'daily_workout': 'Ni tin workout',
       'quick_session': 'Minute 3 thluak sawizawina',
@@ -1527,8 +1664,10 @@ class AppTranslations {
       'active_days': 'Ni hman zat',
       'todays_goal': 'Vawiin Tum',
       'exercises_completed_fmt': 'Sawizawina {completed} / {total} zo tawh',
-      'goal_achieved': 'Kut themthiam tak a ni! Vawiina i thluak sawizawina tum chu i hlen e.',
-      'goal_remaining': 'Chhunzawm zel rawh! Vawiin tum thleng turin {remaining} chiah a ngai tawh.',
+      'goal_achieved':
+          'Kut themthiam tak a ni! Vawiina i thluak sawizawina tum chu i hlen e.',
+      'goal_remaining':
+          'Chhunzawm zel rawh! Vawiin tum thleng turin {remaining} chiah a ngai tawh.',
       'daily_streak_title': 'Ni tin Streak 🔥',
       'streak_days_fmt': 'Ni {days}',
       'todays_acc': 'Vawiin Dikna',
@@ -1538,6 +1677,9 @@ class AppTranslations {
       'best_acc_fmt': 'Tha ber: {acc}%',
       'not_started_yet': 'La tan loh',
       'level_fmt': 'Level {level}',
+      'exercises_empty_title':
+          'I khelh rualin i sawizawinate hetah hian a lang ang.',
+      'exercises_empty_subtitle': 'Vawiin inelna tan turin game tan rawh.',
       'settings': 'Settings',
       'patient_settings': 'Damlo Settings',
       'preferences': 'Duhthlan te',
@@ -1562,7 +1704,8 @@ class AppTranslations {
       'app_version': 'App Version',
       'logout': 'Chhuahna',
       'logout_title': 'NeuroVerse atangin i chhuak duh takzet em?',
-      'logout_message': 'I thluak sawizawina leh hmasawnna chu cloud-ah him takin a awm e. Engtik lai pawhin i lut leh thei ang.',
+      'logout_message':
+          'I thluak sawizawina leh hmasawnna chu cloud-ah him takin a awm e. Engtik lai pawhin i lut leh thei ang.',
       'cancel': 'Ṭhulh rawh',
       'confirm_logout': 'Aw, chhuak rawh',
       'voice_assistant': 'Aw Ṭanpuitu',
@@ -1577,7 +1720,8 @@ class AppTranslations {
       'active_caregivers_fmt': '{count} Zawm mek',
       'share_code': 'Share Code',
       'connect_code': 'Caregiver Zawmna Code',
-      'connect_code_sub': 'He code hi i chhungte emaw doctor hnenah pe la, i hmasawnna an lo hmu ve thei ang.',
+      'connect_code_sub':
+          'He code hi i chhungte emaw doctor hnenah pe la, i hmasawnna an lo hmu ve thei ang.',
       'copy_code': 'Code Copy rawh',
       'code_copied': 'Code copy tawh e! 📋',
       'edit_profile': 'Profile Siamṭhatna',
@@ -1592,7 +1736,8 @@ class AppTranslations {
       'email': 'Email',
       'clear_local_progress': 'Hmasawnna Data Tleuhfai',
       'clear_progress_title': 'Tleuhfai duh takzet em?',
-      'clear_progress_desc': 'Hei hian i khawl a game record a tibo ang. I account erawh a him ang.',
+      'clear_progress_desc':
+          'Hei hian i khawl a game record a tibo ang. I account erawh a him ang.',
       'clear': 'Tleuhfai rawh',
       'progress_cleared': 'Hmasawnna data tleuhfai tawh e.',
       'sign_out_device': 'He khawl atang hian i account chhuahsan rawh',
@@ -1616,7 +1761,8 @@ class AppTranslations {
       'save_changes': 'Khaikhawmna Vawng rawh',
       'profile_updated': 'Profile siamṭhat fel a ni e! ✨',
       'cognitive_games': 'Thluak Infiamna te',
-      'cognitive_games_sub': 'Hriatreuna, rilru pekna leh thluak ran nan infiamna thlang rawh.',
+      'cognitive_games_sub':
+          'Hriatreuna, rilru pekna leh thluak ran nan infiamna thlang rawh.',
       'memory_match': 'Memory Match',
       'memory_match_sub': 'A inrem zawng zawng zawng chhuak rawh • Hriatreuna',
       'pattern_path': 'Pattern Path',
@@ -1635,8 +1781,10 @@ class AppTranslations {
       'session_recorded': 'Session tha takin a in-record e',
       'level_advanced': 'Level a sang ta! 🚀',
       'difficulty_calibrated': 'Level thar ruahman e 🎯',
-      'level_advanced_desc': 'I khelh that em avangin NeuroVerse-in Level {level}-ah a hlankai che.',
-      'difficulty_calibrated_desc': 'Thluak hahdam nan Level {level}-ah ruahman a ni e.',
+      'level_advanced_desc':
+          'I khelh that em avangin NeuroVerse-in Level {level}-ah a hlankai che.',
+      'difficulty_calibrated_desc':
+          'Thluak hahdam nan Level {level}-ah ruahman a ni e.',
       'current_level': 'Level hman mek',
       'accuracy_label': 'Dikna',
       'performance': 'Tih that dan',
@@ -1654,15 +1802,18 @@ class AppTranslations {
       'tap_stones_order': 'A indawt chiahin hmet rawh le',
       'find_odd_one': 'A danglam bik zawng chhuak rawh',
       'focus_spot_unique': 'A zinga a danglam bik kha zawng rawh',
-      'focus_wrong_tip': 'E khai! Hei chu a inmil a nih hi. A danglam bik kha zawng rawh!',
+      'focus_wrong_tip':
+          'E khai! Hei chu a inmil a nih hi. A danglam bik kha zawng rawh!',
       'memorize_words': 'Heng thumal hi vawng rawh le:',
       'select_words': 'I hmuh thumal kha thlang chhuak rawh:',
       'memorize_timer_fmt': 'Vawn hun: {sec} s',
-      'hint_distractions_cleared': 'Hriattirna: A danglam hmuh theih nan dang te tihfai a ni e! 🔍',
+      'hint_distractions_cleared':
+          'Hriattirna: A danglam hmuh theih nan dang te tihfai a ni e! 🔍',
       'analytics': 'Hmasawnna Chanchin',
       'analytics_sub': 'I thluak sawizawina leh hmasawnna en rawh',
       'no_analytics': 'Hmasawnna record a la awm lo',
-      'no_analytics_sub': 'Streak leh dikna hmuh nan i infiamna hmasa ber khel rawh le!',
+      'no_analytics_sub':
+          'Streak leh dikna hmuh nan i infiamna hmasa ber khel rawh le!',
       'total_games': 'Infiamna zawng zat',
       'avg_accuracy': 'Dikna chawhrual',
       'cognitive_score': 'Cognitive Score',
@@ -1682,7 +1833,8 @@ class AppTranslations {
       'streak_active_tip': 'Ni hman zat leh calendar en turin hmet rawh',
       'streak_start_tip': 'Ni hman en rawh • Tan turin vawiinah khel rawh!',
       'profile_settings': 'Profile Settings',
-      'profile_settings_sub': 'Insawizawina leh enkawlna tihchangtlun nan i chanchin dah thar reng rawh.',
+      'profile_settings_sub':
+          'Insawizawina leh enkawlna tihchangtlun nan i chanchin dah thar reng rawh.',
       'please_enter_name': 'Khawngaihin i hming ziak rawh',
       'please_enter_age': 'Khawngaihin kum ziak rawh',
       'enter_valid_age': 'Khawngaihin kum dik tak ziak rawh',
@@ -1690,17 +1842,20 @@ class AppTranslations {
       'notifications': 'Hriattirnate',
       'caregiver_requests_sub': 'Enkawltu inzawmna ngenna leh thu thar',
       'no_pending_invitations': 'Sawmna nghak lai a awm lo',
-      'no_pending_invitations_sub': 'I inpeih vek e! Caregiver-in i Connect Code hmanga inzawmna an rawn dil hunah hetah a lang ang.',
+      'no_pending_invitations_sub':
+          'I inpeih vek e! Caregiver-in i Connect Code hmanga inzawmna an rawn dil hunah hetah a lang ang.',
       'caregiver_link_request': 'Caregiver Inzawmna Dilna',
       'pending_approval': 'Pawm nghak lai',
       'verified_caregiver': 'Enfiah tawh Caregiver',
-      'caregiver_link_desc': 'Inzawm hian {name}-in i therapy kal chhoh dan, nitin game point, leh hriselna hriattirna pawimawh a hmuh theihtir ang.',
+      'caregiver_link_desc':
+          'Inzawm hian {name}-in i therapy kal chhoh dan, nitin game point, leh hriselna hriattirna pawimawh a hmuh theihtir ang.',
       'decline': 'Hnar',
       'declined_invitation': '{name} sawmna chu hnawl a ni.',
       'accept_connect': 'Pawm & Zawm',
       'connected_with': '{name} nen hlawhtling takin in inzawm e! 🎉',
       'unsynced_data': 'Sync loh Data',
-      'unsynced_data_desc': 'I offline game hmasawnna chu cloud-ah a la sync lo.\n\nTunah i sign out chuan data a bo thei a ni.\n\nI sign out lui duh tak tak em?',
+      'unsynced_data_desc':
+          'I offline game hmasawnna chu cloud-ah a la sync lo.\n\nTunah i sign out chuan data a bo thei a ni.\n\nI sign out lui duh tak tak em?',
       'cancel_stay': 'Sut & Awm rih',
       'sign_out_anyway': 'Sign Out Lui',
       'data_already_synced': 'Data sync vek a ni tawh',
@@ -1710,7 +1865,8 @@ class AppTranslations {
       'synced_success': 'Hlawhtling takin a in-sync e!',
       'progress_saved_cloud': 'I hmasawnna chu cloud-ah him takin vawn a ni e.',
       'sync_failed': 'Sync a hlawhchham',
-      'sync_failed_sub': 'I internet connection enfiah la, han ti tha leh rawh.',
+      'sync_failed_sub':
+          'I internet connection enfiah la, han ti tha leh rawh.',
       'tap_mic_to_speak': 'Tawng turin mic hmet rawh',
       'how_can_help': 'Engtin nge ka puih theih che?',
       'active_training_days': 'Inzirtirna Ni Hman Zat',
@@ -1725,7 +1881,8 @@ class AppTranslations {
       'thought_3': '“Zir zel la, hlim reng rawh.”',
       'thought_4': '“Vawiin hi rilru sawizawi nan ni tha tak a ni.”',
       'thought_5': '“I inrin aiin i chak zawk a ni.”',
-      'thought_6': '“Chikim taka zirtirna tlemte te hian hriatrengna a tichak.”',
+      'thought_6':
+          '“Chikim taka zirtirna tlemte te hian hriatrengna a tichak.”',
       'thought_7': '“Hre duh zel la, rilru tha pu reng rawh.”',
       // Game Steps
       'step_mm_1': 'Card-te chu a khup zawngin board-ah dah a ni ang.',
@@ -1741,10 +1898,14 @@ class AppTranslations {
       'step_mr_2': 'Hun a tawp hmain heng thumal hi vawng reng rawh.',
       'step_mr_3': 'I thumal hriat reng dik takte chu thlang rawh.',
       // Game Descriptions
-      'desc_memory_match': 'Thingpui huan leh thil siamte lem inrem zawng chhuak rawh.',
-      'desc_pattern_path': 'Lung engte hre reng la, thing zung leilawn zawh rawh.',
-      'desc_focus_finder': 'Kaziranga ramhnuaia ramsa lem danglam bik zawng rawh.',
-      'desc_memory_recall': 'Chhim-chhak zia-rang thumal te hre reng la, sawi chhuak rawh.',
+      'desc_memory_match':
+          'Thingpui huan leh thil siamte lem inrem zawng chhuak rawh.',
+      'desc_pattern_path':
+          'Lung engte hre reng la, thing zung leilawn zawh rawh.',
+      'desc_focus_finder':
+          'Kaziranga ramhnuaia ramsa lem danglam bik zawng rawh.',
+      'desc_memory_recall':
+          'Chhim-chhak zia-rang thumal te hre reng la, sawi chhuak rawh.',
       // Theme Badges
       'tag_tea_estates': '🌸 Assam Thingpui Huan Edition',
       'tag_root_bridge': '🌱 Living Root Bridge Kawng (Meghalaya)',
@@ -1753,7 +1914,8 @@ class AppTranslations {
       // Voice Assistant Written UI
       'ready_to_listen': 'Ngaithla turin a inpeih',
       'speak_now_help': 'Tawng rawh le, puih tur chein ka awm e',
-      'voice_prompt_sub': 'Game, hriattirna, i nitin hun, emaw thil dang engpawh i zawt thei ang.',
+      'voice_prompt_sub':
+          'Game, hriattirna, i nitin hun, emaw thil dang engpawh i zawt thei ang.',
       'speak_naturally': 'Zalen takin tawng rawh',
       'im_listening': 'Ka ngaithla mek che...',
       'app_tagline': 'Rilru fiah zawk, naktuk tha zawk',
@@ -1789,9 +1951,11 @@ class AppTranslations {
       'no_reminders_desc': 'Enkawltu siam hriattirna te hetah a lang ang.',
       'add_medicine_reminder': 'Damdawi hriattirna siam rawh',
       'add_hydration_reminder': 'Tui in hriattirna siam rawh',
-      'reminder_created_success': 'Hriattirna duan chu hlawhtling takin dahthat a ni!',
+      'reminder_created_success':
+          'Hriattirna duan chu hlawhtling takin dahthat a ni!',
       'daily_brain_reminder_title': 'Nitin Thluak Sawizawina',
-      'daily_brain_reminder_desc': 'Zing (9:00 AM) leh Zan (7:00 PM) sawizawina',
+      'daily_brain_reminder_desc':
+          'Zing (9:00 AM) leh Zan (7:00 PM) sawizawina',
       'active_reminders_count': 'Hriattirna {count} a nung mek',
       'reminder_schedule_details': 'Hriattirna kimchang',
       'reminder_type_selector': 'Hriattirna chi',
@@ -1804,15 +1968,32 @@ class AppTranslations {
   static String normalizeLangCode(String? language) {
     if (language == null) return 'en';
     final lower = language.toLowerCase().trim();
-    if (lower.contains('hi') || lower.contains('हिंदी') || lower.contains('hindi')) return 'hi';
-    if (lower.contains('bn') || lower.contains('বাংলা') || lower.contains('bengali')) return 'bn';
-    if (lower.contains('as') || lower.contains('অসমীয়া') || lower.contains('assamese')) return 'as';
-    if (lower.contains('mni') || lower.contains('মণিপুরী') || lower.contains('মৈতৈলোন') || lower.contains('manipuri')) return 'mni';
+    if (lower.contains('hi') ||
+        lower.contains('हिंदी') ||
+        lower.contains('hindi'))
+      return 'hi';
+    if (lower.contains('bn') ||
+        lower.contains('বাংলা') ||
+        lower.contains('bengali'))
+      return 'bn';
+    if (lower.contains('as') ||
+        lower.contains('অসমীয়া') ||
+        lower.contains('assamese'))
+      return 'as';
+    if (lower.contains('mni') ||
+        lower.contains('মণিপুরী') ||
+        lower.contains('মৈতৈলোন') ||
+        lower.contains('manipuri'))
+      return 'mni';
     if (lower.contains('miz') || lower.contains('mizo')) return 'miz';
     return 'en';
   }
 
-  static String get(String? language, String key, {Map<String, String>? params}) {
+  static String get(
+    String? language,
+    String key, {
+    Map<String, String>? params,
+  }) {
     final code = normalizeLangCode(language);
     final map = _localizedValues[code] ?? _localizedValues['en']!;
     var str = map[key] ?? _localizedValues['en']![key] ?? key;
@@ -1824,7 +2005,11 @@ class AppTranslations {
     return str;
   }
 
-  static String tr(BuildContext context, String key, {Map<String, String>? params}) {
+  static String tr(
+    BuildContext context,
+    String key, {
+    Map<String, String>? params,
+  }) {
     try {
       final appProvider = context.watch<AppProvider>();
       return get(appProvider.userLanguage, key, params: params);
@@ -1833,7 +2018,11 @@ class AppTranslations {
     }
   }
 
-  static String trRead(BuildContext context, String key, {Map<String, String>? params}) {
+  static String trRead(
+    BuildContext context,
+    String key, {
+    Map<String, String>? params,
+  }) {
     try {
       final appProvider = context.read<AppProvider>();
       return get(appProvider.userLanguage, key, params: params);
@@ -1844,5 +2033,6 @@ class AppTranslations {
 }
 
 extension AppTranslationExtension on BuildContext {
-  String tr(String key, {Map<String, String>? params}) => AppTranslations.tr(this, key, params: params);
+  String tr(String key, {Map<String, String>? params}) =>
+      AppTranslations.tr(this, key, params: params);
 }

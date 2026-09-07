@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../../core/models/game_session.dart';
 import '../../../../providers/app_provider.dart';
 import '../../../../data/local/hive_service.dart' as app_hive;
 import '../../../../core/widgets/active_days_dialog.dart';
@@ -9,13 +11,73 @@ import '../games/common/daily_thought_card.dart';
 import '../games/memory_match/memory_match_screen.dart';
 import '../games/pattern_path/pattern_path_screen.dart';
 import '../games/focus_finder/focus_finder_screen.dart';
+import '../games/memory_recall/memory_recall_screen.dart';
 import '../../../../core/localization/app_translations.dart';
 
-class PatientHomeTab extends StatelessWidget {
-  const PatientHomeTab({super.key});
+class PatientHomeTab extends StatefulWidget {
+  final DateTime Function()? nowOverride;
 
-  String _getGreeting(BuildContext context) {
-    final hour = DateTime.now().hour;
+  const PatientHomeTab({super.key, this.nowOverride});
+
+  @override
+  State<PatientHomeTab> createState() => _PatientHomeTabState();
+}
+
+class _PatientHomeTabState extends State<PatientHomeTab>
+    with WidgetsBindingObserver {
+  Timer? _midnightTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _scheduleMidnightTimer();
+  }
+
+  @override
+  void didUpdateWidget(PatientHomeTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.nowOverride != widget.nowOverride) {
+      _scheduleMidnightTimer();
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      if (mounted) {
+        context.read<AppProvider>().loadProgress();
+        setState(() {});
+        _scheduleMidnightTimer();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _midnightTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  void _scheduleMidnightTimer() {
+    _midnightTimer?.cancel();
+    final now = widget.nowOverride?.call() ?? DateTime.now();
+    final nextMidnight = DateTime(now.year, now.month, now.day + 1);
+    final durationUntilMidnight =
+        nextMidnight.difference(now) + const Duration(milliseconds: 100);
+
+    _midnightTimer = Timer(durationUntilMidnight, () {
+      if (mounted) {
+        context.read<AppProvider>().loadProgress();
+        setState(() {});
+        _scheduleMidnightTimer();
+      }
+    });
+  }
+
+  String _getGreeting(BuildContext context, DateTime now) {
+    final hour = now.hour;
     if (hour >= 5 && hour < 12) {
       return context.tr('greeting_morning');
     } else if (hour >= 12 && hour < 17) {
@@ -27,8 +89,8 @@ class PatientHomeTab extends StatelessWidget {
     }
   }
 
-  IconData _getGreetingIcon() {
-    final hour = DateTime.now().hour;
+  IconData _getGreetingIcon(DateTime now) {
+    final hour = now.hour;
     if (hour >= 5 && hour < 12) {
       return Icons.wb_sunny_rounded;
     } else if (hour >= 12 && hour < 17) {
@@ -40,8 +102,8 @@ class PatientHomeTab extends StatelessWidget {
     }
   }
 
-  String _getGreetingSubtitle(BuildContext context) {
-    final hour = DateTime.now().hour;
+  String _getGreetingSubtitle(BuildContext context, DateTime now) {
+    final hour = now.hour;
     if (hour >= 5 && hour < 12) {
       return context.tr('subtitle_morning');
     } else if (hour >= 12 && hour < 17) {
@@ -59,9 +121,6 @@ class PatientHomeTab extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
 
     final hiveService = context.read<app_hive.HiveService>();
-    final mmLevel = hiveService.getGameDifficulty('memory_match');
-    final ffLevel = hiveService.getGameDifficulty('focus_finder');
-    final ppLevel = hiveService.getGameDifficulty('pattern_path');
 
     return SafeArea(
       child: RefreshIndicator(
@@ -73,28 +132,55 @@ class PatientHomeTab extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 18.0, vertical: 16.0),
           child: Consumer<AppProvider>(
             builder: (context, appProvider, child) {
-              final name = (appProvider.userName != null && appProvider.userName!.trim().isNotEmpty)
+              final name =
+                  (appProvider.userName != null &&
+                      appProvider.userName!.trim().isNotEmpty)
                   ? appProvider.userName!.trim()
                   : 'Champion';
-              final greeting = _getGreeting(context);
-              final icon = _getGreetingIcon();
-              final subtitle = _getGreetingSubtitle(context);
+              final now = widget.nowOverride?.call() ?? DateTime.now();
+              final greeting = _getGreeting(context, now);
+              final icon = _getGreetingIcon(now);
+              final subtitle = _getGreetingSubtitle(context, now);
 
-              final now = DateTime.now();
-              final todaySessions = appProvider.gameHistory.where((s) =>
-                s.timestamp.year == now.year && s.timestamp.month == now.month && s.timestamp.day == now.day
-              ).toList();
+              final todaySessions = appProvider.gameHistory
+                  .where(
+                    (s) =>
+                        s.timestamp.year == now.year &&
+                        s.timestamp.month == now.month &&
+                        s.timestamp.day == now.day,
+                  )
+                  .toList();
 
-              final mmDone = todaySessions.any((s) => s.gameId == 'memory_match');
-              final ffDone = todaySessions.any((s) => s.gameId == 'focus_finder');
-              final ppDone = todaySessions.any((s) => s.gameId == 'pattern_path');
-              final completedTasks = (mmDone ? 1 : 0) + (ffDone ? 1 : 0) + (ppDone ? 1 : 0);
+              final mmDone = todaySessions.any(
+                (s) => s.gameId == 'memory_match',
+              );
+              final ffDone = todaySessions.any(
+                (s) => s.gameId == 'focus_finder',
+              );
+              final ppDone = todaySessions.any(
+                (s) => s.gameId == 'pattern_path',
+              );
+              final completedTasks =
+                  (mmDone ? 1 : 0) + (ffDone ? 1 : 0) + (ppDone ? 1 : 0);
               final streak = calculateTrainingStreak(appProvider.gameHistory);
 
               int todayAvgAcc = 0;
               if (todaySessions.isNotEmpty) {
-                final totalAcc = todaySessions.fold<num>(0, (sum, s) => sum + s.accuracyPercentage);
+                final totalAcc = todaySessions.fold<num>(
+                  0,
+                  (sum, s) => sum + s.accuracyPercentage,
+                );
                 todayAvgAcc = (totalAcc / todaySessions.length).round();
+              }
+
+              final sortedTodaySessions = List<GameSession>.from(todaySessions)
+                ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
+              final playedGameIds = <String>[];
+              final seenGameIds = <String>{};
+              for (final session in sortedTodaySessions) {
+                if (seenGameIds.add(session.gameId)) {
+                  playedGameIds.add(session.gameId);
+                }
               }
 
               return Column(
@@ -103,10 +189,14 @@ class PatientHomeTab extends StatelessWidget {
                   // Dynamic Warm Greeting Header with North-East Landscape Art and Botanical Leaf Accent
                   Container(
                     decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF1B2E27) : const Color(0xFFE8F5ED),
+                      color: isDark
+                          ? const Color(0xFF1B2E27)
+                          : const Color(0xFFE8F5ED),
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(
-                        color: isDark ? const Color(0xFF2E4C3E) : const Color(0xFFC8E6C9),
+                        color: isDark
+                            ? const Color(0xFF2E4C3E)
+                            : const Color(0xFFC8E6C9),
                       ),
                     ),
                     child: ClipRRect(
@@ -131,12 +221,16 @@ class PatientHomeTab extends StatelessWidget {
                             ),
                           ),
                           Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 16,
+                            ),
                             child: Row(
                               children: [
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Row(
                                         children: [
@@ -152,7 +246,9 @@ class PatientHomeTab extends StatelessWidget {
                                               style: TextStyle(
                                                 fontSize: 14,
                                                 fontWeight: FontWeight.w600,
-                                                color: isDark ? Colors.white70 : const Color(0xFF2E7D32),
+                                                color: isDark
+                                                    ? Colors.white70
+                                                    : const Color(0xFF2E7D32),
                                               ),
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
@@ -166,7 +262,9 @@ class PatientHomeTab extends StatelessWidget {
                                         style: TextStyle(
                                           fontSize: 23,
                                           fontWeight: FontWeight.bold,
-                                          color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                                          color: isDark
+                                              ? Colors.white
+                                              : const Color(0xFF1B3B36),
                                           letterSpacing: -0.3,
                                         ),
                                         maxLines: 1,
@@ -177,7 +275,9 @@ class PatientHomeTab extends StatelessWidget {
                                         subtitle,
                                         style: TextStyle(
                                           fontSize: 12.5,
-                                          color: isDark ? Colors.white60 : const Color(0xFF4A6B63),
+                                          color: isDark
+                                              ? Colors.white60
+                                              : const Color(0xFF4A6B63),
                                           height: 1.25,
                                         ),
                                         maxLines: 1,
@@ -205,7 +305,9 @@ class PatientHomeTab extends StatelessWidget {
                       color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(
-                        color: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
+                        color: isDark
+                            ? Colors.white12
+                            : const Color(0xFFE2E8F0),
                       ),
                       boxShadow: [
                         BoxShadow(
@@ -230,7 +332,11 @@ class PatientHomeTab extends StatelessWidget {
                                       color: Color(0xFFE8F5E9),
                                       shape: BoxShape.circle,
                                     ),
-                                    child: const Icon(Icons.eco_rounded, size: 16, color: Color(0xFF2E7D32)),
+                                    child: const Icon(
+                                      Icons.eco_rounded,
+                                      size: 16,
+                                      color: Color(0xFF2E7D32),
+                                    ),
                                   ),
                                   const SizedBox(width: 8),
                                   Flexible(
@@ -239,7 +345,9 @@ class PatientHomeTab extends StatelessWidget {
                                       style: TextStyle(
                                         fontSize: 13.5,
                                         fontWeight: FontWeight.bold,
-                                        color: isDark ? Colors.white70 : const Color(0xFF2C3E50),
+                                        color: isDark
+                                            ? Colors.white70
+                                            : const Color(0xFF2C3E50),
                                       ),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
@@ -250,28 +358,41 @@ class PatientHomeTab extends StatelessWidget {
                             ),
                             const SizedBox(width: 8),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 3,
+                              ),
                               decoration: BoxDecoration(
                                 color: completedTasks == 3
                                     ? const Color(0xFFE8F5E9)
-                                    : (isDark ? Colors.white12 : const Color(0xFFF1F5F9)),
+                                    : (isDark
+                                          ? Colors.white12
+                                          : const Color(0xFFF1F5F9)),
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   if (completedTasks == 3) ...[
-                                    const Icon(Icons.check_circle_rounded, size: 13, color: Color(0xFF2E7D32)),
+                                    const Icon(
+                                      Icons.check_circle_rounded,
+                                      size: 13,
+                                      color: Color(0xFF2E7D32),
+                                    ),
                                     const SizedBox(width: 4),
                                   ],
                                   Text(
-                                    completedTasks == 3 ? context.tr('completed') : '$completedTasks / 3',
+                                    completedTasks == 3
+                                        ? context.tr('completed')
+                                        : '$completedTasks / 3',
                                     style: TextStyle(
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.bold,
                                       color: completedTasks == 3
                                           ? const Color(0xFF2E7D32)
-                                          : (isDark ? Colors.white70 : const Color(0xFF475569)),
+                                          : (isDark
+                                                ? Colors.white70
+                                                : const Color(0xFF475569)),
                                     ),
                                   ),
                                 ],
@@ -281,22 +402,41 @@ class PatientHomeTab extends StatelessWidget {
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          context.tr('exercises_completed_fmt', params: {'completed': '$completedTasks', 'total': '3'}),
+                          context.tr(
+                            'exercises_completed_fmt',
+                            params: {
+                              'completed': '$completedTasks',
+                              'total': '3',
+                            },
+                          ),
                           style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.bold,
-                            color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                            color: isDark
+                                ? Colors.white
+                                : const Color(0xFF1B3B36),
                           ),
                         ),
                         const SizedBox(height: 3),
                         Text(
                           completedTasks == 3
                               ? context.tr('goal_achieved')
-                              : context.tr('goal_remaining', params: {'remaining': '${3 - completedTasks}'}),
+                              : context.tr(
+                                  'goal_remaining',
+                                  params: {
+                                    'remaining': '${3 - completedTasks}',
+                                  },
+                                ),
                           style: TextStyle(
                             fontSize: 12.5,
-                            color: completedTasks == 3 ? const Color(0xFF2E7D32) : (isDark ? Colors.white60 : Colors.grey.shade600),
-                            fontWeight: completedTasks == 3 ? FontWeight.w500 : FontWeight.normal,
+                            color: completedTasks == 3
+                                ? const Color(0xFF2E7D32)
+                                : (isDark
+                                      ? Colors.white60
+                                      : Colors.grey.shade600),
+                            fontWeight: completedTasks == 3
+                                ? FontWeight.w500
+                                : FontWeight.normal,
                           ),
                         ),
                         const SizedBox(height: 10),
@@ -304,8 +444,12 @@ class PatientHomeTab extends StatelessWidget {
                           borderRadius: BorderRadius.circular(6),
                           child: LinearProgressIndicator(
                             value: completedTasks / 3.0,
-                            backgroundColor: isDark ? Colors.white12 : const Color(0xFFE8F5E9),
-                            valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF2E7D32)),
+                            backgroundColor: isDark
+                                ? Colors.white12
+                                : const Color(0xFFE8F5E9),
+                            valueColor: const AlwaysStoppedAnimation<Color>(
+                              Color(0xFF2E7D32),
+                            ),
                             minHeight: 7,
                           ),
                         ),
@@ -321,15 +465,26 @@ class PatientHomeTab extends StatelessWidget {
                       // Streak Tile (Clickable to open active days dialog)
                       Expanded(
                         child: InkWell(
-                          onTap: () => showActiveDaysDialog(context, streak, appProvider.gameHistory),
+                          onTap: () => showActiveDaysDialog(
+                            context,
+                            streak,
+                            appProvider.gameHistory,
+                          ),
                           borderRadius: BorderRadius.circular(16),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 14,
+                            ),
                             decoration: BoxDecoration(
-                              color: isDark ? const Color(0xFF1E1E1E) : const Color(0xFFFFF7ED),
+                              color: isDark
+                                  ? const Color(0xFF1E1E1E)
+                                  : const Color(0xFFFFF7ED),
                               borderRadius: BorderRadius.circular(16),
                               border: Border.all(
-                                color: isDark ? Colors.orange.withValues(alpha: 0.3) : const Color(0xFFFFE4CE),
+                                color: isDark
+                                    ? Colors.orange.withValues(alpha: 0.3)
+                                    : const Color(0xFFFFE4CE),
                               ),
                             ),
                             child: Row(
@@ -349,14 +504,20 @@ class PatientHomeTab extends StatelessWidget {
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        context.tr('streak_days_fmt', params: {'days': '$streak'}),
+                                        context.tr(
+                                          'streak_days_fmt',
+                                          params: {'days': '$streak'},
+                                        ),
                                         style: TextStyle(
                                           fontWeight: FontWeight.bold,
                                           fontSize: 16,
-                                          color: isDark ? Colors.white : const Color(0xFF9A3412),
+                                          color: isDark
+                                              ? Colors.white
+                                              : const Color(0xFF9A3412),
                                         ),
                                       ),
                                       const SizedBox(height: 1),
@@ -365,7 +526,9 @@ class PatientHomeTab extends StatelessWidget {
                                         style: TextStyle(
                                           fontSize: 11.5,
                                           fontWeight: FontWeight.w500,
-                                          color: isDark ? Colors.white60 : const Color(0xFFC2410C),
+                                          color: isDark
+                                              ? Colors.white60
+                                              : const Color(0xFFC2410C),
                                         ),
                                       ),
                                     ],
@@ -381,12 +544,21 @@ class PatientHomeTab extends StatelessWidget {
                       // Today's Accuracy Tile
                       Expanded(
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 14,
+                          ),
                           decoration: BoxDecoration(
-                            color: isDark ? const Color(0xFF1E1E1E) : const Color(0xFFF0FDF4),
+                            color: isDark
+                                ? const Color(0xFF1E1E1E)
+                                : const Color(0xFFF0FDF4),
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(
-                              color: isDark ? const Color(0xFF00796B).withValues(alpha: 0.3) : const Color(0xFFDCFCE7),
+                              color: isDark
+                                  ? const Color(
+                                      0xFF00796B,
+                                    ).withValues(alpha: 0.3)
+                                  : const Color(0xFFDCFCE7),
                             ),
                           ),
                           child: Row(
@@ -409,11 +581,15 @@ class PatientHomeTab extends StatelessWidget {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      todaySessions.isNotEmpty ? '$todayAvgAcc%' : '---',
+                                      todaySessions.isNotEmpty
+                                          ? '$todayAvgAcc%'
+                                          : '---',
                                       style: TextStyle(
                                         fontWeight: FontWeight.bold,
                                         fontSize: 16,
-                                        color: isDark ? Colors.white : const Color(0xFF166534),
+                                        color: isDark
+                                            ? Colors.white
+                                            : const Color(0xFF166534),
                                       ),
                                     ),
                                     const SizedBox(height: 1),
@@ -422,7 +598,9 @@ class PatientHomeTab extends StatelessWidget {
                                       style: TextStyle(
                                         fontSize: 11.5,
                                         fontWeight: FontWeight.w500,
-                                        color: isDark ? Colors.white60 : const Color(0xFF15803D),
+                                        color: isDark
+                                            ? Colors.white60
+                                            : const Color(0xFF15803D),
                                       ),
                                     ),
                                   ],
@@ -444,7 +622,11 @@ class PatientHomeTab extends StatelessWidget {
                       Expanded(
                         child: Row(
                           children: [
-                            const Icon(Icons.spa_rounded, size: 18, color: Color(0xFF2E7D32)),
+                            const Icon(
+                              Icons.spa_rounded,
+                              size: 18,
+                              color: Color(0xFF2E7D32),
+                            ),
                             const SizedBox(width: 6),
                             Flexible(
                               child: Text(
@@ -453,7 +635,9 @@ class PatientHomeTab extends StatelessWidget {
                                   fontWeight: FontWeight.bold,
                                   letterSpacing: 0.8,
                                   fontSize: 13.5,
-                                  color: isDark ? Colors.white70 : const Color(0xFF1B3B36),
+                                  color: isDark
+                                      ? Colors.white70
+                                      : const Color(0xFF1B3B36),
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -464,13 +648,22 @@ class PatientHomeTab extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xFF2E7D32).withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          context.tr('active_tasks_fmt', params: {'completed': '$completedTasks', 'total': '3'}),
+                          context.tr(
+                            'active_tasks_fmt',
+                            params: {
+                              'completed': '$completedTasks',
+                              'total': '3',
+                            },
+                          ),
                           style: const TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.bold,
@@ -482,129 +675,20 @@ class PatientHomeTab extends StatelessWidget {
                   ),
                   const SizedBox(height: 14),
 
-                  // Task Card 1: Memory Match
-                  Consumer<AppProvider>(
-                    builder: (context, provider, child) {
-                      final now = DateTime.now();
-                      final todaySessions = provider.gameHistory.where((s) =>
-                        s.gameId == 'memory_match' &&
-                        s.timestamp.year == now.year && s.timestamp.month == now.month && s.timestamp.day == now.day
-                      ).toList();
-                      final progress = todaySessions.isNotEmpty ? todaySessions.first.accuracyPercentage / 100.0 : 0.0;
-                      final isStarted = todaySessions.isNotEmpty;
-
-                      return _buildTaskCard(
+                  // Today's Exercises Cards or Empty State
+                  if (playedGameIds.isEmpty)
+                    _buildExercisesEmptyState(context, isDark)
+                  else
+                    for (int i = 0; i < playedGameIds.length; i++) ...[
+                      if (i > 0) const SizedBox(height: 12),
+                      _buildGameCardForId(
                         context: context,
-                        visual: GameHubVisual.memoryMatch,
-                        title: context.tr('memory_match'),
-                        subtitle: context.tr('memory_match_sub'),
-                        level: mmLevel,
-                        cardBg: const Color(0xFFFFF5F7),
-                        borderColor: const Color(0xFFFED7E2),
-                        accentColor: const Color(0xFFD81B60),
-                        statusWidget: _buildStatusWidget(context, isDark, isStarted, todaySessions.length, progress),
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (context) => GameIntroScreen(
-                                title: context.tr('memory_match'),
-                                description: context.tr('desc_memory_match'),
-                                challengeCount: 2 + (mmLevel - 1),
-                                icon: Icons.psychology_rounded,
-                                themeTag: context.tr('tag_tea_estates'),
-                                visual: GameHubVisual.memoryMatch,
-                                gameWidget: MemoryMatchScreen(difficulty: mmLevel),
-                              ),
-                            ),
-                          );
-                        },
-                      );
-                    },
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  // Task Card 2: Focus Finder
-                  Consumer<AppProvider>(
-                    builder: (context, provider, child) {
-                      final now = DateTime.now();
-                      final todaySessions = provider.gameHistory.where((s) =>
-                        s.gameId == 'focus_finder' &&
-                        s.timestamp.year == now.year && s.timestamp.month == now.month && s.timestamp.day == now.day
-                      ).toList();
-                      final isStarted = todaySessions.isNotEmpty;
-                      final progress = isStarted ? todaySessions.first.accuracyPercentage / 100.0 : 0.0;
-
-                      return _buildTaskCard(
-                        context: context,
-                        visual: GameHubVisual.focusFinder,
-                        title: context.tr('focus_finder'),
-                        subtitle: context.tr('focus_finder_sub').split('•').first.trim(),
-                        level: ffLevel,
-                        cardBg: const Color(0xFFFFFBEB),
-                        borderColor: const Color(0xFFFDE68A),
-                        accentColor: const Color(0xFFD97706),
-                        statusWidget: _buildStatusWidget(context, isDark, isStarted, todaySessions.length, progress),
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (context) => GameIntroScreen(
-                                title: context.tr('focus_finder'),
-                                description: context.tr('desc_focus_finder'),
-                                challengeCount: 1,
-                                icon: Icons.center_focus_strong_rounded,
-                                themeTag: context.tr('tag_kaziranga'),
-                                visual: GameHubVisual.focusFinder,
-                                gameWidget: FocusFinderScreen(difficulty: ffLevel),
-                              ),
-                            ),
-                          );
-                        },
-                      );
-                    },
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  // Task Card 3: Pattern Path
-                  Consumer<AppProvider>(
-                    builder: (context, provider, child) {
-                      final now = DateTime.now();
-                      final todaySessions = provider.gameHistory.where((s) =>
-                        s.gameId == 'pattern_path' &&
-                        s.timestamp.year == now.year && s.timestamp.month == now.month && s.timestamp.day == now.day
-                      ).toList();
-                      final isStarted = todaySessions.isNotEmpty;
-                      final progress = isStarted ? todaySessions.first.accuracyPercentage / 100.0 : 0.0;
-
-                      return _buildTaskCard(
-                        context: context,
-                        visual: GameHubVisual.patternPath,
-                        title: context.tr('pattern_path'),
-                        subtitle: context.tr('pattern_path_sub'),
-                        level: ppLevel,
-                        cardBg: const Color(0xFFF0FDF4),
-                        borderColor: const Color(0xFFBBF7D0),
-                        accentColor: const Color(0xFF16A34A),
-                        statusWidget: _buildStatusWidget(context, isDark, isStarted, todaySessions.length, progress),
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (context) => GameIntroScreen(
-                                title: context.tr('pattern_path'),
-                                description: context.tr('desc_pattern_path'),
-                                challengeCount: 2 + ppLevel,
-                                icon: Icons.extension_rounded,
-                                themeTag: context.tr('tag_root_bridge'),
-                                visual: GameHubVisual.patternPath,
-                                gameWidget: PatternPathScreen(difficulty: ppLevel),
-                              ),
-                            ),
-                          );
-                        },
-                      );
-                    },
-                  ),
+                        gameId: playedGameIds[i],
+                        todaySessions: todaySessions,
+                        isDark: isDark,
+                        hiveService: hiveService,
+                      ),
+                    ],
 
                   const SizedBox(height: 20),
 
@@ -620,11 +704,228 @@ class PatientHomeTab extends StatelessWidget {
     );
   }
 
-  Widget _buildStatusWidget(BuildContext context, bool isDark, bool isStarted, int playsCount, double progress) {
+  Widget _buildExercisesEmptyState(BuildContext context, bool isDark) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1E1E1E) : const Color(0xFFF7FBF8),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
+          width: 1.2,
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF263238) : const Color(0xFFE8F5E9),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.psychology_rounded,
+              color: Color(0xFF2E7D32),
+              size: 24,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  context.tr('exercises_empty_title'),
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: isDark ? Colors.white70 : const Color(0xFF1B3B36),
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  context.tr('exercises_empty_subtitle'),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: isDark ? Colors.white60 : const Color(0xFF4A6B63),
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGameCardForId({
+    required BuildContext context,
+    required String gameId,
+    required List<GameSession> todaySessions,
+    required bool isDark,
+    required app_hive.HiveService hiveService,
+  }) {
+    final gameSessions = todaySessions
+        .where((s) => s.gameId == gameId)
+        .toList();
+    final playsCount = gameSessions.length;
+    final bestAcc = gameSessions.fold<double>(
+      0.0,
+      (max, s) =>
+          s.accuracyPercentage > max ? s.accuracyPercentage.toDouble() : max,
+    );
+    final progress = bestAcc / 100.0;
+    final statusWidget = _buildStatusWidget(
+      context,
+      isDark,
+      playsCount > 0,
+      playsCount,
+      progress,
+    );
+
+    switch (gameId) {
+      case 'memory_match':
+        final mmLevel = hiveService.getGameDifficulty('memory_match');
+        return _buildTaskCard(
+          context: context,
+          visual: GameHubVisual.memoryMatch,
+          title: context.tr('memory_match'),
+          subtitle: context.tr('memory_match_sub'),
+          level: mmLevel,
+          cardBg: const Color(0xFFFFF5F7),
+          borderColor: const Color(0xFFFED7E2),
+          accentColor: const Color(0xFFD81B60),
+          statusWidget: statusWidget,
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (context) => GameIntroScreen(
+                  title: context.tr('memory_match'),
+                  description: context.tr('desc_memory_match'),
+                  challengeCount: 2 + (mmLevel - 1),
+                  icon: Icons.psychology_rounded,
+                  themeTag: context.tr('tag_tea_estates'),
+                  visual: GameHubVisual.memoryMatch,
+                  gameWidget: MemoryMatchScreen(difficulty: mmLevel),
+                ),
+              ),
+            );
+          },
+        );
+
+      case 'focus_finder':
+        final ffLevel = hiveService.getGameDifficulty('focus_finder');
+        return _buildTaskCard(
+          context: context,
+          visual: GameHubVisual.focusFinder,
+          title: context.tr('focus_finder'),
+          subtitle: context.tr('focus_finder_sub').split('•').first.trim(),
+          level: ffLevel,
+          cardBg: const Color(0xFFFFFBEB),
+          borderColor: const Color(0xFFFDE68A),
+          accentColor: const Color(0xFFD97706),
+          statusWidget: statusWidget,
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (context) => GameIntroScreen(
+                  title: context.tr('focus_finder'),
+                  description: context.tr('desc_focus_finder'),
+                  challengeCount: 1,
+                  icon: Icons.center_focus_strong_rounded,
+                  themeTag: context.tr('tag_kaziranga'),
+                  visual: GameHubVisual.focusFinder,
+                  gameWidget: FocusFinderScreen(difficulty: ffLevel),
+                ),
+              ),
+            );
+          },
+        );
+
+      case 'pattern_path':
+        final ppLevel = hiveService.getGameDifficulty('pattern_path');
+        return _buildTaskCard(
+          context: context,
+          visual: GameHubVisual.patternPath,
+          title: context.tr('pattern_path'),
+          subtitle: context.tr('pattern_path_sub'),
+          level: ppLevel,
+          cardBg: const Color(0xFFF0FDF4),
+          borderColor: const Color(0xFFBBF7D0),
+          accentColor: const Color(0xFF16A34A),
+          statusWidget: statusWidget,
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (context) => GameIntroScreen(
+                  title: context.tr('pattern_path'),
+                  description: context.tr('desc_pattern_path'),
+                  challengeCount: 2 + ppLevel,
+                  icon: Icons.extension_rounded,
+                  themeTag: context.tr('tag_root_bridge'),
+                  visual: GameHubVisual.patternPath,
+                  gameWidget: PatternPathScreen(difficulty: ppLevel),
+                ),
+              ),
+            );
+          },
+        );
+
+      case 'memory_recall':
+        final mrLevel = hiveService.getGameDifficulty('memory_recall');
+        return _buildTaskCard(
+          context: context,
+          visual: GameHubVisual.memoryRecall,
+          title: context.tr('memory_recall'),
+          subtitle: context.tr('memory_recall_sub'),
+          level: mrLevel,
+          cardBg: const Color(0xFFF0F4F8),
+          borderColor: const Color(0xFFD1E2EE),
+          accentColor: const Color(0xFF2563EB),
+          statusWidget: statusWidget,
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (context) => GameIntroScreen(
+                  title: context.tr('memory_recall'),
+                  description: context.tr('desc_memory_recall'),
+                  challengeCount: 2 + (mrLevel ~/ 2),
+                  icon: Icons.record_voice_over_rounded,
+                  themeTag: context.tr('tag_heritage_echoes'),
+                  visual: GameHubVisual.memoryRecall,
+                  gameWidget: MemoryRecallScreen(difficulty: mrLevel),
+                ),
+              ),
+            );
+          },
+        );
+
+      default:
+        return const SizedBox.shrink();
+    }
+  }
+
+  Widget _buildStatusWidget(
+    BuildContext context,
+    bool isDark,
+    bool isStarted,
+    int playsCount,
+    double progress,
+  ) {
     if (isStarted) {
       return Row(
         children: [
-          const Icon(Icons.play_circle_fill, size: 15, color: Color(0xFF2E7D32)),
+          const Icon(
+            Icons.play_circle_fill,
+            size: 15,
+            color: Color(0xFF2E7D32),
+          ),
           const SizedBox(width: 5),
           Text(
             context.tr('plays_fmt', params: {'count': '$playsCount'}),
@@ -636,7 +937,10 @@ class PatientHomeTab extends StatelessWidget {
           ),
           const Spacer(),
           Text(
-            context.tr('best_acc_fmt', params: {'acc': '${(progress * 100).toInt()}'}),
+            context.tr(
+              'best_acc_fmt',
+              params: {'acc': '${(progress * 100).toInt()}'},
+            ),
             style: TextStyle(
               color: isDark ? Colors.white60 : Colors.grey.shade600,
               fontSize: 11.5,
@@ -713,15 +1017,10 @@ class PatientHomeTab extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: isDark ? const Color(0xFF263238) : Colors.white,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: borderColor.withValues(alpha: 0.8),
-                  ),
+                  border: Border.all(color: borderColor.withValues(alpha: 0.8)),
                 ),
                 child: Center(
-                  child: GameHubIllustration(
-                    visual: visual,
-                    size: 50,
-                  ),
+                  child: GameHubIllustration(visual: visual, size: 50),
                 ),
               ),
               const SizedBox(width: 14),
@@ -737,7 +1036,9 @@ class PatientHomeTab extends StatelessWidget {
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 16.5,
-                              color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                              color: isDark
+                                  ? Colors.white
+                                  : const Color(0xFF1B3B36),
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -745,13 +1046,19 @@ class PatientHomeTab extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
                             color: accentColor.withValues(alpha: 0.14),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
-                            context.tr('level_fmt', params: {'level': '$level'}),
+                            context.tr(
+                              'level_fmt',
+                              params: {'level': '$level'},
+                            ),
                             style: TextStyle(
                               fontSize: 10.5,
                               fontWeight: FontWeight.bold,
@@ -765,7 +1072,9 @@ class PatientHomeTab extends StatelessWidget {
                     Text(
                       subtitle,
                       style: TextStyle(
-                        color: isDark ? Colors.white60 : const Color(0xFF5A6E68),
+                        color: isDark
+                            ? Colors.white60
+                            : const Color(0xFF5A6E68),
                         fontSize: 11.8,
                         height: 1.25,
                       ),
@@ -801,10 +1110,7 @@ class _GreetingLeafIllustration extends StatelessWidget {
   final bool isDark;
   final double height;
 
-  const _GreetingLeafIllustration({
-    required this.isDark,
-    this.height = 92,
-  });
+  const _GreetingLeafIllustration({required this.isDark, this.height = 92});
 
   @override
   Widget build(BuildContext context) {
