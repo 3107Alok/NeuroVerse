@@ -6,6 +6,7 @@ import '../../../../core/services/voice_service.dart';
 import '../../../../core/localization/app_translations.dart';
 import '../../../../data/local/hive_service.dart' as app_hive;
 import '../games/common/game_intro_screen.dart';
+import '../games/common/ner_illustrations.dart';
 import '../games/memory_match/memory_match_screen.dart';
 import '../games/focus_finder/focus_finder_screen.dart';
 import '../games/pattern_path/pattern_path_screen.dart';
@@ -167,10 +168,12 @@ class _VoiceModeScreenState extends State<VoiceModeScreen> with SingleTickerProv
           Navigator.of(context).pop();
           Navigator.of(context).push(MaterialPageRoute(
             builder: (context) => GameIntroScreen(
-              title: 'Focus Finder',
-              description: 'Find the odd one out\nto test your focus.',
-              challengeCount: 10,
+              title: context.tr('focus_finder'),
+              description: context.tr('desc_focus_finder'),
+              challengeCount: 1,
               icon: Icons.center_focus_strong,
+              themeTag: context.tr('tag_kaziranga'),
+              visual: GameHubVisual.focusFinder,
               gameWidget: FocusFinderScreen(difficulty: diff),
             ),
           ));
@@ -201,10 +204,12 @@ class _VoiceModeScreenState extends State<VoiceModeScreen> with SingleTickerProv
           Navigator.of(context).pop();
           Navigator.of(context).push(MaterialPageRoute(
             builder: (context) => GameIntroScreen(
-              title: 'Pattern Game',
-              description: 'Memorize the path\nand repeat it.',
-              challengeCount: 6,
+              title: context.tr('pattern_path'),
+              description: context.tr('desc_pattern_path'),
+              challengeCount: 2 + diff,
               icon: Icons.extension,
+              themeTag: context.tr('tag_root_bridge'),
+              visual: GameHubVisual.patternPath,
               gameWidget: PatternPathScreen(difficulty: diff),
             ),
           ));
@@ -237,10 +242,12 @@ class _VoiceModeScreenState extends State<VoiceModeScreen> with SingleTickerProv
           Navigator.of(context).push(
             MaterialPageRoute(
               builder: (context) => GameIntroScreen(
-                title: 'Memory Game',
-                description: 'Remember the objects\nand answer the questions.',
-                challengeCount: 10,
+                title: context.tr('memory_match'),
+                description: context.tr('desc_memory_match'),
+                challengeCount: 2 + (diff - 1),
                 icon: Icons.psychology,
+                themeTag: context.tr('tag_tea_estates'),
+                visual: GameHubVisual.memoryMatch,
                 gameWidget: MemoryMatchScreen(difficulty: diff),
               ),
             ),
@@ -414,7 +421,7 @@ class _VoiceModeScreenState extends State<VoiceModeScreen> with SingleTickerProv
             ),
             child: IconButton(
               icon: Icon(Icons.close_rounded, color: iconColor, size: 22),
-              tooltip: 'Close',
+              tooltip: context.tr('close'),
               onPressed: () => Navigator.of(context).pop(),
             ),
           ),
@@ -459,7 +466,7 @@ class _VoiceModeScreenState extends State<VoiceModeScreen> with SingleTickerProv
                   ),
                   const SizedBox(height: 1),
                   Text(
-                    'A brighter mind, a kinder tomorrow',
+                    context.tr('app_tagline'),
                     textAlign: TextAlign.center,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -510,7 +517,7 @@ class _VoiceModeScreenState extends State<VoiceModeScreen> with SingleTickerProv
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            _isListening ? 'Listening...' : 'Ready to Listen',
+            _isListening ? context.tr('listening') : context.tr('ready_to_listen'),
             style: TextStyle(
               fontSize: isSmall ? 16.5 : 18.5,
               fontWeight: FontWeight.bold,
@@ -520,7 +527,7 @@ class _VoiceModeScreenState extends State<VoiceModeScreen> with SingleTickerProv
           ),
           const SizedBox(height: 2),
           Text(
-            _isListening ? 'Speak now, I’m here to help' : 'Tap the microphone to speak',
+            _isListening ? context.tr('speak_now_help') : context.tr('tap_mic_to_speak'),
             style: TextStyle(
               fontSize: isSmall ? 12 : 13,
               fontWeight: FontWeight.w500,
@@ -619,7 +626,7 @@ class _VoiceModeScreenState extends State<VoiceModeScreen> with SingleTickerProv
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          'How can I help you?',
+          context.tr('how_can_help'),
           style: TextStyle(
             fontSize: isSmall ? 22 : 25,
             fontWeight: FontWeight.w800,
@@ -629,7 +636,7 @@ class _VoiceModeScreenState extends State<VoiceModeScreen> with SingleTickerProv
         ),
         SizedBox(height: isSmall ? 4 : 6),
         Text(
-          'You can ask about games, reminders,\nyour day, or anything else.',
+          context.tr('voice_prompt_sub'),
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: isSmall ? 13.5 : 14.5,
@@ -651,7 +658,7 @@ class _VoiceModeScreenState extends State<VoiceModeScreen> with SingleTickerProv
 
     String displayFeedback;
     if (_spokenText.isEmpty || _spokenText == '...') {
-      displayFeedback = "I’m listening...";
+      displayFeedback = context.tr('im_listening');
     } else {
       displayFeedback = _spokenText;
     }
@@ -696,7 +703,7 @@ class _VoiceModeScreenState extends State<VoiceModeScreen> with SingleTickerProv
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'Just speak naturally',
+                  context.tr('speak_naturally'),
                   style: TextStyle(
                     fontSize: isSmall ? 12.5 : 13.5,
                     fontWeight: FontWeight.bold,

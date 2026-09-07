@@ -15,47 +15,7 @@ class GameHubTab extends StatelessWidget {
   const GameHubTab({super.key});
 
   String _getGameDescription(BuildContext context, String gameId) {
-    final lang = AppTranslations.normalizeLangCode(context.watch<AppProvider>().userLanguage);
-    switch (gameId) {
-      case 'memory_match':
-        switch (lang) {
-          case 'hi': return 'टाइल के पीछे छिपे चाय बागान व प्रकृति प्रतीकों के जोड़े मिलाएं।';
-          case 'bn': return 'টাইলসের পেছনে লুকানো চা বাগান ও প্রকৃতির প্রতীকের জোড়া মেলান।';
-          case 'as': return 'টাইলৰ আঁৰত থকা চাহ বাগিচা আৰু প্ৰকৃতিৰ চিহ্নবোৰৰ যোৰ মেলাওক।';
-          case 'mni': return 'তাইলগী মখাদা লুৎলিবা মহৌশাগী খুদমশিংগী চান্নবা জোরা থিবিয়ু।';
-          case 'miz': return 'Thingpui huan leh thil siamte lem inrem zawng chhuak rawh.';
-          default: return 'Match pairs of nature & tea garden symbols hidden behind tiles.';
-        }
-      case 'pattern_path':
-        switch (lang) {
-          case 'hi': return 'चमकते पत्थरों को याद रखें और जीवित रूट ब्रिज मार्ग बनाएं।';
-          case 'bn': return 'উজ্জ্বল পাথর মনে রাখুন এবং জীবন্ত রুট ব্রিজের পথ অনুসরণ করুন।';
-          case 'as': return 'জ্বলি থকা শিলবোৰ মনত ৰাখি জীৱন্ত ৰুট ব্ৰিজৰ পথ অনুসৰণ কৰক।';
-          case 'mni': return 'ঙাল্লিবা নুংশিং নীংশিংদুনা লিভিং রুট থোংগী লম্বি য়াৎলু।';
-          case 'miz': return 'Lung engte hre reng la, thing zung leilawn zawh rawh.';
-          default: return 'Memorize illuminated stones and trace the root bridge trail.';
-        }
-      case 'focus_finder':
-        switch (lang) {
-          case 'hi': return 'काजीरंगा के घास के मैदान में एकमात्र अनोखे वन्यजीव प्रतीक को पहचानें।';
-          case 'bn': return 'কাজিরাঙ্গার তৃণভূমিতে থাকা একক অনন্য বন্যপ্রাণী প্রতীক খুঁজুন।';
-          case 'as': return 'কাজিৰঙাৰ ঘাঁহনিত থকা অনন্য বন্যপ্ৰাণীৰ চিহ্নটো বিচাৰি উলিয়াওক।';
-          case 'mni': return 'কাজিরঙ্গা লম্লক্তা লৈবা তোঙানবা শা-উচেককী খুদম অমা থিদোকউ।';
-          case 'miz': return 'Kaziranga ramhnuaia ramsa lem danglam bik zawng rawh.';
-          default: return 'Spot the single unique wildlife symbol in the Kaziranga grassland.';
-        }
-      case 'memory_recall':
-        switch (lang) {
-          case 'hi': return 'पूर्वोत्तर की सांस्कृतिक धरोहर के शब्दों को याद करें और बताएं।';
-          case 'bn': return 'উত্তর-পূর্বের সাংস্কৃতিক ঐতিহ্যের শব্দ মনে রাখুন এবং স্মরণ করুন।';
-          case 'as': return 'উত্তৰ-পূবৰ সাংস্কৃতিক ঐতিহ্যৰ শব্দবোৰ মনত ৰাখি কওক।';
-          case 'mni': return 'নোংপোক-অৱাংগী হেরিতেজ ৱাহৈশিং নীংশিংদুনা থোকহল্লু।';
-          case 'miz': return 'Chhim-chhak zia-rang thumal te hre reng la, sawi chhuak rawh.';
-          default: return 'Memorize North-East cultural words and recall them accurately.';
-        }
-      default:
-        return '';
-    }
+    return context.tr('desc_$gameId');
   }
 
   @override
@@ -138,7 +98,7 @@ class GameHubTab extends StatelessWidget {
                   level: mmLevel,
                   description: _getGameDescription(context, 'memory_match'),
                   challengeCount: 2 + (mmLevel - 1),
-                  themeTag: '🌿 Assam Tea Estates Edition',
+                  themeTag: context.tr('tag_tea_estates'),
                   cardBg: const Color(0xFFFFF5F7),
                   borderColor: const Color(0xFFFED7E2),
                   accentColor: const Color(0xFFD81B60),
@@ -152,7 +112,7 @@ class GameHubTab extends StatelessWidget {
                   level: ppLevel,
                   description: _getGameDescription(context, 'pattern_path'),
                   challengeCount: 2 + ppLevel,
-                  themeTag: '🌱 Living Root Bridge Trail (Meghalaya)',
+                  themeTag: context.tr('tag_root_bridge'),
                   cardBg: const Color(0xFFF0FDF4),
                   borderColor: const Color(0xFFBBF7D0),
                   accentColor: const Color(0xFF16A34A),
@@ -166,7 +126,7 @@ class GameHubTab extends StatelessWidget {
                   level: ffLevel,
                   description: _getGameDescription(context, 'focus_finder'),
                   challengeCount: 1,
-                  themeTag: '🦏 Kaziranga Safari Focus',
+                  themeTag: context.tr('tag_kaziranga'),
                   cardBg: const Color(0xFFFFFBEB),
                   borderColor: const Color(0xFFFDE68A),
                   accentColor: const Color(0xFFD97706),
@@ -180,7 +140,7 @@ class GameHubTab extends StatelessWidget {
                   level: mrLevel,
                   description: _getGameDescription(context, 'memory_recall'),
                   challengeCount: 2 + (mrLevel ~/ 2),
-                  themeTag: '🏔️ North-East Heritage Echoes',
+                  themeTag: context.tr('tag_heritage_echoes'),
                   cardBg: const Color(0xFFF0F4F8),
                   borderColor: const Color(0xFFD1E2EE),
                   accentColor: const Color(0xFF2563EB),

@@ -39,10 +39,8 @@ void main() {
       ));
       await tester.pump();
 
-      // Check Greeting and Script Badge
+      // Check Greeting
       expect(find.text('Alok!'), findsOneWidget);
-      expect(find.byType(NerScriptBadge), findsOneWidget);
-      expect(find.text('Small Steps\nBrighter Days'), findsOneWidget);
 
       // Check Today's Goal Card
       expect(find.text("Today's Goal"), findsOneWidget);
@@ -80,18 +78,17 @@ void main() {
 
       // Header title (breathing naturally without badge)
       expect(find.text('Cognitive Games'), findsOneWidget);
-      expect(find.byType(NerScriptBadge), findsNothing);
       expect(find.text('Play\nLearn\nStay Sharper'), findsNothing);
 
       // 4 Game cards
       expect(find.text('Memory Match'), findsOneWidget);
-      expect(find.text('Visual Memory'), findsOneWidget);
+      expect(find.text('Match all pairs'), findsOneWidget);
       expect(find.text('Pattern Path'), findsOneWidget);
-      expect(find.text('Sequential Logic'), findsOneWidget);
+      expect(find.text('Memorize the path'), findsOneWidget);
       expect(find.text('Focus Finder'), findsOneWidget);
-      expect(find.text('Attention & Speed'), findsOneWidget);
+      expect(find.text('Spot the difference'), findsOneWidget);
       expect(find.text('Memory Recall'), findsOneWidget);
-      expect(find.text('Working Memory'), findsOneWidget);
+      expect(find.text('Memorize words'), findsOneWidget);
 
       // Check 4 dedicated GameHubIllustration visuals
       expect(find.byType(GameHubIllustration), findsNWidgets(4));

@@ -48,87 +48,155 @@ class GameIntroScreen extends StatelessWidget {
     this.visual,
   });
 
-  _GameIntroTheme _resolveGameTheme(bool isDark) {
+  GameHubVisual _determineVisual() {
+    if (visual != null) return visual!;
     final t = title.toLowerCase();
-    if (visual == GameHubVisual.memoryMatch || (t.contains('memory') && t.contains('match')) || t.contains('memory game')) {
-      return _GameIntroTheme(
-        visual: GameHubVisual.memoryMatch,
-        primaryColor: const Color(0xFFBE185D), // Kopou orchid rose magenta
-        cardBg: isDark ? const Color(0xFF24151C) : const Color(0xFFFFF5F7),
-        borderColor: isDark ? const Color(0xFF4A1E2F) : const Color(0xFFFBCFE8),
-        badgeBg: isDark ? const Color(0xFF351A25) : const Color(0xFFFCE7F3),
-        badgeText: isDark ? const Color(0xFFF48FB1) : const Color(0xFF9D174D),
-        defaultThemeTag: '🌸 Assam Tea Estates Edition',
-        howToPlayIcon: Icons.filter_vintage_rounded,
-      );
-    } else if (visual == GameHubVisual.patternPath || t.contains('pattern') || t.contains('path')) {
-      return _GameIntroTheme(
-        visual: GameHubVisual.patternPath,
-        primaryColor: const Color(0xFF2E7D32), // Lush forest / Living Root Green
-        cardBg: isDark ? const Color(0xFF142418) : const Color(0xFFF0FDF4),
-        borderColor: isDark ? const Color(0xFF1E4826) : const Color(0xFFBBF7D0),
-        badgeBg: isDark ? const Color(0xFF1B3821) : const Color(0xFFDCFCE7),
-        badgeText: isDark ? const Color(0xFFA5D6A7) : const Color(0xFF166534),
-        defaultThemeTag: '🌱 Living Root Bridge Trail (Meghalaya)',
-        howToPlayIcon: Icons.park_rounded,
-      );
-    } else if (visual == GameHubVisual.focusFinder || t.contains('focus') || t.contains('finder')) {
-      return _GameIntroTheme(
-        visual: GameHubVisual.focusFinder,
-        primaryColor: const Color(0xFFD97706), // Kaziranga Amber Gold
-        cardBg: isDark ? const Color(0xFF261E12) : const Color(0xFFFFFBEB),
-        borderColor: isDark ? const Color(0xFF4E3816) : const Color(0xFFFDE68A),
-        badgeBg: isDark ? const Color(0xFF382914) : const Color(0xFFFEF3C7),
-        badgeText: isDark ? const Color(0xFFFFD54F) : const Color(0xFF92400E),
-        defaultThemeTag: '🦏 Kaziranga Safari Focus',
-        howToPlayIcon: Icons.center_focus_strong_rounded,
-      );
-    } else {
-      return _GameIntroTheme(
-        visual: GameHubVisual.memoryRecall,
-        primaryColor: const Color(0xFF2563EB), // Heritage Azure Blue
-        cardBg: isDark ? const Color(0xFF121F2D) : const Color(0xFFF0F7FF),
-        borderColor: isDark ? const Color(0xFF1A3B60) : const Color(0xFFBFDBFE),
-        badgeBg: isDark ? const Color(0xFF172D45) : const Color(0xFFDBEAFE),
-        badgeText: isDark ? const Color(0xFF90CAF9) : const Color(0xFF1E40AF),
-        defaultThemeTag: '🏔️ North-East Heritage Echoes',
-        howToPlayIcon: Icons.wb_sunny_rounded,
-      );
+    if ((t.contains('memory') && t.contains('match')) || t.contains('memory game') || t.contains('মেমরি') || t.contains('মেমো') || t.contains('মেচ')) {
+      return GameHubVisual.memoryMatch;
+    } else if (t.contains('pattern') || t.contains('path') || t.contains('প্যাটার্ন') || t.contains('পেটাৰ্ন') || t.contains('पैटर्न')) {
+      return GameHubVisual.patternPath;
+    } else if (t.contains('focus') || t.contains('finder') || t.contains('ফোকাস') || t.contains('ফ\'কাচ') || t.contains('फोकस')) {
+      return GameHubVisual.focusFinder;
+    }
+    return GameHubVisual.memoryRecall;
+  }
+
+  _GameIntroTheme _resolveGameTheme(BuildContext context, GameHubVisual v, bool isDark) {
+    switch (v) {
+      case GameHubVisual.memoryMatch:
+        return _GameIntroTheme(
+          visual: GameHubVisual.memoryMatch,
+          primaryColor: const Color(0xFFBE185D), // Kopou orchid rose magenta
+          cardBg: isDark ? const Color(0xFF24151C) : const Color(0xFFFFF5F7),
+          borderColor: isDark ? const Color(0xFF4A1E2F) : const Color(0xFFFBCFE8),
+          badgeBg: isDark ? const Color(0xFF351A25) : const Color(0xFFFCE7F3),
+          badgeText: isDark ? const Color(0xFFF48FB1) : const Color(0xFF9D174D),
+          defaultThemeTag: context.tr('tag_tea_estates'),
+          howToPlayIcon: Icons.filter_vintage_rounded,
+        );
+      case GameHubVisual.patternPath:
+        return _GameIntroTheme(
+          visual: GameHubVisual.patternPath,
+          primaryColor: const Color(0xFF2E7D32), // Lush forest / Living Root Green
+          cardBg: isDark ? const Color(0xFF142418) : const Color(0xFFF0FDF4),
+          borderColor: isDark ? const Color(0xFF1E4826) : const Color(0xFFBBF7D0),
+          badgeBg: isDark ? const Color(0xFF1B3821) : const Color(0xFFDCFCE7),
+          badgeText: isDark ? const Color(0xFFA5D6A7) : const Color(0xFF166534),
+          defaultThemeTag: context.tr('tag_root_bridge'),
+          howToPlayIcon: Icons.park_rounded,
+        );
+      case GameHubVisual.focusFinder:
+        return _GameIntroTheme(
+          visual: GameHubVisual.focusFinder,
+          primaryColor: const Color(0xFFD97706), // Kaziranga Amber Gold
+          cardBg: isDark ? const Color(0xFF261E12) : const Color(0xFFFFFBEB),
+          borderColor: isDark ? const Color(0xFF4E3816) : const Color(0xFFFDE68A),
+          badgeBg: isDark ? const Color(0xFF382914) : const Color(0xFFFEF3C7),
+          badgeText: isDark ? const Color(0xFFFFD54F) : const Color(0xFF92400E),
+          defaultThemeTag: context.tr('tag_kaziranga'),
+          howToPlayIcon: Icons.center_focus_strong_rounded,
+        );
+      case GameHubVisual.memoryRecall:
+        return _GameIntroTheme(
+          visual: GameHubVisual.memoryRecall,
+          primaryColor: const Color(0xFF2563EB), // Heritage Azure Blue
+          cardBg: isDark ? const Color(0xFF121F2D) : const Color(0xFFF0F7FF),
+          borderColor: isDark ? const Color(0xFF1A3B60) : const Color(0xFFBFDBFE),
+          badgeBg: isDark ? const Color(0xFF172D45) : const Color(0xFFDBEAFE),
+          badgeText: isDark ? const Color(0xFF90CAF9) : const Color(0xFF1E40AF),
+          defaultThemeTag: context.tr('tag_heritage_echoes'),
+          howToPlayIcon: Icons.wb_sunny_rounded,
+        );
     }
   }
 
-  String _resolveThemeTag(_GameIntroTheme gameTheme) {
-    if (themeTag != null && themeTag!.isNotEmpty) return themeTag!;
+  String _resolveThemeTag(BuildContext context, _GameIntroTheme gameTheme) {
+    if (themeTag != null &&
+        themeTag!.isNotEmpty &&
+        themeTag != '🌿 Assam Tea Estates Edition' &&
+        themeTag != '🌸 Assam Tea Estates Edition' &&
+        themeTag != '🌱 Living Root Bridge Trail (Meghalaya)' &&
+        themeTag != '🦏 Kaziranga Safari Focus' &&
+        themeTag != '🏔️ North-East Heritage Echoes') {
+      return themeTag!;
+    }
     return gameTheme.defaultThemeTag;
   }
 
-  List<String> _resolveSteps() {
+  String _resolveTitle(BuildContext context, GameHubVisual v) {
+    if (title.isNotEmpty &&
+        title != 'Memory Match' &&
+        title != 'Memory Game' &&
+        title != 'Pattern Path' &&
+        title != 'Pattern Game' &&
+        title != 'Focus Finder' &&
+        title != 'Memory Recall') {
+      return title;
+    }
+    switch (v) {
+      case GameHubVisual.memoryMatch:
+        return context.tr('memory_match');
+      case GameHubVisual.patternPath:
+        return context.tr('pattern_path');
+      case GameHubVisual.focusFinder:
+        return context.tr('focus_finder');
+      case GameHubVisual.memoryRecall:
+        return context.tr('memory_recall');
+    }
+  }
+
+  String _resolveDescription(BuildContext context, GameHubVisual v) {
+    if (description.isNotEmpty &&
+        description != 'Match pairs of nature & tea garden symbols hidden behind tiles.' &&
+        description != 'Memorize the stones and trace the sacred root bridge trail.' &&
+        description != 'Memorize illuminated stones and trace the root bridge trail.' &&
+        description != 'Spot the unique wildlife symbol amidst the Kaziranga grassland.' &&
+        description != 'Spot the single unique wildlife symbol in the Kaziranga grassland.' &&
+        description != 'Find the odd one out\nto test your focus.' &&
+        description != 'Memorize the path\nand repeat it.' &&
+        description != 'Remember the objects\nand answer the questions.' &&
+        description != 'Memorize North-East cultural words and recall them accurately.') {
+      return description;
+    }
+    switch (v) {
+      case GameHubVisual.memoryMatch:
+        return context.tr('desc_memory_match');
+      case GameHubVisual.patternPath:
+        return context.tr('desc_pattern_path');
+      case GameHubVisual.focusFinder:
+        return context.tr('desc_focus_finder');
+      case GameHubVisual.memoryRecall:
+        return context.tr('desc_memory_recall');
+    }
+  }
+
+  List<String> _resolveSteps(BuildContext context, GameHubVisual v) {
     if (howToPlaySteps != null && howToPlaySteps!.isNotEmpty) return howToPlaySteps!;
-    final t = title.toLowerCase();
-    if ((t.contains('memory') && t.contains('match')) || t.contains('memory game')) {
-      return [
-        'Cards will be placed face down on the board.',
-        'Tap two cards to flip and reveal their symbols.',
-        'Match all identical pairs to finish.',
-      ];
-    } else if (t.contains('pattern') || t.contains('path')) {
-      return [
-        'Watch the stones light up along the path.',
-        'Remember the sequence carefully.',
-        'Tap the stepping stones in the same order.',
-      ];
-    } else if (t.contains('focus') || t.contains('finder')) {
-      return [
-        'A field of nature symbols will appear.',
-        'Look closely to spot the single unique symbol.',
-        'Tap the different symbol to proceed.',
-      ];
-    } else {
-      return [
-        'A few heritage words will appear on screen.',
-        'Memorize them before the timer runs out.',
-        'Select all the correct words you memorized.',
-      ];
+    switch (v) {
+      case GameHubVisual.memoryMatch:
+        return [
+          context.tr('step_mm_1'),
+          context.tr('step_mm_2'),
+          context.tr('step_mm_3'),
+        ];
+      case GameHubVisual.patternPath:
+        return [
+          context.tr('step_pp_1'),
+          context.tr('step_pp_2'),
+          context.tr('step_pp_3'),
+        ];
+      case GameHubVisual.focusFinder:
+        return [
+          context.tr('step_ff_1'),
+          context.tr('step_ff_2'),
+          context.tr('step_ff_3'),
+        ];
+      case GameHubVisual.memoryRecall:
+        return [
+          context.tr('step_mr_1'),
+          context.tr('step_mr_2'),
+          context.tr('step_mr_3'),
+        ];
     }
   }
 
@@ -136,9 +204,12 @@ class GameIntroScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final gameTheme = _resolveGameTheme(isDark);
-    final resolvedThemeTag = _resolveThemeTag(gameTheme);
-    final steps = _resolveSteps();
+    final v = _determineVisual();
+    final gameTheme = _resolveGameTheme(context, v, isDark);
+    final resolvedThemeTag = _resolveThemeTag(context, gameTheme);
+    final resolvedTitle = _resolveTitle(context, v);
+    final resolvedDescription = _resolveDescription(context, v);
+    final steps = _resolveSteps(context, v);
 
     return Scaffold(
       backgroundColor: isDark ? const Color(0xFF121212) : const Color(0xFFFBF9F5),
@@ -150,7 +221,7 @@ class GameIntroScreen extends StatelessWidget {
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
-          title,
+          resolvedTitle,
           style: TextStyle(
             fontWeight: FontWeight.bold,
             fontSize: 19,
@@ -233,7 +304,7 @@ class GameIntroScreen extends StatelessWidget {
 
                         // 3. Title & Description
                         Text(
-                          title,
+                          resolvedTitle,
                           style: theme.textTheme.displayLarge?.copyWith(
                             fontSize: 24,
                             fontWeight: FontWeight.bold,
@@ -243,7 +314,7 @@ class GameIntroScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          description,
+                          resolvedDescription,
                           style: TextStyle(
                             fontSize: 15,
                             color: isDark ? Colors.white70 : const Color(0xFF4A5568),

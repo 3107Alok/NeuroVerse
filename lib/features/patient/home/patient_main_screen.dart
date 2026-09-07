@@ -2387,14 +2387,14 @@ class CaregiverReminderCard extends StatelessWidget {
                             ),
                           ],
                         ),
-                        child: const Row(
+                        child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.play_arrow_rounded, color: Colors.white, size: 18),
-                            SizedBox(width: 5),
+                            const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 18),
+                            const SizedBox(width: 5),
                             Text(
-                              'Play Now',
-                              style: TextStyle(
+                              context.tr('play_now'),
+                              style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 13,
                                 fontWeight: FontWeight.bold,

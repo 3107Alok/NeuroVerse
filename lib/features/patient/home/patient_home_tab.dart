@@ -146,12 +146,16 @@ class PatientHomeTab extends StatelessWidget {
                                             size: 18,
                                           ),
                                           const SizedBox(width: 6),
-                                          Text(
-                                            '$greeting,',
-                                            style: TextStyle(
-                                              fontSize: 14,
-                                              fontWeight: FontWeight.w600,
-                                              color: isDark ? Colors.white70 : const Color(0xFF2E7D32),
+                                          Flexible(
+                                            child: Text(
+                                              '$greeting,',
+                                              style: TextStyle(
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w600,
+                                                color: isDark ? Colors.white70 : const Color(0xFF2E7D32),
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
                                             ),
                                           ),
                                         ],
@@ -503,11 +507,11 @@ class PatientHomeTab extends StatelessWidget {
                           Navigator.of(context).push(
                             MaterialPageRoute(
                               builder: (context) => GameIntroScreen(
-                                title: 'Memory Match',
-                                description: 'Match pairs of nature & tea garden symbols hidden behind tiles.',
+                                title: context.tr('memory_match'),
+                                description: context.tr('desc_memory_match'),
                                 challengeCount: 2 + (mmLevel - 1),
                                 icon: Icons.psychology_rounded,
-                                themeTag: '🌿 Assam Tea Estates Edition',
+                                themeTag: context.tr('tag_tea_estates'),
                                 visual: GameHubVisual.memoryMatch,
                                 gameWidget: MemoryMatchScreen(difficulty: mmLevel),
                               ),
@@ -545,11 +549,11 @@ class PatientHomeTab extends StatelessWidget {
                           Navigator.of(context).push(
                             MaterialPageRoute(
                               builder: (context) => GameIntroScreen(
-                                title: 'Focus Finder',
-                                description: 'Spot the unique wildlife symbol amidst the Kaziranga grassland.',
+                                title: context.tr('focus_finder'),
+                                description: context.tr('desc_focus_finder'),
                                 challengeCount: 1,
                                 icon: Icons.center_focus_strong_rounded,
-                                themeTag: '🦏 Kaziranga Safari Focus',
+                                themeTag: context.tr('tag_kaziranga'),
                                 visual: GameHubVisual.focusFinder,
                                 gameWidget: FocusFinderScreen(difficulty: ffLevel),
                               ),
@@ -587,11 +591,11 @@ class PatientHomeTab extends StatelessWidget {
                           Navigator.of(context).push(
                             MaterialPageRoute(
                               builder: (context) => GameIntroScreen(
-                                title: 'Pattern Path',
-                                description: 'Memorize the stones and trace the sacred root bridge trail.',
+                                title: context.tr('pattern_path'),
+                                description: context.tr('desc_pattern_path'),
                                 challengeCount: 2 + ppLevel,
                                 icon: Icons.extension_rounded,
-                                themeTag: '🌱 Living Root Bridge Trail (Meghalaya)',
+                                themeTag: context.tr('tag_root_bridge'),
                                 visual: GameHubVisual.patternPath,
                                 gameWidget: PatternPathScreen(difficulty: ppLevel),
                               ),
