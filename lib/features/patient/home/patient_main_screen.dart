@@ -9,6 +9,7 @@ import '../../../../core/services/firebase_link_service.dart';
 import '../../../../core/services/notification_service.dart';
 import '../../../../core/services/voice_service.dart';
 import 'patient_home_tab.dart';
+import 'widgets/games_navigation_hint.dart';
 import '../games/game_hub/game_hub_tab.dart';
 import '../progress/patient_progress_tab.dart';
 import '../profile/patient_profile_tab.dart';
@@ -783,6 +784,17 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
   late AnimationController _micPulseController;
   late Animation<double> _micBorderPulse;
 
+  bool _showGamesHint = false;
+  Timer? _gamesHintTimer;
+  final GlobalKey _gamesTabKey = GlobalKey();
+
+  void _dismissHint() {
+    if (_showGamesHint) {
+      _gamesHintTimer?.cancel();
+      setState(() => _showGamesHint = false);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -809,10 +821,26 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
     _autoClearPastNotifications();
     _scheduleNext1AMAutoClear();
     _listenToUserSuspension();
+
+    // Show Games navigation hint only once per fresh app launch
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final appProvider = context.read<AppProvider>();
+      if (!appProvider.hasShownGamesHintThisSession && _currentIndex == 0) {
+        appProvider.markGamesHintShown();
+        setState(() => _showGamesHint = true);
+        _gamesHintTimer = Timer(const Duration(seconds: 5), () {
+          if (mounted && _showGamesHint) {
+            setState(() => _showGamesHint = false);
+          }
+        });
+      }
+    });
   }
 
   @override
   void dispose() {
+    _gamesHintTimer?.cancel();
     _userStatusSub?.cancel();
     _patientNotificationSub?.cancel();
     _announcementsSub?.cancel();
@@ -1042,7 +1070,7 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
     final screenWidth = MediaQuery.of(context).size.width;
     final isSmall = screenWidth < 360;
 
-    return Scaffold(
+    final scaffold = Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
         titleSpacing: 12,
@@ -1301,6 +1329,28 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
           ),
         ),
       ),
+    );
+
+    if (!_showGamesHint || _currentIndex != 0) {
+      return scaffold;
+    }
+
+    return Stack(
+      children: [
+        scaffold,
+        Positioned.fill(
+          child: Listener(
+            behavior: HitTestBehavior.translucent,
+            onPointerDown: (_) => _dismissHint(),
+            child: IgnorePointer(
+              child: GamesNavigationHint(
+                isVisible: true,
+                targetKey: _gamesTabKey,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -1847,33 +1897,92 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
 
   Widget _buildNavItem({required IconData icon, required IconData activeIcon, required String label, required int index}) {
     final isSelected = _currentIndex == index;
-    final color = isSelected ? Theme.of(context).primaryColor : Colors.grey;
+    final isGamesHintActive = _showGamesHint && index == 1 && _currentIndex == 0;
+    final primaryColor = Theme.of(context).primaryColor;
+    final color = isSelected
+        ? primaryColor
+        : (isGamesHintActive ? const Color(0xFF00796B) : Colors.grey);
+
+    final navContent = Column(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(
+          (isSelected || isGamesHintActive) ? activeIcon : icon,
+          color: color,
+          size: 24,
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: TextStyle(
+            color: color,
+            fontSize: 11,
+            fontWeight: (isSelected || isGamesHintActive) ? FontWeight.bold : FontWeight.normal,
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ],
+    );
+
+    Widget itemWidget;
+    if (isGamesHintActive) {
+      itemWidget = Container(
+        key: _gamesTabKey,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFFFFD54F).withValues(alpha: 0.55),
+              blurRadius: 14,
+              spreadRadius: 2,
+            ),
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.08),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: navContent,
+      );
+    } else if (index == 1) {
+      itemWidget = KeyedSubtree(
+        key: _gamesTabKey,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+          decoration: isSelected
+              ? BoxDecoration(
+                  color: primaryColor.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(16),
+                )
+              : null,
+          child: navContent,
+        ),
+      );
+    } else {
+      itemWidget = Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+        decoration: isSelected
+            ? BoxDecoration(
+                color: primaryColor.withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(16),
+              )
+            : null,
+        child: navContent,
+      );
+    }
+
     return InkWell(
-      onTap: () => setState(() => _currentIndex = index),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-            decoration: BoxDecoration(
-              color: isSelected ? Theme.of(context).primaryColor.withOpacity(0.2) : Colors.transparent,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Icon(isSelected ? activeIcon : icon, color: color),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: TextStyle(
-              color: color,
-              fontSize: 11,
-              fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
+      onTap: () {
+        _dismissHint();
+        setState(() => _currentIndex = index);
+      },
+      child: Center(
+        child: itemWidget,
       ),
     );
   }

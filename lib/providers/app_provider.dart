@@ -20,6 +20,13 @@ class AppProvider extends ChangeNotifier {
   bool criticalAlerts = true;
   bool inactivityReminders = true;
 
+  // Navigation hint session guard (shown once on initial app launch)
+  bool hasShownGamesHintThisSession = false;
+
+  void markGamesHintShown() {
+    hasShownGamesHintThisSession = true;
+  }
+
   // Game Progress State
   List<GameSession> gameHistory = [];
   final HiveService? _hiveService;

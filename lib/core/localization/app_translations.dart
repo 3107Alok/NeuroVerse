@@ -263,6 +263,7 @@ class AppTranslations {
       'im_listening': 'I’m listening...',
       'app_tagline': 'A brighter mind, a kinder tomorrow',
       'close': 'Close',
+      'hint_tap_games': 'Tap here to play games!',
     },
 
     // Hindi (हिंदी)
@@ -522,6 +523,7 @@ class AppTranslations {
       'im_listening': 'मैं सुन रहा हूँ...',
       'app_tagline': 'एक उज्जवल मन, एक सुखद कल',
       'close': 'बंद करें',
+      'hint_tap_games': 'गेम्स के लिए यहाँ टैप करें!',
     },
 
     // Bengali (বাংলা)
@@ -781,6 +783,7 @@ class AppTranslations {
       'im_listening': 'আমি শুনছি...',
       'app_tagline': 'একটি উজ্জ্বল মন, একটি সুন্দর আগামীকাল',
       'close': 'বন্ধ করুন',
+      'hint_tap_games': 'গেম খেলতে এখানে ট্যাপ করুন!',
     },
 
     // Assamese (অসমীয়া)
@@ -1040,6 +1043,7 @@ class AppTranslations {
       'im_listening': 'মই শুনি আছোঁ...',
       'app_tagline': 'এক উজ্জ্বল মন, এক সুন্দৰ কাইলৈ',
       'close': 'বন্ধ কৰক',
+      'hint_tap_games': 'গেম খেলিবলৈ ইয়াত টেপ কৰক!',
     },
 
     // Manipuri (মৈতৈলোন)
@@ -1299,6 +1303,7 @@ class AppTranslations {
       'im_listening': 'ঐহাক্না তাক্লি...',
       'app_tagline': 'মঙাল লৈবা ৱাখল, ফজরবা নোংঙাল',
       'close': 'থিংশিল্লু',
+      'hint_tap_games': 'শান্ননবা মফমসিদা তেপ তৌবীয়ু!',
     },
 
     // Mizo (Mizo ṭawng)
@@ -1558,6 +1563,7 @@ class AppTranslations {
       'im_listening': 'Ka ngaithla mek che...',
       'app_tagline': 'Rilru fiah zawk, naktuk tha zawk',
       'close': 'Khar rawh',
+      'hint_tap_games': 'Games khelh nan hetah hian hmet rawh!',
     },
   };
 
