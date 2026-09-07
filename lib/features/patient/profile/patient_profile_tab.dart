@@ -157,53 +157,62 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
                         // Top Header: Warm title and refined Edit button
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  context.tr('my_profile'),
-                                  style: theme.textTheme.displayLarge?.copyWith(
-                                    fontSize: 24,
-                                    fontWeight: FontWeight.bold,
-                                    color: isDark ? Colors.white : const Color(0xFF1B3B36),
-                                    letterSpacing: -0.2,
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    context.tr('my_profile'),
+                                    style: theme.textTheme.displayLarge?.copyWith(
+                                      fontSize: 24,
+                                      fontWeight: FontWeight.bold,
+                                      color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                                      letterSpacing: -0.2,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  context.tr('profile_sub'),
-                                  style: TextStyle(
-                                    fontSize: 13.5,
-                                    color: isDark ? Colors.white60 : const Color(0xFF4A6B63),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    context.tr('profile_sub'),
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      color: isDark ? Colors.white60 : const Color(0xFF4A6B63),
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                            TextButton.icon(
-                              onPressed: () => _openEditProfileSheet(
-                                context,
-                                linkedCaregiverName: autoCaregiverName,
-                                linkedCaregiverNames: linkedCaregivers.map((c) => c['name']?.toString() ?? 'Caregiver').toList(),
-                                currentFirestoreData: userData,
-                              ),
-                              icon: const Icon(Icons.mode_edit_outline_rounded, size: 16, color: Color(0xFF00796B)),
-                              label: Text(
-                                context.tr('edit_profile'),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 13.5,
-                                  color: Color(0xFF00796B),
+                            const SizedBox(width: 10),
+                            Flexible(
+                              fit: FlexFit.loose,
+                              child: TextButton.icon(
+                                onPressed: () => _openEditProfileSheet(
+                                  context,
+                                  linkedCaregiverName: autoCaregiverName,
+                                  linkedCaregiverNames: linkedCaregivers.map((c) => c['name']?.toString() ?? 'Caregiver').toList(),
+                                  currentFirestoreData: userData,
                                 ),
-                              ),
-                              style: TextButton.styleFrom(
-                                backgroundColor: const Color(0xFF00796B).withValues(alpha: 0.08),
-                                side: BorderSide(
-                                  color: const Color(0xFF00796B).withValues(alpha: 0.25),
-                                  width: 1.2,
+                                icon: const Icon(Icons.mode_edit_outline_rounded, size: 16, color: Color(0xFF00796B)),
+                                label: Text(
+                                  context.tr('edit_profile'),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13.5,
+                                    color: Color(0xFF00796B),
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                style: TextButton.styleFrom(
+                                  backgroundColor: const Color(0xFF00796B).withValues(alpha: 0.08),
+                                  side: BorderSide(
+                                    color: const Color(0xFF00796B).withValues(alpha: 0.25),
+                                    width: 1.2,
+                                  ),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                ),
                               ),
                             ),
                           ],
@@ -302,13 +311,17 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
                                         children: [
                                           const Icon(Icons.verified_user_rounded, size: 12.5, color: Color(0xFF00796B)),
                                           const SizedBox(width: 5),
-                                          Text(
-                                            context.tr('active_patient'),
-                                            style: const TextStyle(
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.bold,
-                                              color: Color(0xFF00796B),
-                                              letterSpacing: 0.2,
+                                          Flexible(
+                                            child: Text(
+                                              context.tr('active_patient'),
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.bold,
+                                                color: Color(0xFF00796B),
+                                                letterSpacing: 0.2,
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
                                             ),
                                           ),
                                         ],
@@ -356,12 +369,16 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
                                     children: [
                                       Row(
                                         children: [
-                                          Text(
-                                            context.tr('linked_caregiver'),
-                                            style: const TextStyle(
-                                              fontSize: 11.5,
-                                              fontWeight: FontWeight.bold,
-                                              color: Color(0xFF16A34A),
+                                          Flexible(
+                                            child: Text(
+                                              context.tr('linked_caregiver'),
+                                              style: const TextStyle(
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.bold,
+                                                color: Color(0xFF16A34A),
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
                                             ),
                                           ),
                                           const SizedBox(width: 4),
@@ -427,12 +444,14 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
                                     child: const Icon(Icons.qr_code_2_rounded, size: 19, color: Color(0xFF00796B)),
                                   ),
                                   const SizedBox(width: 10),
-                                  Text(
-                                    context.tr('connect_code'),
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 15,
-                                      color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                                  Expanded(
+                                    child: Text(
+                                      context.tr('connect_code'),
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 15,
+                                        color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -465,54 +484,62 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
                                       style: const TextStyle(
                                         fontFamily: 'monospace',
                                         color: Color(0xFF00796B),
-                                        fontSize: 19,
+                                        fontSize: 17,
                                         fontWeight: FontWeight.bold,
-                                        letterSpacing: 3,
+                                        letterSpacing: 2,
                                       ),
                                     ),
-                                    InkWell(
-                                      borderRadius: BorderRadius.circular(10),
-                                      onTap: () {
-                                        Clipboard.setData(ClipboardData(text: shareCode));
-                                        HapticFeedback.lightImpact();
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          SnackBar(
-                                            content: Row(
-                                              children: [
-                                                const Icon(Icons.check_circle_rounded, color: Colors.white, size: 18),
-                                                const SizedBox(width: 8),
-                                                Text(context.tr('code_copied')),
-                                              ],
-                                            ),
-                                            backgroundColor: const Color(0xFF00796B),
-                                            behavior: SnackBarBehavior.floating,
-                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                          ),
-                                        );
-                                      },
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFF00796B).withValues(alpha: 0.12),
-                                          borderRadius: BorderRadius.circular(10),
-                                          border: Border.all(
-                                            color: const Color(0xFF00796B).withValues(alpha: 0.25),
-                                            width: 1,
-                                          ),
-                                        ),
-                                        child: Row(
-                                          children: [
-                                            const Icon(Icons.copy_rounded, size: 14, color: Color(0xFF00796B)),
-                                            const SizedBox(width: 5),
-                                            Text(
-                                              context.tr('copy_code'),
-                                              style: const TextStyle(
-                                                fontSize: 12.5,
-                                                fontWeight: FontWeight.bold,
-                                                color: Color(0xFF00796B),
+                                    const SizedBox(width: 8),
+                                    Flexible(
+                                      child: InkWell(
+                                        borderRadius: BorderRadius.circular(10),
+                                        onTap: () {
+                                          Clipboard.setData(ClipboardData(text: shareCode));
+                                          HapticFeedback.lightImpact();
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            SnackBar(
+                                              content: Row(
+                                                children: [
+                                                  const Icon(Icons.check_circle_rounded, color: Colors.white, size: 18),
+                                                  const SizedBox(width: 8),
+                                                  Text(context.tr('code_copied')),
+                                                ],
                                               ),
+                                              backgroundColor: const Color(0xFF00796B),
+                                              behavior: SnackBarBehavior.floating,
+                                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                             ),
-                                          ],
+                                          );
+                                        },
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFF00796B).withValues(alpha: 0.12),
+                                            borderRadius: BorderRadius.circular(10),
+                                            border: Border.all(
+                                              color: const Color(0xFF00796B).withValues(alpha: 0.25),
+                                              width: 1,
+                                            ),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const Icon(Icons.copy_rounded, size: 14, color: Color(0xFF00796B)),
+                                              const SizedBox(width: 5),
+                                              Flexible(
+                                                child: Text(
+                                                  context.tr('copy_code'),
+                                                  style: const TextStyle(
+                                                    fontSize: 12,
+                                                    fontWeight: FontWeight.bold,
+                                                    color: Color(0xFF00796B),
+                                                  ),
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -557,12 +584,14 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
                                     child: const Icon(Icons.badge_outlined, size: 19, color: Color(0xFF00796B)),
                                   ),
                                   const SizedBox(width: 10),
-                                  Text(
-                                    context.tr('personal_details'),
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                      color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                                  Expanded(
+                                    child: Text(
+                                      context.tr('personal_details'),
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.bold,
+                                        color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -624,27 +653,34 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Row(
-                                    children: [
-                                      Container(
-                                        padding: const EdgeInsets.all(6),
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFF16A34A).withValues(alpha: 0.1),
-                                          borderRadius: BorderRadius.circular(8),
+                                  Expanded(
+                                    child: Row(
+                                      children: [
+                                        Container(
+                                          padding: const EdgeInsets.all(6),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFF16A34A).withValues(alpha: 0.1),
+                                            borderRadius: BorderRadius.circular(8),
+                                          ),
+                                          child: const Icon(Icons.shield_outlined, size: 19, color: Color(0xFF16A34A)),
                                         ),
-                                        child: const Icon(Icons.shield_outlined, size: 19, color: Color(0xFF16A34A)),
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Text(
-                                        context.tr('connected_caregivers'),
-                                        style: TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.bold,
-                                          color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Text(
+                                            context.tr('connected_caregivers'),
+                                            style: TextStyle(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.bold,
+                                              color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
+                                  const SizedBox(width: 8),
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                     decoration: BoxDecoration(
@@ -934,26 +970,35 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
           child: Icon(icon, color: iconColor, size: 20),
         ),
         const SizedBox(width: 14),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 14,
-            color: isDark ? Colors.white70 : const Color(0xFF4A6B63),
-            fontWeight: FontWeight.w500,
+        Expanded(
+          flex: 2,
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 14,
+              color: isDark ? Colors.white70 : const Color(0xFF4A6B63),
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ),
-        const Spacer(),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 14.5,
-            fontWeight: FontWeight.bold,
-            color: valueColor ?? (isDark ? Colors.white : const Color(0xFF1B3B36)),
+        const SizedBox(width: 8),
+        Expanded(
+          flex: 3,
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            style: TextStyle(
+              fontSize: 14.5,
+              fontWeight: FontWeight.bold,
+              color: valueColor ?? (isDark ? Colors.white : const Color(0xFF1B3B36)),
+            ),
           ),
         ),
-        ?trailing,
+        if (trailing != null) ...[
+          const SizedBox(width: 8),
+          trailing,
+        ],
       ],
     );
   }
 }
-
