@@ -52,133 +52,205 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     final user = FirebaseAuth.instance.currentUser;
 
     if (user == null) {
-      // Not logged in
+      // Not logged in -> go to AuthScreen
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (context) => const AuthScreen()),
       );
       return;
     }
 
-    // Check Firestore for user's role (especially Admin or custom assigned role)
-    String? firestoreRole;
-    String? firestoreName;
-    String? firestoreCaregiverId;
-    try {
-      // Ensure current user's email is synced into Firestore user doc
-      if (user.email != null && user.email!.isNotEmpty) {
-        FirebaseFirestore.instance.collection('users').doc(user.uid).set({
-          'email': user.email,
-        }, SetOptions(merge: true)).catchError((_) {});
-      }
-
-      final doc = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .get()
-          .timeout(const Duration(seconds: 4));
-      if (doc.exists && doc.data() != null) {
-        final isSuspended = doc.data()?['isSuspended'] == true;
-        if (isSuspended) {
-          await FirebaseAuth.instance.signOut();
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                backgroundColor: Colors.red,
-                content: Text('Your account has been suspended by the administrator.'),
-                duration: Duration(seconds: 5),
-              ),
-            );
-            Navigator.of(context).pushReplacement(
-              MaterialPageRoute(builder: (context) => const AuthScreen()),
-            );
-          }
-          return;
-        }
-
-        firestoreRole = doc.data()?['role'] as String?;
-        firestoreName = doc.data()?['name'] as String?;
-        firestoreCaregiverId = doc.data()?['linkedCaregiverId'] as String?;
-      }
-    } catch (_) {
-      // Fallback to local Hive cache if offline or slow network
-    }
-
-    if (!mounted) return;
-
-    final hive = context.read<HiveService>();
-    var profile = hive.getUserProfile();
-
-    // 1. If Firebase says role is admin -> route directly to Admin Dashboard!
-    if (firestoreRole == 'admin') {
-      context.read<AppProvider>().setRole('admin');
-      await hive.saveUserProfile({'role': 'admin', 'name': firestoreName ?? 'Admin'});
+    // Verify email for password-based accounts before allowing into the app
+    final isPasswordProvider = user.providerData.any((p) => p.providerId == 'password');
+    if (isPasswordProvider && !user.emailVerified) {
+      await FirebaseAuth.instance.signOut();
       if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please verify your email before logging in. Check your inbox!')),
+        );
         Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (context) => const AdminMainScreen()),
+          MaterialPageRoute(builder: (context) => const AuthScreen()),
         );
       }
       return;
     }
 
-    // 2. If Firebase has role (caregiver or patient), sync to local profile
-    if (firestoreRole != null && firestoreRole.isNotEmpty) {
-      profile ??= {};
-      profile['role'] = firestoreRole;
-      if (firestoreName != null && firestoreName.isNotEmpty) {
-        profile['name'] = firestoreName;
-      }
-      await hive.saveUserProfile(profile);
-    }
+    final hive = context.read<HiveService>();
+    final appProvider = context.read<AppProvider>();
 
-    // Restore user game sessions from cloud into local Hive during splash loading
+    // Fetch user document from Firestore
+    DocumentSnapshot<Map<String, dynamic>>? userDoc;
+    bool isNetworkError = false;
     try {
-      await SyncService(hive).restoreDataFromCloud(user.uid);
-      if (mounted) {
-        context.read<AppProvider>().loadProgress();
-        context.read<AppProvider>().setSyncStatus(true);
-      }
-    } catch (_) {}
-
-    if (!mounted) return;
-
-    // Auto-fetch linked Caregiver name if patient has a connected caregiver
-    String? caretakerName = profile?['caretakerName'];
-    if (firestoreCaregiverId != null && firestoreCaregiverId.isNotEmpty) {
-      try {
-        final cgDoc = await FirebaseFirestore.instance.collection('users').doc(firestoreCaregiverId).get();
-        if (cgDoc.exists && cgDoc.data()?['name'] != null) {
-          caretakerName = cgDoc.data()!['name'];
-          if (profile != null) {
-            profile['caretakerName'] = caretakerName;
-            await hive.saveUserProfile(profile);
-          }
-        }
-      } catch (_) {}
+      userDoc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .get()
+          .timeout(const Duration(seconds: 5));
+    } catch (_) {
+      isNetworkError = true;
     }
 
     if (!mounted) return;
 
-    // 3. Route according to established profile
-    if (profile != null && profile['role'] != null) {
-      final role = profile['role'] ?? 'patient';
-      context.read<AppProvider>().setRole(role);
-      context.read<AppProvider>().setUserProfile(
-        profile['name'] ?? '', 
-        profile['age'] ?? '', 
-        profile['gender'] ?? '', 
-        profile['language'] ?? 'English',
-        caretakerName: caretakerName,
-      );
-      
-      if (role == 'caregiver') {
-        Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (context) => const CaregiverMainScreen()));
-      } else if (role == 'admin') {
-        Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (context) => const AdminMainScreen()));
-      } else {
-        Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (context) => const PatientMainScreen()));
+    // 1. If doc exists in Firestore, check suspension and profile completion
+    if (userDoc != null && userDoc.exists && userDoc.data() != null) {
+      final data = userDoc.data()!;
+
+      // Suspension Check
+      final isSuspended = data['isSuspended'] == true;
+      if (isSuspended) {
+        await FirebaseAuth.instance.signOut();
+        await hive.saveUserProfile({});
+        appProvider.clearUserProfile();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              backgroundColor: Colors.red,
+              content: Text('Your account has been suspended by the administrator.'),
+              duration: Duration(seconds: 5),
+            ),
+          );
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (context) => const AuthScreen()),
+          );
+        }
+        return;
       }
-    } else {
-      // Logged in, but hasn't setup profile locally
+
+      final firestoreRole = data['role']?.toString();
+      final firestoreName = data['name']?.toString();
+      final firestoreCaregiverId = data['linkedCaregiverId']?.toString();
+
+      // Case A: Role is Admin
+      if (firestoreRole == 'admin') {
+        appProvider.setRole('admin');
+        await hive.saveUserProfile({
+          'uid': user.uid,
+          'role': 'admin',
+          'name': firestoreName ?? 'Admin',
+          'email': user.email ?? '',
+        });
+        if (mounted) {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (context) => const AdminMainScreen()),
+          );
+        }
+        return;
+      }
+
+      // Case B: Role is Caregiver
+      if (firestoreRole == 'caregiver') {
+        appProvider.setRole('caregiver');
+        appProvider.setUserProfile(
+          firestoreName ?? '',
+          data['age']?.toString() ?? '',
+          data['gender']?.toString() ?? '',
+          'English',
+        );
+        await hive.saveUserProfile({
+          'uid': user.uid,
+          'role': 'caregiver',
+          'name': firestoreName ?? '',
+          'email': user.email ?? '',
+          'age': data['age']?.toString() ?? '',
+          'gender': data['gender']?.toString() ?? '',
+        });
+        if (mounted) {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (context) => const CaregiverMainScreen()),
+          );
+        }
+        return;
+      }
+
+      // Case C: Role is Patient
+      if (firestoreRole == 'patient') {
+        final shareCode = data['shareCode']?.toString() ?? data['connectCode']?.toString() ?? '';
+        String? caretakerName = data['caretakerName']?.toString();
+        if (firestoreCaregiverId != null && firestoreCaregiverId.isNotEmpty && caretakerName == null) {
+          try {
+            final cgDoc = await FirebaseFirestore.instance.collection('users').doc(firestoreCaregiverId).get();
+            caretakerName = cgDoc.data()?['name']?.toString();
+          } catch (_) {}
+        }
+
+        final lang = data['language']?.toString() ?? 'English';
+        final vLang = data['voiceLanguage']?.toString() ?? lang;
+
+        appProvider.setRole('patient');
+        appProvider.setUserProfile(
+          firestoreName ?? '',
+          data['age']?.toString() ?? '',
+          data['gender']?.toString() ?? '',
+          lang,
+          voiceLanguage: vLang,
+          caretakerName: caretakerName,
+        );
+
+        await hive.saveUserProfile({
+          'uid': user.uid,
+          'role': 'patient',
+          'name': firestoreName ?? '',
+          'email': user.email ?? '',
+          'age': data['age']?.toString() ?? '',
+          'gender': data['gender']?.toString() ?? '',
+          'language': lang,
+          'voiceLanguage': vLang,
+          'shareCode': shareCode,
+          'connectCode': shareCode,
+          'caretakerName': caretakerName,
+        });
+
+        // Restore game sessions from cloud into local Hive
+        try {
+          await SyncService(hive).restoreDataFromCloud(user.uid);
+          if (mounted) {
+            appProvider.loadProgress();
+            appProvider.setSyncStatus(true);
+          }
+        } catch (_) {}
+
+        if (mounted) {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (context) => const PatientMainScreen()),
+          );
+        }
+        return;
+      }
+    }
+
+    // 2. Offline Fallback: Only trust local Hive profile if it strictly belongs to THIS user.uid
+    if (isNetworkError) {
+      final localProfile = hive.getUserProfile();
+      if (localProfile != null && localProfile['uid'] == user.uid && localProfile['role'] != null) {
+        final role = localProfile['role'].toString();
+        appProvider.setRole(role);
+        appProvider.setUserProfile(
+          localProfile['name']?.toString() ?? '',
+          localProfile['age']?.toString() ?? '',
+          localProfile['gender']?.toString() ?? '',
+          localProfile['language']?.toString() ?? 'English',
+          voiceLanguage: localProfile['voiceLanguage']?.toString(),
+          caretakerName: localProfile['caretakerName']?.toString(),
+        );
+        if (role == 'caregiver') {
+          Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (context) => const CaregiverMainScreen()));
+        } else if (role == 'admin') {
+          Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (context) => const AdminMainScreen()));
+        } else {
+          Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (context) => const PatientMainScreen()));
+        }
+        return;
+      }
+    }
+
+    // 3. User has NO role in Firestore (New user or incomplete profile)
+    // Clear any stale local cache and route directly to RoleSelectionScreen!
+    await hive.saveUserProfile({});
+    appProvider.clearUserProfile();
+    appProvider.clearProgress();
+
+    if (mounted) {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (context) => const RoleSelectionScreen()),
       );

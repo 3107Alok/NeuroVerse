@@ -7,6 +7,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../data/local/hive_service.dart';
 import '../../auth/auth_screen.dart';
 import '../../../../core/services/notification_service.dart';
+import '../../../../providers/app_provider.dart';
 
 class AdminMainScreen extends StatefulWidget {
   const AdminMainScreen({super.key});
@@ -1327,12 +1328,15 @@ class _AdminMainScreenState extends State<AdminMainScreen> {
                 trailing: const Icon(Icons.chevron_right, color: Colors.red),
                 onTap: () async {
                   final hive = context.read<HiveService>();
+                  final appProvider = context.read<AppProvider>();
                   final nav = Navigator.of(context);
                   try {
                     await GoogleSignIn().signOut();
                   } catch (_) {}
                   await FirebaseAuth.instance.signOut();
                   await hive.saveUserProfile({});
+                  appProvider.clearUserProfile();
+                  appProvider.clearProgress();
                   nav.pushAndRemoveUntil(
                     MaterialPageRoute(builder: (context) => const AuthScreen()),
                     (route) => false,

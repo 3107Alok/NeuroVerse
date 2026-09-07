@@ -131,20 +131,24 @@ class _CaregiverSetupProfileScreenState extends State<CaregiverSetupProfileScree
       final name = _nameController.text.trim();
       final age = _ageController.text.trim();
       
-      // Save local profile
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      final email = FirebaseAuth.instance.currentUser?.email ?? '';
+
+      // Save local profile and update provider
       final hive = context.read<HiveService>();
+      final appProvider = context.read<AppProvider>();
+      appProvider.setUserProfile(name, age, _selectedGender, 'English');
+
       await hive.saveUserProfile({
+        'uid': uid,
         'role': 'caregiver',
         'name': name,
+        'email': email,
         'age': age,
         'gender': _selectedGender,
       });
 
-      // Update provider
-      context.read<AppProvider>().setUserProfile(name, age, _selectedGender, 'English');
-
       // Save to Firestore
-      final uid = FirebaseAuth.instance.currentUser?.uid;
       if (uid != null) {
         await FirebaseFirestore.instance.collection('users').doc(uid).set({
           'role': 'caregiver',

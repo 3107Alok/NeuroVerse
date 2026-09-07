@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import '../onboarding/splash_screen.dart'; // To route back to splash to check profile
 
@@ -43,12 +42,6 @@ class _AuthScreenState extends State<AuthScreen> {
           password: password,
         );
 
-        if (cred.user != null && cred.user!.email != null) {
-          FirebaseFirestore.instance.collection('users').doc(cred.user!.uid).set({
-            'email': cred.user!.email,
-          }, SetOptions(merge: true)).catchError((_) {});
-        }
-        
         if (cred.user != null && !cred.user!.emailVerified) {
           await FirebaseAuth.instance.signOut();
           if (mounted) {
@@ -150,12 +143,7 @@ class _AuthScreenState extends State<AuthScreen> {
         idToken: googleAuth.idToken,
       );
 
-      final cred = await FirebaseAuth.instance.signInWithCredential(credential);
-      if (cred.user != null && cred.user!.email != null) {
-        FirebaseFirestore.instance.collection('users').doc(cred.user!.uid).set({
-          'email': cred.user!.email,
-        }, SetOptions(merge: true)).catchError((_) {});
-      }
+      await FirebaseAuth.instance.signInWithCredential(credential);
 
       if (mounted) {
         Navigator.of(context).pushReplacement(

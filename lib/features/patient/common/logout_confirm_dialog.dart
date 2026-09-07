@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:provider/provider.dart';
+import '../../../data/local/hive_service.dart';
+import '../../../providers/app_provider.dart';
 import '../../auth/auth_screen.dart';
 import '../../../core/localization/app_translations.dart';
 
@@ -128,13 +131,21 @@ class LogoutConfirmDialog extends StatelessWidget {
                     onPressed: () async {
                       Navigator.pop(context, true);
 
-                      try {
-                        await FirebaseAuth.instance.signOut();
-                      } catch (_) {}
+                      final hive = context.read<HiveService>();
+                      final appProvider = context.read<AppProvider>();
 
                       try {
                         await GoogleSignIn().signOut();
                       } catch (_) {}
+
+                      try {
+                        await FirebaseAuth.instance.signOut();
+                      } catch (_) {}
+
+                      await hive.saveUserProfile({});
+                      await hive.clearGameSessions();
+                      appProvider.clearUserProfile();
+                      appProvider.clearProgress();
 
                       if (context.mounted) {
                         Navigator.pushAndRemoveUntil(

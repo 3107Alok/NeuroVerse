@@ -2112,6 +2112,7 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
     if (mounted) {
       await hive.clearGameSessions();
       await hive.saveUserProfile({});
+      appProvider.clearUserProfile();
       appProvider.clearProgress();
       appProvider.setSyncStatus(true);
       nav.pushAndRemoveUntil(

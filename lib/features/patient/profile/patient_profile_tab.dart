@@ -1,9 +1,11 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/services.dart';
 import '../../../../providers/app_provider.dart';
+import '../../../../data/local/hive_service.dart';
 import '../../../../core/localization/app_translations.dart';
 import '../common/logout_confirm_dialog.dart';
 import 'edit_profile_screen.dart';
@@ -32,6 +34,35 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
     _openEditProfile(context, linkedCaregiverName: linkedCaregiverName, linkedCaregiverNames: linkedCaregiverNames, currentFirestoreData: currentFirestoreData);
   }
 
+  bool _isGeneratingCode = false;
+  Future<void> _ensureShareCode(String uid) async {
+    if (_isGeneratingCode || uid.isEmpty || uid == 'Unknown ID') return;
+    _isGeneratingCode = true;
+    try {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      final rand = Random();
+      String code = '';
+      while (true) {
+        code = String.fromCharCodes(Iterable.generate(6, (_) => chars.codeUnitAt(rand.nextInt(chars.length))));
+        final snap = await FirebaseFirestore.instance.collection('users').where('shareCode', isEqualTo: code).get();
+        if (snap.docs.isEmpty) break;
+      }
+      await FirebaseFirestore.instance.collection('users').doc(uid).set({
+        'shareCode': code,
+        'connectCode': code,
+      }, SetOptions(merge: true));
+      if (mounted) {
+        final hive = context.read<HiveService>();
+        final prof = hive.getUserProfile() ?? {};
+        prof['shareCode'] = code;
+        prof['connectCode'] = code;
+        await hive.saveUserProfile(prof);
+      }
+    } catch (_) {} finally {
+      _isGeneratingCode = false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
@@ -44,7 +75,16 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
       stream: FirebaseFirestore.instance.collection('users').doc(uid).snapshots(),
       builder: (context, userSnapshot) {
         final userData = userSnapshot.data?.data() as Map<String, dynamic>?;
-        final shareCode = userData?['shareCode'] ?? '---';
+        final rawCode = userData?['shareCode']?.toString() ?? userData?['connectCode']?.toString();
+        String shareCode = (rawCode != null && rawCode.isNotEmpty && rawCode != '---') ? rawCode : '';
+        if (shareCode.isEmpty) {
+          final hiveProfile = context.read<HiveService>().getUserProfile();
+          shareCode = hiveProfile?['shareCode']?.toString() ?? hiveProfile?['connectCode']?.toString() ?? '';
+        }
+        if (shareCode.isEmpty && uid.isNotEmpty && uid != 'Unknown ID') {
+          _ensureShareCode(uid);
+          shareCode = '---';
+        }
 
         final pName = provider.userName?.trim();
         final pAge = provider.userAge?.trim();

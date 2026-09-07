@@ -55,6 +55,15 @@ class AppProvider extends ChangeNotifier {
     }
   }
 
+  void clearUserProfile() {
+    userName = null;
+    userAge = null;
+    userGender = null;
+    caretakerName = null;
+    currentUserRole = null;
+    notifyListeners();
+  }
+
   void loadProgress() {
     final hive = _hiveService;
     if (hive == null) return;

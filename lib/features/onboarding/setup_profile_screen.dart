@@ -211,19 +211,23 @@ class _SetupProfileScreenState extends State<SetupProfileScreen> {
                       voiceLanguage: _selectedVoiceLanguage,
                     );
                     
+                    final uid = FirebaseAuth.instance.currentUser?.uid;
+
                     // Save to Hive
                     await hive.saveUserProfile({
+                      'uid': uid,
                       'role': 'patient',
                       'name': name,
+                      'email': FirebaseAuth.instance.currentUser?.email ?? '',
                       'age': age,
                       'gender': _selectedGender,
                       'language': _selectedLanguage,
                       'voiceLanguage': _selectedVoiceLanguage,
                       'shareCode': shareCode,
+                      'connectCode': shareCode,
                     });
                     
                     // Save to Firestore
-                    final uid = FirebaseAuth.instance.currentUser?.uid;
                     if (uid != null) {
                       await FirebaseFirestore.instance.collection('users').doc(uid).set({
                         'role': 'patient',
@@ -234,6 +238,7 @@ class _SetupProfileScreenState extends State<SetupProfileScreen> {
                         'language': _selectedLanguage,
                         'voiceLanguage': _selectedVoiceLanguage,
                         'shareCode': shareCode,
+                        'connectCode': shareCode,
                         'createdAt': FieldValue.serverTimestamp(),
                       }, SetOptions(merge: true));
                     }

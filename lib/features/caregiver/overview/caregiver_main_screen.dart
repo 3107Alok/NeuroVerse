@@ -4760,6 +4760,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                                   ),
                                   onTap: () async {
                                     final hive = context.read<HiveService>();
+                                    final appProvider = context.read<AppProvider>();
                                     final nav = Navigator.of(context);
                                     final confirm = await showDialog<bool>(
                                       context: context,
@@ -4783,6 +4784,8 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                                       } catch (_) {}
                                       await FirebaseAuth.instance.signOut();
                                       await hive.saveUserProfile({});
+                                      appProvider.clearUserProfile();
+                                      appProvider.clearProgress();
                                       nav.pushAndRemoveUntil(
                                         MaterialPageRoute(builder: (context) => const AuthScreen()),
                                         (route) => false,
@@ -6611,6 +6614,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
             OutlinedButton.icon(
               onPressed: () async {
                 final hive = context.read<HiveService>();
+                final appProvider = context.read<AppProvider>();
                 final nav = Navigator.of(context);
                 final confirm = await showDialog<bool>(
                   context: context,
@@ -6653,6 +6657,8 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                   } catch (_) {}
                   await FirebaseAuth.instance.signOut();
                   await hive.saveUserProfile({});
+                  appProvider.clearUserProfile();
+                  appProvider.clearProgress();
                   nav.pushAndRemoveUntil(
                     MaterialPageRoute(builder: (context) => const AuthScreen()),
                     (route) => false,
