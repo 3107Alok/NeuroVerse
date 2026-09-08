@@ -6,6 +6,7 @@ import 'package:neuroverse_app/data/local/hive_service.dart';
 import 'package:neuroverse_app/features/caregiver/overview/caregiver_main_screen.dart';
 
 import 'package:firebase_core/firebase_core.dart';
+// ignore: depend_on_referenced_packages
 import 'package:firebase_core_platform_interface/test.dart';
 
 class FakeHiveService extends HiveService {
@@ -169,6 +170,136 @@ void main() {
 
         // Button should update
         expect(find.text('Schedule Hydration (2)'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'When Medicine tab is selected, it becomes a dropdown selector and CATEGORY section is absent',
+      (tester) async {
+        await openNotificationSheet(tester);
+
+        // Tap Medicine tab
+        await tester.tap(find.text('Medicine 💊'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+
+        // CATEGORY label must NOT exist anywhere
+        expect(find.text('CATEGORY'), findsNothing);
+
+        // DropdownButton is integrated directly into the Medicine tab
+        expect(find.byType(DropdownButton<String>), findsOneWidget);
+
+        // Tap the integrated Medicine dropdown in the top row
+        await tester.tap(find.byType(DropdownButton<String>));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+
+        // Both options exist in dropdown menu
+        expect(find.text('Doctor Appointment 🩺'), findsOneWidget);
+        expect(find.text('Medicine 💊'), findsWidgets);
+      },
+    );
+
+    testWidgets(
+      'Selecting Doctor Appointment replaces medicine fields with appointment fields and updates button',
+      (tester) async {
+        await openNotificationSheet(tester);
+
+        // Tap Medicine tab
+        await tester.tap(find.text('Medicine 💊'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+
+        // Open integrated dropdown and pick Doctor Appointment
+        await tester.tap(find.byType(DropdownButton<String>));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+
+        await tester.tap(find.text('Doctor Appointment 🩺').last);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+
+        // Medicine-specific fields should be gone
+        expect(find.text('MEDICINE NAME'), findsNothing);
+        expect(find.text('DOSE / QUANTITY'), findsNothing);
+        expect(find.text('MEAL TIMING'), findsNothing);
+        expect(find.text('REPEAT GAP'), findsNothing);
+
+        // Doctor Appointment fields must be visible
+        expect(find.text('DOCTOR NAME'), findsOneWidget);
+        expect(find.text('HOSPITAL / CLINIC NAME'), findsOneWidget);
+        expect(find.text('APPOINTMENT DATE'), findsOneWidget);
+        expect(find.text('APPOINTMENT TIME'), findsOneWidget);
+        expect(find.text('OPTIONAL NOTES / DETAILS'), findsOneWidget);
+
+        // Button should update
+        expect(find.text('Schedule Doctor Appointment (2)'), findsOneWidget);
+
+        // Verify top-level 3 tabs row still has Daily Activities and Hydration
+        expect(find.text('Daily Activities'), findsOneWidget);
+        expect(find.text('Hydration 💧'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Switching between Medicine and Doctor Appointment toggles fields cleanly',
+      (tester) async {
+        await openNotificationSheet(tester);
+
+        // Tap Medicine tab
+        await tester.tap(find.text('Medicine 💊'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+
+        // Switch to Doctor Appointment via integrated dropdown
+        await tester.tap(find.byType(DropdownButton<String>));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+        await tester.tap(find.text('Doctor Appointment 🩺').last);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+
+        expect(find.text('DOCTOR NAME'), findsOneWidget);
+        expect(find.text('MEDICINE NAME'), findsNothing);
+
+        // Switch back to Medicine
+        await tester.tap(find.byType(DropdownButton<String>));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+        await tester.tap(find.text('Medicine 💊').last);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+
+        expect(find.text('MEDICINE NAME'), findsOneWidget);
+        expect(find.text('DOCTOR NAME'), findsNothing);
+        expect(find.text('Schedule Medicine (2)'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Renders cleanly without overflow on narrow 320px viewport with Doctor Appointment',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        await openNotificationSheet(tester);
+
+        // Tap Medicine tab
+        await tester.tap(find.text('Medicine 💊'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+
+        // Switch to Doctor Appointment via integrated dropdown
+        await tester.tap(find.byType(DropdownButton<String>));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+        await tester.tap(find.text('Doctor Appointment 🩺').last);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('Schedule Doctor Appointment (2)'), findsOneWidget);
       },
     );
   });

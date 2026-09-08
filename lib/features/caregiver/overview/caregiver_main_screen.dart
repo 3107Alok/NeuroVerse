@@ -1191,6 +1191,9 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
     // Reminder Type Selection
     ReminderType selectedReminderType = ReminderType.dailyActivity;
 
+    // Sub-type inside Medicine
+    String selectedMedicineSubType = 'Medicine 💊';
+
     // Medicine Fields
     final medicineNameController = TextEditingController();
     final doseQuantityController = TextEditingController(text: '1 tablet');
@@ -1199,6 +1202,13 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
     TimeOfDay medicineReminderTime = const TimeOfDay(hour: 8, minute: 0);
     int medicineRepeatGapHours = 8;
     DateTime medicineEndDate = DateTime.now().add(const Duration(days: 7));
+
+    // Doctor Appointment Fields
+    final doctorNameController = TextEditingController();
+    final hospitalNameController = TextEditingController();
+    DateTime appointmentDate = DateTime.now().add(const Duration(days: 1));
+    TimeOfDay appointmentTime = const TimeOfDay(hour: 10, minute: 0);
+    final appointmentNotesController = TextEditingController();
 
     // Hydration Fields
     final waterQuantityController = TextEditingController(text: '250 ml');
@@ -1603,7 +1613,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                                         onTap: () => setSheetState(() => selectedReminderType = ReminderType.dailyActivity),
                                         borderRadius: BorderRadius.circular(10),
                                         child: Container(
-                                          padding: const EdgeInsets.symmetric(vertical: 8),
+                                          height: 33,
                                           decoration: BoxDecoration(
                                             color: selectedReminderType == ReminderType.dailyActivity
                                                 ? const Color(0xFF00796B)
@@ -1628,32 +1638,108 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                                     ),
                                     const SizedBox(width: 4),
                                     Expanded(
-                                      child: InkWell(
-                                        onTap: () => setSheetState(() => selectedReminderType = ReminderType.medicine),
-                                        borderRadius: BorderRadius.circular(10),
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(vertical: 8),
-                                          decoration: BoxDecoration(
-                                            color: selectedReminderType == ReminderType.medicine
-                                                ? const Color(0xFF00796B)
-                                                : Colors.transparent,
-                                            borderRadius: BorderRadius.circular(10),
-                                          ),
-                                          child: Center(
-                                            child: Text(
-                                              'Medicine 💊',
-                                              style: TextStyle(
-                                                fontSize: 11.5,
-                                                fontWeight: selectedReminderType == ReminderType.medicine ? FontWeight.bold : FontWeight.w500,
-                                                color: selectedReminderType == ReminderType.medicine
-                                                    ? Colors.white
-                                                    : (isDark ? Colors.white70 : const Color(0xFF4A6B63)),
+                                      child: selectedReminderType == ReminderType.medicine
+                                          ? Container(
+                                              height: 33,
+                                              padding: const EdgeInsets.symmetric(horizontal: 4),
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFF00796B),
+                                                borderRadius: BorderRadius.circular(10),
                                               ),
-                                              maxLines: 1,
+                                              child: DropdownButtonHideUnderline(
+                                                child: DropdownButton<String>(
+                                                  value: selectedMedicineSubType,
+                                                  isExpanded: true,
+                                                  isDense: true,
+                                                  alignment: Alignment.center,
+                                                  icon: const Icon(
+                                                    Icons.arrow_drop_down_rounded,
+                                                    color: Colors.white,
+                                                    size: 18,
+                                                  ),
+                                                  dropdownColor: isDark ? const Color(0xFF1B2B28) : Colors.white,
+                                                  borderRadius: BorderRadius.circular(12),
+                                                  selectedItemBuilder: (BuildContext context) {
+                                                    return [
+                                                      Center(
+                                                        child: Text(
+                                                          'Medicine 💊',
+                                                          style: const TextStyle(
+                                                            fontSize: 11.5,
+                                                            fontWeight: FontWeight.bold,
+                                                            color: Colors.white,
+                                                          ),
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow.ellipsis,
+                                                        ),
+                                                      ),
+                                                      Center(
+                                                        child: Text(
+                                                          'Doctor Appt 🩺',
+                                                          style: const TextStyle(
+                                                            fontSize: 11.5,
+                                                            fontWeight: FontWeight.bold,
+                                                            color: Colors.white,
+                                                          ),
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow.ellipsis,
+                                                        ),
+                                                      ),
+                                                    ];
+                                                  },
+                                                  items: [
+                                                    DropdownMenuItem<String>(
+                                                      value: 'Medicine 💊',
+                                                      child: Text(
+                                                        'Medicine 💊',
+                                                        style: TextStyle(
+                                                          fontSize: 13,
+                                                          fontWeight: FontWeight.w600,
+                                                          color: isDark ? Colors.white : Colors.black87,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    DropdownMenuItem<String>(
+                                                      value: 'Doctor Appointment 🩺',
+                                                      child: Text(
+                                                        'Doctor Appointment 🩺',
+                                                        style: TextStyle(
+                                                          fontSize: 13,
+                                                          fontWeight: FontWeight.w600,
+                                                          color: isDark ? Colors.white : Colors.black87,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                  onChanged: (val) {
+                                                    if (val == null) return;
+                                                    setSheetState(() => selectedMedicineSubType = val);
+                                                  },
+                                                ),
+                                              ),
+                                            )
+                                          : InkWell(
+                                              onTap: () => setSheetState(() => selectedReminderType = ReminderType.medicine),
+                                              borderRadius: BorderRadius.circular(10),
+                                              child: Container(
+                                                height: 33,
+                                                decoration: BoxDecoration(
+                                                  color: Colors.transparent,
+                                                  borderRadius: BorderRadius.circular(10),
+                                                ),
+                                                child: Center(
+                                                  child: Text(
+                                                    'Medicine 💊',
+                                                    style: TextStyle(
+                                                      fontSize: 11.5,
+                                                      fontWeight: FontWeight.w500,
+                                                      color: isDark ? Colors.white70 : const Color(0xFF4A6B63),
+                                                    ),
+                                                    maxLines: 1,
+                                                  ),
+                                                ),
+                                              ),
                                             ),
-                                          ),
-                                        ),
-                                      ),
                                     ),
                                     const SizedBox(width: 4),
                                     Expanded(
@@ -1661,7 +1747,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                                         onTap: () => setSheetState(() => selectedReminderType = ReminderType.hydration),
                                         borderRadius: BorderRadius.circular(10),
                                         child: Container(
-                                          padding: const EdgeInsets.symmetric(vertical: 8),
+                                          height: 33,
                                           decoration: BoxDecoration(
                                             color: selectedReminderType == ReminderType.hydration
                                                 ? const Color(0xFF00796B)
@@ -1912,244 +1998,393 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                                   ),
                                 ),
                               ] else if (selectedReminderType == ReminderType.medicine) ...[
-                                // Medicine Form Fields
-                                Text(
-                                  'MEDICINE NAME',
-                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: sectionHeaderColor),
-                                ),
-                                const SizedBox(height: 6),
-                                TextField(
-                                  controller: medicineNameController,
-                                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: titleColor),
-                                  decoration: InputDecoration(
-                                    hintText: 'e.g. Metformin, Aspirin, Blood Pressure...',
-                                    hintStyle: TextStyle(fontSize: 13, color: subtitleColor),
-                                    filled: true,
-                                    fillColor: cardBg,
-                                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: cardBorder, width: 1.15)),
-                                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: cardBorder, width: 1.15)),
-                                    focusedBorder: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(14)), borderSide: BorderSide(color: Color(0xFF00796B), width: 1.6)),
+                                if (!selectedMedicineSubType.contains('Doctor')) ...[
+                                  // Medicine Form Fields
+                                  Text(
+                                    'MEDICINE NAME',
+                                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: sectionHeaderColor),
                                   ),
-                                ),
-                                const SizedBox(height: 12),
+                                  const SizedBox(height: 6),
+                                  TextField(
+                                    controller: medicineNameController,
+                                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: titleColor),
+                                    decoration: InputDecoration(
+                                      hintText: 'e.g. Metformin, Aspirin, Blood Pressure...',
+                                      hintStyle: TextStyle(fontSize: 13, color: subtitleColor),
+                                      filled: true,
+                                      fillColor: cardBg,
+                                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: cardBorder, width: 1.15)),
+                                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: cardBorder, width: 1.15)),
+                                      focusedBorder: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(14)), borderSide: BorderSide(color: Color(0xFF00796B), width: 1.6)),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
 
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text('DOSE / QUANTITY', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: sectionHeaderColor)),
-                                          const SizedBox(height: 6),
-                                          TextField(
-                                            controller: doseQuantityController,
-                                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: titleColor),
-                                            decoration: InputDecoration(
-                                              hintText: 'e.g. 1 tablet, 5 ml',
-                                              hintStyle: TextStyle(fontSize: 12.5, color: subtitleColor),
-                                              filled: true,
-                                              fillColor: cardBg,
-                                              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: cardBorder, width: 1.15)),
-                                              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: cardBorder, width: 1.15)),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text('MEAL TIMING', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: sectionHeaderColor)),
-                                          const SizedBox(height: 6),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-                                            decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: cardBorder, width: 1.15)),
-                                            child: DropdownButtonHideUnderline(
-                                              child: DropdownButton<MealTiming>(
-                                                value: selectedMealTiming,
-                                                isExpanded: true,
-                                                dropdownColor: isDark ? const Color(0xFF1B2B28) : Colors.white,
-                                                items: const [
-                                                  DropdownMenuItem(value: MealTiming.afterMeal, child: Text('After Meal', style: TextStyle(fontSize: 12.5))),
-                                                  DropdownMenuItem(value: MealTiming.beforeMeal, child: Text('Before Meal', style: TextStyle(fontSize: 12.5))),
-                                                  DropdownMenuItem(value: MealTiming.withMeal, child: Text('With Meal', style: TextStyle(fontSize: 12.5))),
-                                                  DropdownMenuItem(value: MealTiming.noMeal, child: Text('No Meal', style: TextStyle(fontSize: 12.5))),
-                                                ],
-                                                onChanged: (val) {
-                                                  if (val != null) setSheetState(() => selectedMealTiming = val);
-                                                },
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text('DOSE / QUANTITY', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: sectionHeaderColor)),
+                                            const SizedBox(height: 6),
+                                            TextField(
+                                              controller: doseQuantityController,
+                                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: titleColor),
+                                              decoration: InputDecoration(
+                                                hintText: 'e.g. 1 tablet, 5 ml',
+                                                hintStyle: TextStyle(fontSize: 12.5, color: subtitleColor),
+                                                filled: true,
+                                                fillColor: cardBg,
+                                                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: cardBorder, width: 1.15)),
+                                                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: cardBorder, width: 1.15)),
                                               ),
                                             ),
-                                          ),
-                                        ],
+                                          ],
+                                        ),
                                       ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 12),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text('MEAL TIMING', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: sectionHeaderColor)),
+                                            const SizedBox(height: 6),
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+                                              decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: cardBorder, width: 1.15)),
+                                              child: DropdownButtonHideUnderline(
+                                                child: DropdownButton<MealTiming>(
+                                                  value: selectedMealTiming,
+                                                  isExpanded: true,
+                                                  dropdownColor: isDark ? const Color(0xFF1B2B28) : Colors.white,
+                                                  items: const [
+                                                    DropdownMenuItem(value: MealTiming.afterMeal, child: Text('After Meal', style: TextStyle(fontSize: 12.5))),
+                                                    DropdownMenuItem(value: MealTiming.beforeMeal, child: Text('Before Meal', style: TextStyle(fontSize: 12.5))),
+                                                    DropdownMenuItem(value: MealTiming.withMeal, child: Text('With Meal', style: TextStyle(fontSize: 12.5))),
+                                                    DropdownMenuItem(value: MealTiming.noMeal, child: Text('No Meal', style: TextStyle(fontSize: 12.5))),
+                                                  ],
+                                                  onChanged: (val) {
+                                                    if (val != null) setSheetState(() => selectedMealTiming = val);
+                                                  },
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 12),
 
-                                // Start Date & End Date Pickers
-                                Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text('START DATE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: sectionHeaderColor)),
-                                          const SizedBox(height: 6),
-                                          InkWell(
-                                            onTap: () async {
-                                              final picked = await showDatePicker(
-                                                context: sheetContext,
-                                                initialDate: medicineStartDate,
-                                                firstDate: DateTime.now().subtract(const Duration(days: 1)),
-                                                lastDate: DateTime.now().add(const Duration(days: 365)),
-                                              );
-                                              if (picked != null) setSheetState(() => medicineStartDate = picked);
-                                            },
-                                            child: Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                                              decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: cardBorder, width: 1.15)),
-                                              child: Row(
-                                                children: [
-                                                  const Icon(Icons.calendar_today_rounded, size: 16, color: Color(0xFF00796B)),
-                                                  const SizedBox(width: 8),
-                                                  Expanded(
-                                                    child: Text(
-                                                      DateFormat('MMM d, yyyy').format(medicineStartDate),
-                                                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: titleColor),
-                                                      maxLines: 1,
-                                                      overflow: TextOverflow.ellipsis,
+                                  // Start Date & End Date Pickers
+                                  Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text('START DATE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: sectionHeaderColor)),
+                                            const SizedBox(height: 6),
+                                            InkWell(
+                                              onTap: () async {
+                                                final picked = await showDatePicker(
+                                                  context: sheetContext,
+                                                  initialDate: medicineStartDate,
+                                                  firstDate: DateTime.now().subtract(const Duration(days: 1)),
+                                                  lastDate: DateTime.now().add(const Duration(days: 365)),
+                                                );
+                                                if (picked != null) setSheetState(() => medicineStartDate = picked);
+                                              },
+                                              child: Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                                                decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: cardBorder, width: 1.15)),
+                                                child: Row(
+                                                  children: [
+                                                    const Icon(Icons.calendar_today_rounded, size: 16, color: Color(0xFF00796B)),
+                                                    const SizedBox(width: 8),
+                                                    Expanded(
+                                                      child: Text(
+                                                        DateFormat('MMM d, yyyy').format(medicineStartDate),
+                                                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: titleColor),
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow.ellipsis,
+                                                      ),
                                                     ),
-                                                  ),
-                                                ],
+                                                  ],
+                                                ),
                                               ),
                                             ),
-                                          ),
-                                        ],
+                                          ],
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text('END DATE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: sectionHeaderColor)),
-                                          const SizedBox(height: 6),
-                                          InkWell(
-                                            onTap: () async {
-                                              final picked = await showDatePicker(
-                                                context: sheetContext,
-                                                initialDate: medicineEndDate,
-                                                firstDate: medicineStartDate,
-                                                lastDate: DateTime.now().add(const Duration(days: 365)),
-                                              );
-                                              if (picked != null) setSheetState(() => medicineEndDate = picked);
-                                            },
-                                            child: Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                                              decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: cardBorder, width: 1.15)),
-                                              child: Row(
-                                                children: [
-                                                  const Icon(Icons.event_available_rounded, size: 16, color: Color(0xFF00796B)),
-                                                  const SizedBox(width: 8),
-                                                  Expanded(
-                                                    child: Text(
-                                                      DateFormat('MMM d, yyyy').format(medicineEndDate),
-                                                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: titleColor),
-                                                      maxLines: 1,
-                                                      overflow: TextOverflow.ellipsis,
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text('END DATE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: sectionHeaderColor)),
+                                            const SizedBox(height: 6),
+                                            InkWell(
+                                              onTap: () async {
+                                                final picked = await showDatePicker(
+                                                  context: sheetContext,
+                                                  initialDate: medicineEndDate,
+                                                  firstDate: medicineStartDate,
+                                                  lastDate: DateTime.now().add(const Duration(days: 365)),
+                                                );
+                                                if (picked != null) setSheetState(() => medicineEndDate = picked);
+                                              },
+                                              child: Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                                                decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: cardBorder, width: 1.15)),
+                                                child: Row(
+                                                  children: [
+                                                    const Icon(Icons.event_available_rounded, size: 16, color: Color(0xFF00796B)),
+                                                    const SizedBox(width: 8),
+                                                    Expanded(
+                                                      child: Text(
+                                                        DateFormat('MMM d, yyyy').format(medicineEndDate),
+                                                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: titleColor),
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow.ellipsis,
+                                                      ),
                                                     ),
-                                                  ),
-                                                ],
+                                                  ],
+                                                ),
                                               ),
                                             ),
-                                          ),
-                                        ],
+                                          ],
+                                        ),
                                       ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 12),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 12),
 
-                                // Reminder Time & Repeat Gap
-                                Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text('REMINDER TIME', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: sectionHeaderColor)),
-                                          const SizedBox(height: 6),
-                                          InkWell(
-                                            onTap: () async {
-                                              final picked = await showTimePicker(
-                                                context: sheetContext,
-                                                initialTime: medicineReminderTime,
-                                              );
-                                              if (picked != null) setSheetState(() => medicineReminderTime = picked);
-                                            },
-                                            child: Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                                              decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: cardBorder, width: 1.15)),
-                                              child: Row(
-                                                children: [
-                                                  const Icon(Icons.access_time_rounded, size: 16, color: Color(0xFF00796B)),
-                                                  const SizedBox(width: 8),
-                                                  Expanded(
-                                                    child: Text(
-                                                      medicineReminderTime.format(context),
-                                                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: titleColor),
-                                                      maxLines: 1,
-                                                      overflow: TextOverflow.ellipsis,
+                                  // Reminder Time & Repeat Gap
+                                  Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text('REMINDER TIME', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: sectionHeaderColor)),
+                                            const SizedBox(height: 6),
+                                            InkWell(
+                                              onTap: () async {
+                                                final picked = await showTimePicker(
+                                                  context: sheetContext,
+                                                  initialTime: medicineReminderTime,
+                                                );
+                                                if (picked != null) setSheetState(() => medicineReminderTime = picked);
+                                              },
+                                              child: Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                                                decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: cardBorder, width: 1.15)),
+                                                child: Row(
+                                                  children: [
+                                                    const Icon(Icons.access_time_rounded, size: 16, color: Color(0xFF00796B)),
+                                                    const SizedBox(width: 8),
+                                                    Expanded(
+                                                      child: Text(
+                                                        medicineReminderTime.format(context),
+                                                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: titleColor),
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow.ellipsis,
+                                                      ),
                                                     ),
-                                                  ),
-                                                ],
+                                                  ],
+                                                ),
                                               ),
                                             ),
-                                          ),
-                                        ],
+                                          ],
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text('REPEAT GAP', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: sectionHeaderColor)),
-                                          const SizedBox(height: 6),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-                                            decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: cardBorder, width: 1.15)),
-                                            child: DropdownButtonHideUnderline(
-                                              child: DropdownButton<int>(
-                                                value: medicineRepeatGapHours,
-                                                isExpanded: true,
-                                                dropdownColor: isDark ? const Color(0xFF1B2B28) : Colors.white,
-                                                items: const [
-                                                  DropdownMenuItem(value: 4, child: Text('Every 4 hours', style: TextStyle(fontSize: 12.5))),
-                                                  DropdownMenuItem(value: 6, child: Text('Every 6 hours', style: TextStyle(fontSize: 12.5))),
-                                                  DropdownMenuItem(value: 8, child: Text('Every 8 hours', style: TextStyle(fontSize: 12.5))),
-                                                  DropdownMenuItem(value: 12, child: Text('Every 12 hours', style: TextStyle(fontSize: 12.5))),
-                                                  DropdownMenuItem(value: 24, child: Text('Every 24h (Daily)', style: TextStyle(fontSize: 12.5))),
-                                                ],
-                                                onChanged: (val) {
-                                                  if (val != null) setSheetState(() => medicineRepeatGapHours = val);
-                                                },
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text('REPEAT GAP', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: sectionHeaderColor)),
+                                            const SizedBox(height: 6),
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+                                              decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: cardBorder, width: 1.15)),
+                                              child: DropdownButtonHideUnderline(
+                                                child: DropdownButton<int>(
+                                                  value: medicineRepeatGapHours,
+                                                  isExpanded: true,
+                                                  dropdownColor: isDark ? const Color(0xFF1B2B28) : Colors.white,
+                                                  items: const [
+                                                    DropdownMenuItem(value: 4, child: Text('Every 4 hours', style: TextStyle(fontSize: 12.5))),
+                                                    DropdownMenuItem(value: 6, child: Text('Every 6 hours', style: TextStyle(fontSize: 12.5))),
+                                                    DropdownMenuItem(value: 8, child: Text('Every 8 hours', style: TextStyle(fontSize: 12.5))),
+                                                    DropdownMenuItem(value: 12, child: Text('Every 12 hours', style: TextStyle(fontSize: 12.5))),
+                                                    DropdownMenuItem(value: 24, child: Text('Every 24h (Daily)', style: TextStyle(fontSize: 12.5))),
+                                                  ],
+                                                  onChanged: (val) {
+                                                    if (val != null) setSheetState(() => medicineRepeatGapHours = val);
+                                                  },
+                                                ),
                                               ),
                                             ),
-                                          ),
-                                        ],
+                                          ],
+                                        ),
                                       ),
+                                    ],
+                                  ),
+                                  ] else if (selectedMedicineSubType.contains('Doctor')) ...[
+                                  // Doctor Appointment Form Fields
+                                  Text(
+                                    'DOCTOR NAME',
+                                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: sectionHeaderColor),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  TextField(
+                                    controller: doctorNameController,
+                                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: titleColor),
+                                    decoration: InputDecoration(
+                                      hintText: 'e.g. Dr. Sarah Jenkins, Cardiologist',
+                                      hintStyle: TextStyle(fontSize: 13, color: subtitleColor),
+                                      filled: true,
+                                      fillColor: cardBg,
+                                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: cardBorder, width: 1.15)),
+                                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: cardBorder, width: 1.15)),
+                                      focusedBorder: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(14)), borderSide: BorderSide(color: Color(0xFF00796B), width: 1.6)),
                                     ),
-                                  ],
-                                ),
+                                  ),
+                                  const SizedBox(height: 12),
+
+                                  Text(
+                                    'HOSPITAL / CLINIC NAME',
+                                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: sectionHeaderColor),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  TextField(
+                                    controller: hospitalNameController,
+                                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: titleColor),
+                                    decoration: InputDecoration(
+                                      hintText: 'e.g. City General Hospital, Room 304',
+                                      hintStyle: TextStyle(fontSize: 13, color: subtitleColor),
+                                      filled: true,
+                                      fillColor: cardBg,
+                                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: cardBorder, width: 1.15)),
+                                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: cardBorder, width: 1.15)),
+                                      focusedBorder: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(14)), borderSide: BorderSide(color: Color(0xFF00796B), width: 1.6)),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+
+                                  // Row: APPOINTMENT DATE & APPOINTMENT TIME
+                                  Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text('APPOINTMENT DATE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: sectionHeaderColor)),
+                                            const SizedBox(height: 6),
+                                            InkWell(
+                                              onTap: () async {
+                                                final picked = await showDatePicker(
+                                                  context: sheetContext,
+                                                  initialDate: appointmentDate,
+                                                  firstDate: DateTime.now().subtract(const Duration(days: 1)),
+                                                  lastDate: DateTime.now().add(const Duration(days: 365)),
+                                                );
+                                                if (picked != null) setSheetState(() => appointmentDate = picked);
+                                              },
+                                              child: Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                                                decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: cardBorder, width: 1.15)),
+                                                child: Row(
+                                                  children: [
+                                                    const Icon(Icons.calendar_today_rounded, size: 16, color: Color(0xFF00796B)),
+                                                    const SizedBox(width: 8),
+                                                    Expanded(
+                                                      child: Text(
+                                                        DateFormat('MMM d, yyyy').format(appointmentDate),
+                                                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: titleColor),
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow.ellipsis,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text('APPOINTMENT TIME', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: sectionHeaderColor)),
+                                            const SizedBox(height: 6),
+                                            InkWell(
+                                              onTap: () async {
+                                                final picked = await showTimePicker(
+                                                  context: sheetContext,
+                                                  initialTime: appointmentTime,
+                                                );
+                                                if (picked != null) setSheetState(() => appointmentTime = picked);
+                                              },
+                                              child: Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                                                decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: cardBorder, width: 1.15)),
+                                                child: Row(
+                                                  children: [
+                                                    const Icon(Icons.access_time_rounded, size: 16, color: Color(0xFF00796B)),
+                                                    const SizedBox(width: 8),
+                                                    Expanded(
+                                                      child: Text(
+                                                        appointmentTime.format(context),
+                                                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: titleColor),
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow.ellipsis,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 12),
+
+                                  Text(
+                                    'OPTIONAL NOTES / DETAILS',
+                                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: sectionHeaderColor),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  TextField(
+                                    controller: appointmentNotesController,
+                                    maxLines: 2,
+                                    style: TextStyle(fontSize: 13, height: 1.4, color: titleColor),
+                                    decoration: InputDecoration(
+                                      hintText: 'e.g. Bring previous scan reports, fasting required...',
+                                      hintStyle: TextStyle(fontSize: 12.5, color: subtitleColor),
+                                      filled: true,
+                                      fillColor: cardBg,
+                                      contentPadding: const EdgeInsets.all(12),
+                                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: cardBorder, width: 1.15)),
+                                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: cardBorder, width: 1.15)),
+                                      focusedBorder: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(14)), borderSide: BorderSide(color: Color(0xFF00796B), width: 1.6)),
+                                    ),
+                                  ),
+                                ],
                               ] else if (selectedReminderType == ReminderType.hydration) ...[
                                 // Hydration Form Fields
                                 Text(
@@ -2406,47 +2641,103 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                                                 });
                                               }
                                             } else if (selectedReminderType == ReminderType.medicine) {
-                                              final medName = medicineNameController.text.trim().isNotEmpty
-                                                  ? medicineNameController.text.trim()
-                                                  : 'Prescribed Medicine';
+                                              if (selectedMedicineSubType.contains('Doctor')) {
+                                                final docName = doctorNameController.text.trim().isNotEmpty
+                                                    ? doctorNameController.text.trim()
+                                                    : 'Doctor';
+                                                final hospName = hospitalNameController.text.trim().isNotEmpty
+                                                    ? hospitalNameController.text.trim()
+                                                    : 'Hospital / Clinic';
+                                                final notes = appointmentNotesController.text.trim();
 
-                                              final startDt = DateTime(
-                                                medicineStartDate.year,
-                                                medicineStartDate.month,
-                                                medicineStartDate.day,
-                                                medicineReminderTime.hour,
-                                                medicineReminderTime.minute,
-                                              );
-                                              final endDt = DateTime(
-                                                medicineEndDate.year,
-                                                medicineEndDate.month,
-                                                medicineEndDate.day,
-                                                23,
-                                                59,
-                                                59,
-                                              );
-
-                                              for (final pid in selectedPatientIds) {
-                                                final reminderId = const Uuid().v4();
-                                                final reminder = ReminderModel(
-                                                  id: reminderId,
-                                                  patientId: pid,
-                                                  caregiverId: cgUid,
-                                                  caregiverName: cgName,
-                                                  type: ReminderType.medicine,
-                                                  title: medName,
-                                                  medicineName: medName,
-                                                  doseQuantity: doseQuantityController.text.trim().isNotEmpty
-                                                      ? doseQuantityController.text.trim()
-                                                      : '1 dose',
-                                                  mealTiming: selectedMealTiming,
-                                                  startDateTime: startDt,
-                                                  endDateTime: endDt,
-                                                  repeatGapHours: medicineRepeatGapHours,
-                                                  isActive: true,
-                                                  createdAt: DateTime.now(),
+                                                final apptDt = DateTime(
+                                                  appointmentDate.year,
+                                                  appointmentDate.month,
+                                                  appointmentDate.day,
+                                                  appointmentTime.hour,
+                                                  appointmentTime.minute,
                                                 );
-                                                await ReminderService().saveReminder(reminder);
+
+                                                final formattedDate = DateFormat('EEE, MMM d, yyyy').format(apptDt);
+                                                final formattedTime = appointmentTime.format(sheetContext);
+                                                final bodyText = 'Appointment with $docName at $hospName on $formattedDate at $formattedTime.${notes.isNotEmpty ? '\nNotes: $notes' : ''}';
+
+                                                for (final pid in selectedPatientIds) {
+                                                  final docRef = await FirebaseFirestore.instance
+                                                      .collection('users')
+                                                      .doc(pid)
+                                                      .collection('notifications')
+                                                      .add({
+                                                    'title': 'Doctor Appointment: $docName',
+                                                    'body': bodyText,
+                                                    'doctorName': docName,
+                                                    'hospitalName': hospName,
+                                                    'appointmentDate': appointmentDate.toIso8601String(),
+                                                    'appointmentTime': '${appointmentTime.hour}:${appointmentTime.minute}',
+                                                    'appointmentDateTime': apptDt.toIso8601String(),
+                                                    'notes': notes,
+                                                    'senderName': cgName,
+                                                    'senderId': cgUid,
+                                                    'senderRole': 'caregiver',
+                                                    'type': 'doctor_appointment',
+                                                    'isHighPriority': true,
+                                                    'isRead': false,
+                                                    'createdAt': FieldValue.serverTimestamp(),
+                                                  });
+
+                                                  // One-time exact reminder alarm at the appointment date/time
+                                                  final int notifId = (docRef.id.hashCode ^ apptDt.millisecondsSinceEpoch).abs() % 100000000;
+                                                  await NotificationService().scheduleExactAlarm(
+                                                    id: notifId,
+                                                    title: 'Doctor Appointment: $docName 🩺',
+                                                    body: 'Appointment at $hospName at $formattedTime.',
+                                                    scheduledDate: apptDt,
+                                                    payload: 'appointment:${docRef.id}',
+                                                  );
+                                                }
+                                              } else {
+                                                final medName = medicineNameController.text.trim().isNotEmpty
+                                                    ? medicineNameController.text.trim()
+                                                    : 'Prescribed Medicine';
+
+                                                final startDt = DateTime(
+                                                  medicineStartDate.year,
+                                                  medicineStartDate.month,
+                                                  medicineStartDate.day,
+                                                  medicineReminderTime.hour,
+                                                  medicineReminderTime.minute,
+                                                );
+                                                final endDt = DateTime(
+                                                  medicineEndDate.year,
+                                                  medicineEndDate.month,
+                                                  medicineEndDate.day,
+                                                  23,
+                                                  59,
+                                                  59,
+                                                );
+
+                                                for (final pid in selectedPatientIds) {
+                                                  final reminderId = const Uuid().v4();
+                                                  final reminder = ReminderModel(
+                                                    id: reminderId,
+                                                    patientId: pid,
+                                                    caregiverId: cgUid,
+                                                    caregiverName: cgName,
+                                                    type: ReminderType.medicine,
+                                                    title: medName,
+                                                    medicineName: medName,
+                                                    doseQuantity: doseQuantityController.text.trim().isNotEmpty
+                                                        ? doseQuantityController.text.trim()
+                                                        : '1 dose',
+                                                    mealTiming: selectedMealTiming,
+                                                    startDateTime: startDt,
+                                                    endDateTime: endDt,
+                                                    repeatGapHours: medicineRepeatGapHours,
+                                                    isActive: true,
+                                                    createdAt: DateTime.now(),
+                                                  );
+                                                  await ReminderService().saveReminder(reminder);
+                                                }
                                               }
                                             } else if (selectedReminderType == ReminderType.hydration) {
                                               final startDt = DateTime(
@@ -2522,7 +2813,9 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                                         : (selectedReminderType == ReminderType.dailyActivity
                                             ? 'Send Notification (${selectedPatientIds.length})'
                                             : (selectedReminderType == ReminderType.medicine
-                                                ? 'Schedule Medicine (${selectedPatientIds.length})'
+                                                ? (selectedMedicineSubType.contains('Doctor')
+                                                    ? 'Schedule Doctor Appointment (${selectedPatientIds.length})'
+                                                    : 'Schedule Medicine (${selectedPatientIds.length})')
                                                 : 'Schedule Hydration (${selectedPatientIds.length})')),
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w800,

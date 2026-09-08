@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:intl/intl.dart';
 import '../../../../providers/app_provider.dart';
 import '../../../../core/services/firebase_link_service.dart';
 import '../../../../core/services/notification_service.dart';
@@ -1626,6 +1627,10 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
     final senderName = data['senderName'] as String? ?? 'Caregiver';
     final isHighPriority = data['isHighPriority'] == true;
     final isRead = data['isRead'] == true;
+    final type = data['type'] as String? ?? 'game_reminder';
+    final isAppointment = type == 'doctor_appointment' ||
+        title.toLowerCase().contains('doctor') ||
+        title.toLowerCase().contains('appointment');
     final uid = FirebaseAuth.instance.currentUser?.uid;
 
     return CaregiverReminderCard(
@@ -1635,6 +1640,7 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
       isHighPriority: isHighPriority,
       isRead: isRead,
       isDark: isDark,
+      isAppointment: isAppointment,
       onPlayNow: () async {
         if (uid != null) {
           try {
@@ -1647,9 +1653,112 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
           } catch (_) {}
         }
         if (!mounted) return;
-        Navigator.of(context).pop();
-        _onTabTapped(1);
+        if (isAppointment) {
+          _showAppointmentDetailsDialog(data, isDark);
+        } else {
+          Navigator.of(context).pop();
+          _onTabTapped(1);
+        }
       },
+    );
+  }
+
+  void _showAppointmentDetailsDialog(Map<String, dynamic> data, bool isDark) {
+    final doctorName = data['doctorName'] as String? ?? 'Doctor';
+    final hospitalName = data['hospitalName'] as String? ?? 'Hospital / Clinic';
+    final notes = data['notes'] as String? ?? '';
+    final appointmentDateTimeStr = data['appointmentDateTime'] as String?;
+    DateTime? dt;
+    if (appointmentDateTimeStr != null) {
+      try {
+        dt = DateTime.parse(appointmentDateTimeStr);
+      } catch (_) {}
+    }
+    final formattedDate = dt != null ? DateFormat('EEEE, MMMM d, yyyy').format(dt) : 'Upcoming';
+    final formattedTime = dt != null ? DateFormat('h:mm a').format(dt) : '';
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: isDark ? const Color(0xFF1E2829) : Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: const Color(0xFF00796B).withValues(alpha: 0.15),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.medical_services_rounded, color: Color(0xFF00796B), size: 24),
+            ),
+            const SizedBox(width: 10),
+            const Expanded(
+              child: Text(
+                'Doctor Appointment',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+            ),
+          ],
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildAppointmentDetailItem('Doctor', doctorName, Icons.person_rounded, isDark),
+              const SizedBox(height: 10),
+              _buildAppointmentDetailItem('Hospital / Clinic', hospitalName, Icons.local_hospital_rounded, isDark),
+              const SizedBox(height: 10),
+              _buildAppointmentDetailItem('Date & Time', '$formattedDate ${formattedTime.isNotEmpty ? 'at $formattedTime' : ''}'.trim(), Icons.calendar_month_rounded, isDark),
+              if (notes.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                _buildAppointmentDetailItem('Notes', notes, Icons.note_rounded, isDark),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Close', style: TextStyle(color: Color(0xFF00796B), fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAppointmentDetailItem(String label, String value, IconData icon, bool isDark) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 18, color: const Color(0xFF00796B)),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: isDark ? Colors.white60 : const Color(0xFF64748B),
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                value,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: isDark ? Colors.white : Colors.black87,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -2192,6 +2301,7 @@ class CaregiverReminderCard extends StatelessWidget {
   final bool isRead;
   final bool isDark;
   final VoidCallback onPlayNow;
+  final bool isAppointment;
 
   const CaregiverReminderCard({
     super.key,
@@ -2202,12 +2312,19 @@ class CaregiverReminderCard extends StatelessWidget {
     required this.isRead,
     required this.isDark,
     required this.onPlayNow,
+    this.isAppointment = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final bool appointmentMode = isAppointment ||
+        title.contains('Doctor') ||
+        title.contains('Appointment');
+
     IconData icon = Icons.psychology_rounded;
-    if (title.contains('Hydrat') || title.contains('Water')) {
+    if (appointmentMode) {
+      icon = Icons.medical_services_rounded;
+    } else if (title.contains('Hydrat') || title.contains('Water')) {
       icon = Icons.water_drop_rounded;
     } else if (title.contains('Medic') || title.contains('Pill')) {
       icon = Icons.medication_rounded;
@@ -2257,7 +2374,7 @@ class CaregiverReminderCard extends StatelessWidget {
           ),
           const SizedBox(width: 12),
 
-          // Right side: Black heading + Grey message + elderly-friendly Play Now button
+          // Right side: Black heading + Grey message + elderly-friendly button
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -2317,7 +2434,7 @@ class CaregiverReminderCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
 
-                // Elderly-friendly action button: Play Now only (navigates directly to Games page)
+                // Action button: View Details for appointment, Play Now for games
                 Align(
                   alignment: Alignment.centerRight,
                   child: Material(
@@ -2326,7 +2443,7 @@ class CaregiverReminderCard extends StatelessWidget {
                       onTap: onPlayNow,
                       borderRadius: BorderRadius.circular(10),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         decoration: BoxDecoration(
                           color: const Color(0xFF00796B),
                           borderRadius: BorderRadius.circular(10),
@@ -2341,10 +2458,14 @@ class CaregiverReminderCard extends StatelessWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 18),
+                            Icon(
+                              appointmentMode ? Icons.info_outline_rounded : Icons.play_arrow_rounded,
+                              color: Colors.white,
+                              size: 18,
+                            ),
                             const SizedBox(width: 5),
                             Text(
-                              context.tr('play_now'),
+                              appointmentMode ? 'View Details' : context.tr('play_now'),
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 13,

@@ -142,5 +142,77 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text('Play Now'), findsOneWidget);
     });
+
+    testWidgets('Renders Doctor Appointment reminder with medical icon and View Details button', (tester) async {
+      await tester.pumpWidget(createTestWidget(
+        child: CaregiverReminderCard(
+          title: 'Doctor Appointment: Dr. Sarah Jenkins',
+          body: 'Appointment at City General Hospital on Wednesday, Sep 10 at 10:00 AM.',
+          senderName: 'Caregiver Liam',
+          isHighPriority: true,
+          isRead: false,
+          isDark: false,
+          isAppointment: true,
+          onPlayNow: () {},
+        ),
+      ));
+
+      expect(find.text('Doctor Appointment: Dr. Sarah Jenkins'), findsOneWidget);
+      expect(find.text('Appointment at City General Hospital on Wednesday, Sep 10 at 10:00 AM.'), findsOneWidget);
+      expect(find.byIcon(Icons.medical_services_rounded), findsOneWidget);
+      expect(find.text('View Details'), findsOneWidget);
+      expect(find.byIcon(Icons.info_outline_rounded), findsOneWidget);
+      expect(find.text('Play Now'), findsNothing);
+      expect(find.text('URGENT'), findsOneWidget);
+    });
+
+    testWidgets('Tapping View Details triggers callback on Doctor Appointment', (tester) async {
+      bool viewDetailsTapped = false;
+
+      await tester.pumpWidget(createTestWidget(
+        child: CaregiverReminderCard(
+          title: 'Doctor Appointment: Dr. Patel',
+          body: 'Apollo Clinic at 11:30 AM',
+          senderName: 'Caregiver Emma',
+          isHighPriority: false,
+          isRead: false,
+          isDark: false,
+          isAppointment: true,
+          onPlayNow: () {
+            viewDetailsTapped = true;
+          },
+        ),
+      ));
+
+      final viewDetailsFinder = find.text('View Details');
+      expect(viewDetailsFinder, findsOneWidget);
+      await tester.tap(viewDetailsFinder);
+      await tester.pump();
+
+      expect(viewDetailsTapped, isTrue);
+    });
+
+    testWidgets('Renders Doctor Appointment cleanly on narrow 320px screen width', (tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(createTestWidget(
+        child: CaregiverReminderCard(
+          title: 'Doctor Appointment: Dr. Christopher Montgomery',
+          body: 'Cardiology Consultation at St. Mary Medical Center, Suite 402 with full scan report review.',
+          senderName: 'Caregiver Alexander',
+          isHighPriority: true,
+          isRead: false,
+          isDark: false,
+          isAppointment: true,
+          onPlayNow: () {},
+        ),
+      ));
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('View Details'), findsOneWidget);
+      expect(find.text('URGENT'), findsOneWidget);
+    });
   });
 }
