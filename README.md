@@ -9,6 +9,8 @@
 
 *Flutter · Firebase · On-Device Q-Learning · Offline-First*
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-00796B.svg)](LICENSE)
+
 ---
 
 </div>
@@ -773,6 +775,12 @@ NeuroVerse includes complete, publication-grade documentation and pitch deck mat
 2. Create a feature branch: `git checkout -b feature/your-feature`
 3. Commit changes: `git commit -m "feat: add your feature"`
 4. Push and open a Pull Request
+
+---
+
+## 📄 License
+
+This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
 
 ---
 
