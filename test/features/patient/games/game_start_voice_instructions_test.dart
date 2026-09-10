@@ -124,13 +124,14 @@ void main() {
 
       expect(mockVoice.spokenCalls.length, 1);
       final call = mockVoice.spokenCalls.first;
-      expect(call['audioKey'], 'recall_words');
+      expect(call['audioKey'], 'recall_images');
       expect(call['lang'], 'en');
-      expect(call['fallbackText'], 'Memorize these words.');
+      expect(call['fallbackText'], 'Memorize these images.');
 
-      // Verify game is rendered in memorize phase with timer running
-      expect(find.text('Memorize these words:'), findsOneWidget);
-      expect(find.textContaining('Memorize:'), findsOneWidget);
+      // Verify game is rendered in memorize phase with calm prompt and I'm Ready button
+      expect(find.text('Memorize these images:'), findsOneWidget);
+      expect(find.text('Take your time to observe the images'), findsOneWidget);
+      expect(find.widgetWithText(ElevatedButton, 'I’m Ready'), findsOneWidget);
     });
 
     testWidgets('Memory Recall triggers localized voice instruction on game start (Hindi)', (tester) async {
@@ -147,12 +148,14 @@ void main() {
 
       expect(mockVoice.spokenCalls.length, 1);
       final call = mockVoice.spokenCalls.first;
-      expect(call['audioKey'], 'recall_words');
+      expect(call['audioKey'], 'recall_images');
       expect(call['lang'], 'hi');
-      expect(call['fallbackText'], 'इन शब्दों को याद रखें');
+      expect(call['fallbackText'], 'इन चित्रों को याद रखें');
+      expect(find.text('इन चित्रों को याद रखें:'), findsOneWidget);
+      expect(find.widgetWithText(ElevatedButton, 'मैं तैयार हूँ'), findsOneWidget);
     });
 
-    testWidgets('Voice instructions do not interfere with Memory Recall countdown and transition', (tester) async {
+    testWidgets('Voice instructions and I’m Ready button transition smoothly to selection phase', (tester) async {
       final mockVoice = MockVoiceService();
 
       await tester.pumpWidget(
@@ -166,12 +169,16 @@ void main() {
 
       // Initial voice was triggered
       expect(mockVoice.spokenCalls.length, 1);
+      expect(mockVoice.spokenCalls.first['audioKey'], 'recall_images');
 
-      // Advance timer by 6 seconds to complete memorize phase
-      await tester.pump(const Duration(seconds: 6));
+      // Tap "I'm Ready" button
+      final readyBtn = find.widgetWithText(ElevatedButton, 'I’m Ready');
+      expect(readyBtn, findsOneWidget);
+      await tester.tap(readyBtn);
+      await tester.pumpAndSettle();
 
       // Should seamlessly transition to selection phase
-      expect(find.text('Select the words you saw:'), findsOneWidget);
+      expect(find.text('Select the images you saw:'), findsOneWidget);
     });
   });
 

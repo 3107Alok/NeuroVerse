@@ -16,6 +16,7 @@ PHRASES = {
             "pattern_win": "बहुत बढ़िया, आपने पूरा पैटर्न बिल्कुल सही याद रखा!",
             "match_find": "सभी मैचिंग कार्ड्स ढूंढिए!",
             "match_win": "शाबाश, आपने सभी कार्ड्स सही मिला दिए!",
+            "recall_images": "चित्रों को ध्यान से याद रखिए।",
         }
     },
     "en": {
@@ -31,6 +32,7 @@ PHRASES = {
             "pattern_win": "Excellent, you remembered the entire pattern correctly!",
             "match_find": "Find all the matching pairs!",
             "match_win": "Great job, you matched all the pairs!",
+            "recall_images": "Memorize these images.",
         }
     },
     "bn": {
@@ -46,6 +48,7 @@ PHRASES = {
             "pattern_win": "অসাধারণ, আপনি পুরো প্যাটার্নটি সঠিকভাবে মনে রেখেছেন!",
             "match_find": "সমস্ত ম্যাচিং কার্ড খুঁজে বের করুন!",
             "match_win": "দারুণ, আপনি সমস্ত জোড়া সঠিকভাবে মিলিয়েছেন!",
+            "recall_images": "ছবিগুলি মনোযোগ দিয়ে মনে রাখুন।",
         }
     },
     "as": {
@@ -61,6 +64,7 @@ PHRASES = {
             "pattern_win": "অসাধাৰণ, আপুনি গোটেই পেটাৰ্নটো সঠিকভাৱে মনত ৰাখিলে!",
             "match_find": "সকলো মিলা কাৰ্ড বিচাৰি উলিয়াওক!",
             "match_win": "অতি সুন্দৰ, আপুনি সকলো কাৰ্ড সঠিকভাৱে মিলাই দিলে!",
+            "recall_images": "ছবিবোৰ মনোযোগেৰে মনত ৰাখক।",
         }
     },
     "mni": {
@@ -76,6 +80,7 @@ PHRASES = {
             "pattern_win": "য়াম্না ফরে, অদোম্না প্যাটার্ন পুম্নমক চপ চানা নিংশিংলি!",
             "match_find": "মান্নবা কার্দ পুম্নমক থিদোকউ!",
             "match_win": "য়াম্না থাগৎচরি, অদোম্না কার্দ পুম্নমক চপ চানা চান্নহল্লে!",
+            "recall_images": "মিৎয়েংশিং অসিবু নীংথিনা নিংশিংউ।",
         }
     },
     "miz": {
@@ -91,6 +96,7 @@ PHRASES = {
             "pattern_win": "A va ropui em, a kalphung zawng zawng i hre dik vek e!",
             "match_find": "A inmil zawng zawng zawng chhuak rawh le!",
             "match_win": "I ti tha lutuk, a inmil zawng zawng i zawng chhuak vek e!",
+            "recall_images": "Heng lemte hi ngun takin vawng reng rawh.",
         }
     }
 }

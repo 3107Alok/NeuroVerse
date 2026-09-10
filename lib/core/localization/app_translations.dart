@@ -142,7 +142,7 @@ class AppTranslations {
       'focus_finder': 'Focus Finder',
       'focus_finder_sub': 'Spot the difference • Attention & Speed',
       'memory_recall': 'Memory Recall',
-      'memory_recall_sub': 'Memorize words • Working Memory',
+      'memory_recall_sub': 'Memorize images • Working Memory',
       'start_game': 'Start Game',
       'play_now': 'Play Now',
       'difficulty': 'Difficulty',
@@ -176,8 +176,12 @@ class AppTranslations {
       'focus_spot_unique': 'Spot the single unique symbol among the group',
       'focus_wrong_tip':
           'Oops! That\'s a matching icon. Find the different one!',
-      'memorize_words': 'Memorize these words:',
-      'select_words': 'Select the words you saw:',
+      'memorize_words': 'Memorize these images:',
+      'memorize_images': 'Memorize these images:',
+      'im_ready': 'I’m Ready',
+      'take_your_time': 'Take your time to observe the images',
+      'select_words': 'Select the images you saw:',
+      'select_images': 'Select the images you saw:',
       'memorize_timer_fmt': 'Memorize: {sec} s',
       'hint_distractions_cleared':
           'Hint: Distractions cleared to help you focus! 🔍',
@@ -268,9 +272,9 @@ class AppTranslations {
       'step_ff_1': 'A field of nature symbols will appear.',
       'step_ff_2': 'Look closely to spot the single unique symbol.',
       'step_ff_3': 'Tap the different symbol to proceed.',
-      'step_mr_1': 'A few heritage words will appear on screen.',
-      'step_mr_2': 'Memorize them before the timer runs out.',
-      'step_mr_3': 'Select all the correct words you memorized.',
+      'step_mr_1': 'A few heritage illustration cards will appear on screen.',
+      'step_mr_2': 'Take your time to memorize them, then tap I’m Ready.',
+      'step_mr_3': 'Select all the correct images you memorized.',
       // Game Descriptions
       'desc_memory_match':
           'Match pairs of nature & tea garden symbols hidden behind tiles.',
@@ -279,7 +283,7 @@ class AppTranslations {
       'desc_focus_finder':
           'Spot the single unique wildlife symbol in the Kaziranga grassland.',
       'desc_memory_recall':
-          'Memorize North-East cultural words and recall them accurately.',
+          'Memorize North-East cultural images and recall them accurately.',
       // Theme Badges
       'tag_tea_estates': '🌸 Assam Tea Estates Edition',
       'tag_root_bridge': '🌱 Living Root Bridge Trail (Meghalaya)',
@@ -474,7 +478,7 @@ class AppTranslations {
       'focus_finder': 'फोकस फाइंडर',
       'focus_finder_sub': 'अलग चित्र पहचानें • एकाग्रता और गति',
       'memory_recall': 'मेमोरी रिकॉल',
-      'memory_recall_sub': 'शब्द याद रखें • वर्किंग मेमोरी',
+      'memory_recall_sub': 'चित्र याद रखें • वर्किंग मेमोरी',
       'start_game': 'खेल शुरू करें',
       'play_now': 'अभी खेलें',
       'difficulty': 'कठिनाई',
@@ -507,8 +511,12 @@ class AppTranslations {
       'find_odd_one': 'अलग चित्र खोजें',
       'focus_spot_unique': 'समूह में से एक अलग प्रतीक को पहचानें',
       'focus_wrong_tip': 'अरे! यह तो मिलता-जुलता प्रतीक है। अलग वाला चुनें!',
-      'memorize_words': 'इन शब्दों को याद रखें:',
-      'select_words': 'जो शब्द आपने देखे उन्हें चुनें:',
+      'memorize_words': 'इन चित्रों को याद रखें:',
+      'memorize_images': 'इन चित्रों को याद रखें:',
+      'im_ready': 'मैं तैयार हूँ',
+      'take_your_time': 'चित्रों को देखने के लिए अपना समय लें',
+      'select_words': 'जो चित्र आपने देखे उन्हें चुनें:',
+      'select_images': 'जो चित्र आपने देखे उन्हें चुनें:',
       'memorize_timer_fmt': 'याद रखें: {sec} से',
       'hint_distractions_cleared':
           'संकेत: ध्यान केंद्रित करने में मदद के लिए अतिरिक्त चित्र हटा दिए गए हैं! 🔍',
@@ -600,9 +608,9 @@ class AppTranslations {
       'step_ff_1': 'प्रकृति के विभिन्न प्रतीक स्क्रीन पर दिखाई देंगे।',
       'step_ff_2': 'अकेले अनोखे प्रतीक को ध्यान से पहचानें।',
       'step_ff_3': 'आगे बढ़ने के लिए अलग प्रतीक पर टैप करें।',
-      'step_mr_1': 'स्क्रीन पर पूर्वोत्तर की धरोहर के कुछ शब्द दिखेंगे।',
-      'step_mr_2': 'समय समाप्त होने से पहले उन्हें याद कर लें।',
-      'step_mr_3': 'याद किए गए सही शब्दों को चुनें।',
+      'step_mr_1': 'स्क्रीन पर पूर्वोत्तर की धरोहर के कुछ चित्र कार्ड दिखेंगे।',
+      'step_mr_2': 'इन्हें याद करने के लिए जितना समय चाहें लें, फिर "मैं तैयार हूँ" दबाएं।',
+      'step_mr_3': 'याद किए गए सही चित्रों को चुनें।',
       // Game Descriptions
       'desc_memory_match':
           'टाइल के पीछे छिपे चाय बागान व प्रकृति प्रतीकों के जोड़े मिलाएं।',
@@ -611,7 +619,7 @@ class AppTranslations {
       'desc_focus_finder':
           'काजीरंगा के घास के मैदान में एकमात्र अनोखे वन्यजीव प्रतीक को पहचानें।',
       'desc_memory_recall':
-          'पूर्वोत्तर की सांस्कृतिक धरोहर के शब्दों को याद करें और बताएं।',
+          'पूर्वोत्तर की सांस्कृतिक धरोहर के चित्रों को याद करें और बताएं।',
       // Theme Badges
       'tag_tea_estates': '🌸 असम चाय बागान संस्करण',
       'tag_root_bridge': '🌱 लिविंग रूट ब्रिज ट्रेल (मेघालय)',
@@ -805,7 +813,7 @@ class AppTranslations {
       'focus_finder': 'ফোকাস ফাইন্ডার',
       'focus_finder_sub': 'পার্থক্য খুঁজুন • মনোযোগ ও গতি',
       'memory_recall': 'মেমরি রিকল',
-      'memory_recall_sub': 'শব্দ মনে রাখুন • ওয়ার্কিং মেমরি',
+      'memory_recall_sub': 'ছবি মনে রাখুন • ওয়ার্কিং মেমরি',
       'start_game': 'খেলা শুরু করুন',
       'play_now': 'এখনই খেলুন',
       'difficulty': 'কঠিনতা',
@@ -838,8 +846,12 @@ class AppTranslations {
       'find_odd_one': 'ভিন্ন চিহ্নটি খুঁজুন',
       'focus_spot_unique': 'দলের মধ্যে একমাত্র ভিন্ন প্রতীকটি শনাক্ত করুন',
       'focus_wrong_tip': 'আরে! এটি তো মিল থাকা চিহ্ন। ভিন্নটি বেছে নিন!',
-      'memorize_words': 'এই শব্দগুলি মনে রাখুন:',
-      'select_words': 'যে শব্দগুলি দেখেছেন সেগুলি নির্বাচন করুন:',
+      'memorize_words': 'এই ছবিগুলি মনে রাখুন:',
+      'memorize_images': 'এই ছবিগুলি মনে রাখুন:',
+      'im_ready': 'আমি প্রস্তুত',
+      'take_your_time': 'ছবিগুলি দেখতে যত খুশি সময় নিন',
+      'select_words': 'যে ছবিগুলি দেখেছেন সেগুলি নির্বাচন করুন:',
+      'select_images': 'যে ছবিগুলি দেখেছেন সেগুলি নির্বাচন করুন:',
       'memorize_timer_fmt': 'মনে রাখুন: {sec} সেকেন্ড',
       'hint_distractions_cleared':
           'ইঙ্গিত: বিভ্রান্তি দূর করা হয়েছে মনোযোগ দেওয়ার সুবিধার জন্য! 🔍',
@@ -933,9 +945,9 @@ class AppTranslations {
       'step_ff_1': 'প্রকৃতির প্রতীকগুলির একটি ক্ষেত্র পর্দায় প্রদর্শিত হবে।',
       'step_ff_2': 'একমাত্র অনন্য প্রতীকটি মনোযোগ দিয়ে চিহ্নিত করুন।',
       'step_ff_3': 'এগিয়ে যেতে ভিন্ন প্রতীকটিতে ট্যাপ করুন।',
-      'step_mr_1': 'পর্দায় ঐতিহ্যের কিছু শব্দ ভেসে উঠবে।',
-      'step_mr_2': 'সময় শেষ হওয়ার আগে শব্দগুলি মনে রাখুন।',
-      'step_mr_3': 'আপনার মনে রাখা সঠিক শব্দগুলি নির্বাচন করুন।',
+      'step_mr_1': 'পর্দায় ঐতিহ্যের কিছু চিত্র কার্ড ভেসে উঠবে।',
+      'step_mr_2': 'ছবিগুলি মনে রাখার জন্য সময় নিন, তারপর "আমি প্রস্তুত" ট্যাপ করুন।',
+      'step_mr_3': 'আপনার মনে রাখা সঠিক ছবিগুলি নির্বাচন করুন।',
       // Game Descriptions
       'desc_memory_match':
           'টাইলসের পেছনে লুকানো চা বাগান ও প্রকৃতির প্রতীকের জোড়া মেলান।',
@@ -944,7 +956,7 @@ class AppTranslations {
       'desc_focus_finder':
           'কাজিরাঙ্গার তৃণভূমিতে থাকা একক অনন্য বন্যপ্রাণী প্রতীক খুঁজুন।',
       'desc_memory_recall':
-          'উত্তর-পূর্বের সাংস্কৃতিক ঐতিহ্যের শব্দ মনে রাখুন এবং স্মরণ করুন।',
+          'উত্তর-পূর্বের সাংস্কৃতিক ঐতিহ্যের ছবি মনে রাখুন এবং স্মরণ করুন।',
       // Theme Badges
       'tag_tea_estates': '🌸 আসাম চা বাগান সংস্করণ',
       'tag_root_bridge': '🌱 লিভিং রুট ব্রিজ ট্রেল (মেঘালয়)',
@@ -1136,7 +1148,7 @@ class AppTranslations {
       'focus_finder': 'ফকাচ ফাইণ্ডাৰ',
       'focus_finder_sub': 'পাৰ্থক্য বাছক • মনোযোগ আৰু গতি',
       'memory_recall': 'মেমৰি ৰিকল',
-      'memory_recall_sub': 'শব্দ মনত ৰাখক • কাৰ্যকৰী স্মৃতি',
+      'memory_recall_sub': 'ছবি মনত ৰাখক • কাৰ্যকৰী স্মৃতি',
       'start_game': 'খেল আৰম্ভ কৰক',
       'play_now': 'এতিয়াই খেলক',
       'difficulty': 'কঠিনতা',
@@ -1169,8 +1181,12 @@ class AppTranslations {
       'find_odd_one': 'ভিন্ন প্ৰতীকটো বিচাৰক',
       'focus_spot_unique': 'দলটোৰ মাজত থকা একক ভিন্ন চিহ্নটো চিনাক্ত কৰক',
       'focus_wrong_tip': 'অহ! এয়া একে চিহ্ন। ভিন্নটো বাছনি কৰক!',
-      'memorize_words': 'এই শব্দবোৰ মনত ৰাখক:',
-      'select_words': 'দেখা শব্দবোৰ বাছনি কৰক:',
+      'memorize_words': 'এই ছবিবোৰ মনত ৰাখক:',
+      'memorize_images': 'এই ছবিবোৰ মনত ৰাখক:',
+      'im_ready': 'মই প্ৰস্তুত',
+      'take_your_time': 'ছবিবোৰ চাবলৈ যিমান সময় লাগে লওক',
+      'select_words': 'দেখা ছবিবোৰ বাছনি কৰক:',
+      'select_images': 'দেখা ছবিবোৰ বাছনি কৰক:',
       'memorize_timer_fmt': 'মনত ৰাখক: {sec} ছেকেণ্ড',
       'hint_distractions_cleared':
           'ইঙ্গিত: সহজে চাবলৈ অতিৰিক্ত চিহ্ন আতঁৰাই দিয়া হ’ল! 🔍',
@@ -1261,9 +1277,9 @@ class AppTranslations {
       'step_ff_1': 'প্ৰকৃতিৰ বিভিন্ন চিহ্ন পৰ্দাত দেখা যাব।',
       'step_ff_2': 'একমাত্র বেলেগ চিহ্নটো মনোযোগেৰে বিচাৰি উলিয়াওক।',
       'step_ff_3': 'আগবাঢ়িবলৈ বেলেগ চিহ্নটোত টিপক।',
-      'step_mr_1': 'পৰ্দাত ঐতিহ্যমণ্ডিত কিছুমান শব্দ দেখা যাব।',
-      'step_mr_2': 'সময় শেষ হোৱাৰ আগতে সেইবোৰ মনত ৰাখক।',
-      'step_mr_3': 'মনত ৰখা সঠিক শব্দবোৰ বাছক।',
+      'step_mr_1': 'পৰ্দাত ঐতিহ্যমণ্ডিত কিছুমান ছবিৰ কাৰ্ড দেখা যাব।',
+      'step_mr_2': 'ছবিবোৰ মনত ৰাখিবলৈ সময় লওক, তাৰ পিছত "মই প্ৰস্তুত" টিপক।',
+      'step_mr_3': 'মনত ৰখা সঠিক ছবিবোৰ বাছক।',
       // Game Descriptions
       'desc_memory_match':
           'টাইলৰ আঁৰত থকা চাহ বাগিচা আৰু প্ৰকৃতিৰ চিহ্নবোৰৰ যোৰ মেলাওক।',
@@ -1272,7 +1288,7 @@ class AppTranslations {
       'desc_focus_finder':
           'কাজিৰঙাৰ ঘাঁহনিত থকা অনন্য বন্যপ্ৰাণীৰ চিহ্নটো বিচাৰি উলিয়াওক।',
       'desc_memory_recall':
-          'উত্তৰ-পূবৰ সাংস্কৃতিক ঐতিহ্যৰ শব্দবোৰ মনত ৰাখি কওক।',
+          'উত্তৰ-পূবৰ সাংস্কৃতিক ঐতিহ্যৰ ছবিবোৰ মনত ৰাখি কওক।',
       // Theme Badges
       'tag_tea_estates': '🌸 অসম চাহ বাগিচা সংস্কৰণ',
       'tag_root_bridge': '🌱 লিভিং ৰুট ব্ৰিজ ট্রেইল (মেঘালয়)',
@@ -1462,7 +1478,7 @@ class AppTranslations {
       'focus_finder': 'ফোকাস ফাইন্ডার',
       'focus_finder_sub': 'খেত্নবা থিদোকউ • মিৎয়েং অমসুং য়াংবা',
       'memory_recall': 'মেমরি রিকল',
-      'memory_recall_sub': 'ৱাহৈশিং নিংশিংউ • ৱার্কিং মেমরি',
+      'memory_recall_sub': 'ফোতোশিং নিংশিংউ • ৱার্কিং মেমরি',
       'start_game': 'শান্নবা হৌউ',
       'play_now': 'হৌজিক শান্নউ',
       'difficulty': 'লুরবা',
@@ -1496,8 +1512,12 @@ class AppTranslations {
       'focus_spot_unique':
           'কাঙলূপ অদুগী মনুংদগী অমত্তা ঙাইরবা তোঙানবা খুদম থিদোকউ',
       'focus_wrong_tip': 'অশোইবা! অসি মান্নবা খুদম্নি। তোঙানবা অদু খল্লু!',
-      'memorize_words': 'ৱাহৈশিং অসি নিংশিংউ:',
-      'select_words': 'উখিবা ৱাহৈশিং অদু খল্লু:',
+      'memorize_words': 'ফোতোশিং অসি নিংশিংউ:',
+      'memorize_images': 'ফোতোশিং অসি নিংশিংউ:',
+      'im_ready': 'ঐহাক শেম-শারে',
+      'take_your_time': 'ফোতোশিং য়েংনবা মতম লোউ',
+      'select_words': 'উখিবা ফোতোশিং অদু খল্লু:',
+      'select_images': 'উখিবা ফোতোশিং অদু খল্লু:',
       'memorize_timer_fmt': 'নিংশিংউ: {sec} সেকন্দ',
       'hint_distractions_cleared':
           'হি্ন্ট: মিৎয়েং চংনবা অতোপ্পশিং লৌথোক্লে! 🔍',
@@ -1588,9 +1608,9 @@ class AppTranslations {
       'step_ff_1': 'মহৌশাগী তোঙান-তোঙানবা খুদমশিং উবা ফংগনি।',
       'step_ff_2': 'তোঙানবা খুদম অমা খক নীংথিনা থিদোকউ।',
       'step_ff_3': 'মাংলোমদা চংশিন্নবা তোঙানবা খুদম অদুদা নম্মু।',
-      'step_mr_1': 'স্কৃনদা লৈবাক্কী হেরিতেজ ৱাহৈ খর উবা ফংগনি।',
-      'step_mr_2': 'মতম লোইদ্রিঙৈদা মখোয় অদু নীংশিংউ।',
-      'step_mr_3': 'নহাক্না নিংশিংলিবা অচুম্বা ৱাহৈশিং অদু খনগৎলু।',
+      'step_mr_1': 'স্কৃনদা লৈবাক্কী হেরিতেজ ফোতো কার্দ খর উবা ফংগনি।',
+      'step_mr_2': 'মখোয় অদু নীংশিংনবা মতম লোউ, অদুগা "ঐহাক শেম-শারে" নম্বীয়ু।',
+      'step_mr_3': 'নহাক্না নিংশিংলিবা অচুম্বা ফোতোশিং অদু খনগৎলু।',
       // Game Descriptions
       'desc_memory_match':
           'তাইলগী মখাদা লুৎলিবা মহৌশাগী খুদমশিংগী চান্নবা জোরা থিবিয়ু।',
@@ -1599,7 +1619,7 @@ class AppTranslations {
       'desc_focus_finder':
           'কাজিরঙ্গা লম্লক্তা লৈবা তোঙানবা শা-উচেককী খুদম অমা থিদোকউ।',
       'desc_memory_recall':
-          'নোংপোক-অৱাংগী হেরিতেজ ৱাহৈশিং নীংশিংদুনা থোকহল্লু।',
+          'নোংপোক-অৱাংগী হেরিতেজ ফোতোশিং নীংশিংদুনা থোকহল্লু।',
       // Theme Badges
       'tag_tea_estates': '🌸 আসাম চা পাম ইদিসন',
       'tag_root_bridge': '🌱 লিভিং রুট থোং ট্রেল (মেঘালয়)',
@@ -1790,7 +1810,7 @@ class AppTranslations {
       'focus_finder': 'Focus Finder',
       'focus_finder_sub': 'A danglam zawng chhuak rawh • Rilru Pekna',
       'memory_recall': 'Memory Recall',
-      'memory_recall_sub': 'Thumal vawng rawh • Working Memory',
+      'memory_recall_sub': 'Lem vawng rawh • Working Memory',
       'start_game': 'Infiamna tan rawh',
       'play_now': 'Khel nghal rawh',
       'difficulty': 'Harsa zawng',
@@ -1824,8 +1844,12 @@ class AppTranslations {
       'focus_spot_unique': 'A zinga a danglam bik kha zawng rawh',
       'focus_wrong_tip':
           'E khai! Hei chu a inmil a nih hi. A danglam bik kha zawng rawh!',
-      'memorize_words': 'Heng thumal hi vawng rawh le:',
-      'select_words': 'I hmuh thumal kha thlang chhuak rawh:',
+      'memorize_words': 'Heng lemte hi vawng rawh le:',
+      'memorize_images': 'Heng lemte hi vawng rawh le:',
+      'im_ready': 'Ka inpeih e',
+      'take_your_time': 'Lemte en nan hun i duh zat hmang rawh',
+      'select_words': 'I hmuh lemte kha thlang chhuak rawh:',
+      'select_images': 'I hmuh lemte kha thlang chhuak rawh:',
       'memorize_timer_fmt': 'Vawn hun: {sec} s',
       'hint_distractions_cleared':
           'Hriattirna: A danglam hmuh theih nan dang te tihfai a ni e! 🔍',
@@ -1918,9 +1942,9 @@ class AppTranslations {
       'step_ff_1': 'Thil siam hrang hrang lem a lo lang ang.',
       'step_ff_2': 'Lem danglam bik pakhat chauh chu ngun takin zawng rawh.',
       'step_ff_3': 'Kal zel turin lem danglam bik chu hmet rawh.',
-      'step_mr_1': 'Puk zia-rang thumal tlem a lo lang ang.',
-      'step_mr_2': 'Hun a tawp hmain heng thumal hi vawng reng rawh.',
-      'step_mr_3': 'I thumal hriat reng dik takte chu thlang rawh.',
+      'step_mr_1': 'Puk zia-rang lem card tlem a lo lang ang.',
+      'step_mr_2': 'Vawng reng turin hun i duh zat hmang la, "Ka inpeih e" tih hmet rawh.',
+      'step_mr_3': 'I lem hriat reng dik takte chu thlang rawh.',
       // Game Descriptions
       'desc_memory_match':
           'Thingpui huan leh thil siamte lem inrem zawng chhuak rawh.',
@@ -1929,7 +1953,7 @@ class AppTranslations {
       'desc_focus_finder':
           'Kaziranga ramhnuaia ramsa lem danglam bik zawng rawh.',
       'desc_memory_recall':
-          'Chhim-chhak zia-rang thumal te hre reng la, sawi chhuak rawh.',
+          'Chhim-chhak zia-rang lemte hre reng la, sawi chhuak rawh.',
       // Theme Badges
       'tag_tea_estates': '🌸 Assam Thingpui Huan Edition',
       'tag_root_bridge': '🌱 Living Root Bridge Kawng (Meghalaya)',
@@ -1994,22 +2018,28 @@ class AppTranslations {
     final lower = language.toLowerCase().trim();
     if (lower.contains('hi') ||
         lower.contains('हिंदी') ||
-        lower.contains('hindi'))
+        lower.contains('hindi')) {
       return 'hi';
+    }
     if (lower.contains('bn') ||
         lower.contains('বাংলা') ||
-        lower.contains('bengali'))
+        lower.contains('bengali')) {
       return 'bn';
+    }
     if (lower.contains('as') ||
         lower.contains('অসমীয়া') ||
-        lower.contains('assamese'))
+        lower.contains('assamese')) {
       return 'as';
+    }
     if (lower.contains('mni') ||
         lower.contains('মণিপুরী') ||
         lower.contains('মৈতৈলোন') ||
-        lower.contains('manipuri'))
+        lower.contains('manipuri')) {
       return 'mni';
-    if (lower.contains('miz') || lower.contains('mizo')) return 'miz';
+    }
+    if (lower.contains('miz') || lower.contains('mizo')) {
+      return 'miz';
+    }
     return 'en';
   }
 

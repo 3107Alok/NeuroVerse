@@ -9123,7 +9123,7 @@ class _CaregiverSyncDialogState extends State<_CaregiverSyncDialog> with SingleT
       if (avgAcc >= 75) {
         return '$patientName maintains a remarkably stable and resilient cognitive performance at $avgAcc% accuracy (Peak: ${maxAcc.round()}%). Working memory and visual processing remain steady across all sessions.';
       } else {
-        return '$patientName is maintaining a consistent cognitive baseline around $avgAcc%. To stimulate new neural pathways and promote progress, try introducing diverse cognitive games such as word recall and spatial orientation.';
+        return '$patientName is maintaining a consistent cognitive baseline around $avgAcc%. To stimulate new neural pathways and promote progress, try introducing diverse cognitive games such as image recall and spatial orientation.';
       }
     }
   }

@@ -155,7 +155,8 @@ class GameIntroScreen extends StatelessWidget {
         description != 'Find the odd one out\nto test your focus.' &&
         description != 'Memorize the path\nand repeat it.' &&
         description != 'Remember the objects\nand answer the questions.' &&
-        description != 'Memorize North-East cultural words and recall them accurately.') {
+        description != 'Memorize North-East cultural words and recall them accurately.' &&
+        description != 'Memorize North-East cultural images and recall them accurately.') {
       return description;
     }
     switch (v) {

@@ -895,7 +895,7 @@ class _PatientHomeTabState extends State<PatientHomeTab>
                 builder: (context) => GameIntroScreen(
                   title: context.tr('memory_recall'),
                   description: context.tr('desc_memory_recall'),
-                  challengeCount: 2 + (mrLevel ~/ 2),
+                  challengeCount: (3 + (mrLevel - 1) ~/ 2).clamp(3, 8),
                   icon: Icons.record_voice_over_rounded,
                   themeTag: context.tr('tag_heritage_echoes'),
                   visual: GameHubVisual.memoryRecall,

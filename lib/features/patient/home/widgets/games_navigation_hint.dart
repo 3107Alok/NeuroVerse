@@ -28,7 +28,7 @@ class GamesNavigationHint extends StatefulWidget {
 }
 
 class _GamesNavigationHintState extends State<GamesNavigationHint>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late AnimationController _controller;
   late Animation<double> _bounceAnimation;
   late Animation<double> _pulseAnimation;
@@ -36,6 +36,7 @@ class _GamesNavigationHintState extends State<GamesNavigationHint>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1000),
@@ -56,195 +57,204 @@ class _GamesNavigationHintState extends State<GamesNavigationHint>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _controller.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeMetrics() {
+    super.didChangeMetrics();
+    if (mounted) setState(() {});
   }
 
   @override
   Widget build(BuildContext context) {
     if (!widget.isVisible) return const SizedBox.shrink();
 
-    final size = MediaQuery.of(context).size;
-    final padding = MediaQuery.of(context).padding;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    // 1. Determine target Games tab geometry
-    double gamesCenterX;
-    double gamesCenterY;
-    double gamesWidth = 74.0;
-    double gamesHeight = 52.0;
-    double gamesTopY;
-
-    // The Scaffold BottomAppBar layout has 4 tabs + 1 center FAB space (48px wide):
-    // Tab 0 (Home): [0, itemWidth]
-    // Tab 1 (Games): [itemWidth, 2 * itemWidth] -> center is 1.5 * itemWidth = 3 * (size.width - 48.0) / 8
-    // Center FAB space: 48px centered at size.width / 2
-    // Tab 2 (Progress): [2 * itemWidth + 48, 3 * itemWidth + 48]
-    // Tab 3 (Profile): [3 * itemWidth + 48, size.width]
-    final itemWidth = (size.width - 48.0) / 4.0;
-    final expectedCenterX = 1.5 * itemWidth;
-    const bottomBarHeight = 65.0;
-    final bottomEdge = size.height - padding.bottom;
-    final expectedCenterY = bottomEdge - (bottomBarHeight / 2.0);
-    final expectedTopY = bottomEdge - bottomBarHeight + ((bottomBarHeight - gamesHeight) / 2.0);
-
-    final RenderBox? targetBox =
-        widget.targetKey?.currentContext?.findRenderObject() as RenderBox?;
-    if (targetBox != null && targetBox.hasSize) {
-      final globalOffset = targetBox.localToGlobal(Offset.zero);
-      final measuredCenterX = globalOffset.dx + (targetBox.size.width / 2.0);
-      final tabLeft = itemWidth;
-      final tabRight = 2.0 * itemWidth;
-      // Ensure measuredCenterX is valid and actually falls within the Games tab horizontal bounds.
-      if (measuredCenterX >= (tabLeft - 12.0) && measuredCenterX <= (tabRight + 12.0)) {
-        gamesCenterX = measuredCenterX;
-        gamesWidth = math.min(targetBox.size.width, math.max(itemWidth - 4.0, 74.0));
-        gamesHeight = targetBox.size.height > 0 ? targetBox.size.height : 52.0;
-        gamesCenterY = globalOffset.dy + (gamesHeight / 2.0);
-        gamesTopY = globalOffset.dy;
-      } else {
-        gamesCenterX = expectedCenterX;
-        gamesWidth = math.min(itemWidth - 4.0, 76.0);
-        gamesHeight = 52.0;
-        gamesCenterY = expectedCenterY;
-        gamesTopY = expectedTopY;
-      }
-    } else {
-      gamesCenterX = expectedCenterX;
-      gamesWidth = math.min(itemWidth - 4.0, 76.0);
-      gamesHeight = 52.0;
-      gamesCenterY = expectedCenterY;
-      gamesTopY = expectedTopY;
-    }
-
-    // Concentric cutout hole around the Games tab with comfortable padding
-    final holeRect = RRect.fromRectAndRadius(
-      Rect.fromCenter(
-        center: Offset(gamesCenterX, gamesCenterY),
-        width: gamesWidth + 8.0,
-        height: gamesHeight + 6.0,
-      ),
-      const Radius.circular(18),
-    );
-
-    // 2. Downward Arrow geometry (proportional and centered)
-    const arrowWidth = 32.0;
-    const arrowHeight = 34.0;
-    const arrowGapAboveTab = 6.0;
-    final arrowBaseY = gamesTopY - arrowGapAboveTab - arrowHeight;
-
-    // 3. Tooltip Speech Bubble geometry (centered and compact)
-    final tooltipWidth = math.min(size.width * 0.72, 230.0);
-    const tooltipTailHeight = 7.0;
-    const tooltipBodyHeight = 46.0;
-    const tooltipTotalHeight = tooltipBodyHeight + tooltipTailHeight;
-    const gapBetweenTooltipAndArrow = 6.0;
-
-    final tooltipBottomY = arrowBaseY - gapBetweenTooltipAndArrow;
-    final tooltipTopY = tooltipBottomY - tooltipTotalHeight;
-    // Keep tooltip centered on gamesCenterX while respecting screen margins
-    final tooltipLeft = (gamesCenterX - (tooltipWidth / 2.0))
-        .clamp(12.0, size.width - tooltipWidth - 12.0);
-
     final overlayColor = (isDark ? Colors.black : const Color(0xFF0F1715))
         .withValues(alpha: 0.45);
 
     return IgnorePointer(
-      child: SizedBox(
-        width: size.width,
-        height: size.height,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            // 1. Full-screen dimmed and subtly blurred background with spotlight cutout
-            Positioned.fill(
-              child: ClipPath(
-                clipper: _InvertedRRectClipper(holeRect),
-                child: BackdropFilter(
-                  filter: ui.ImageFilter.blur(sigmaX: 3.5, sigmaY: 3.5),
-                  child: Container(
-                    color: overlayColor,
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) {
+          final size = MediaQuery.of(context).size;
+          final padding = MediaQuery.of(context).padding;
+          final bounceOffset = _bounceAnimation.value;
+          final pulseScale = _pulseAnimation.value;
+
+          // 1. Determine target Games tab geometry from runtime position
+          double gamesCenterX;
+          double gamesCenterY;
+          double gamesWidth;
+          double gamesHeight;
+          double gamesTopY;
+
+          final RenderBox? targetBox =
+              widget.targetKey?.currentContext?.findRenderObject() as RenderBox?;
+          final RenderBox? overlayBox = context.findRenderObject() as RenderBox?;
+
+          Offset? localOffset;
+          if (targetBox != null && targetBox.hasSize && targetBox.attached) {
+            try {
+              final globalOffset = targetBox.localToGlobal(Offset.zero);
+              localOffset = (overlayBox != null && overlayBox.hasSize && overlayBox.attached)
+                  ? overlayBox.globalToLocal(globalOffset)
+                  : globalOffset;
+            } catch (_) {
+              localOffset = null;
+            }
+          }
+
+          if (localOffset != null &&
+              targetBox != null &&
+              targetBox.hasSize &&
+              targetBox.size.width > 0 &&
+              targetBox.size.height > 0) {
+            // Anchor directly to the actual Games navigation item at runtime
+            gamesWidth = targetBox.size.width;
+            gamesHeight = targetBox.size.height;
+            gamesCenterX = localOffset.dx + (gamesWidth / 2.0);
+            gamesCenterY = localOffset.dy + (gamesHeight / 2.0);
+            gamesTopY = localOffset.dy;
+          } else {
+            // Responsive fallback when targetKey is not supplied or not yet laid out
+            final itemWidth = (size.width - 48.0) / 4.0;
+            gamesWidth = math.min(itemWidth - 4.0, 74.0);
+            gamesHeight = 52.0;
+            gamesCenterX = (1.5 * itemWidth).clamp(gamesWidth / 2.0, size.width - (gamesWidth / 2.0));
+            const bottomBarHeight = 65.0;
+            final bottomEdge = size.height - padding.bottom;
+            gamesCenterY = bottomEdge - (bottomBarHeight / 2.0);
+            gamesTopY = bottomEdge - bottomBarHeight + ((bottomBarHeight - gamesHeight) / 2.0);
+          }
+
+          // Concentric cutout hole around the Games tab with comfortable padding
+          final holeRect = RRect.fromRectAndRadius(
+            Rect.fromCenter(
+              center: Offset(gamesCenterX, gamesCenterY),
+              width: gamesWidth + 8.0,
+              height: gamesHeight + 6.0,
+            ),
+            const Radius.circular(18),
+          );
+
+          // 2. Downward Arrow geometry (proportional and centered)
+          const arrowWidth = 32.0;
+          const arrowHeight = 34.0;
+          const arrowGapAboveTab = 6.0;
+          final arrowBaseY = gamesTopY - arrowGapAboveTab - arrowHeight;
+
+          // 3. Tooltip Speech Bubble geometry (centered and compact)
+          final tooltipWidth = (size.width - 24.0).clamp(180.0, 240.0);
+          const tooltipTailHeight = 7.0;
+          const tooltipBodyHeight = 46.0;
+          const tooltipTotalHeight = tooltipBodyHeight + tooltipTailHeight;
+          const gapBetweenTooltipAndArrow = 6.0;
+
+          final tooltipBottomY = arrowBaseY - gapBetweenTooltipAndArrow;
+          final tooltipTopY = tooltipBottomY - tooltipTotalHeight;
+
+          // Keep tooltip centered on gamesCenterX while respecting screen margins
+          final idealTooltipLeft = gamesCenterX - (tooltipWidth / 2.0);
+          final maxTooltipLeft = math.max(12.0, size.width - tooltipWidth - 12.0);
+          final tooltipLeft = idealTooltipLeft.clamp(12.0, maxTooltipLeft);
+
+          // Point tail directly at gamesCenterX
+          final idealTailCenterX = gamesCenterX - tooltipLeft;
+          final tailCenterX = idealTailCenterX.clamp(16.0, tooltipWidth - 16.0);
+
+          return SizedBox(
+            width: size.width,
+            height: size.height,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                // 1. Full-screen dimmed and subtly blurred background with spotlight cutout
+                Positioned.fill(
+                  child: ClipPath(
+                    clipper: _InvertedRRectClipper(holeRect),
+                    child: BackdropFilter(
+                      filter: ui.ImageFilter.blur(sigmaX: 3.5, sigmaY: 3.5),
+                      child: Container(
+                        color: overlayColor,
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ),
 
-            // 2. Soft, natural golden glow around the cutout hole (no harsh borders)
-            Positioned.fill(
-              child: CustomPaint(
-                size: size,
-                painter: _SpotlightGlowPainter(holeRect: holeRect),
-              ),
-            ),
-
-            // 3. Native Rounded Tooltip Speech Bubble with centered localized text
-            Positioned(
-              left: tooltipLeft,
-              top: tooltipTopY,
-              child: SizedBox(
-                width: tooltipWidth,
-                height: tooltipTotalHeight,
-                child: CustomPaint(
-                  painter: _SpeechBubblePainter(
-                    tailCenterX: (gamesCenterX - tooltipLeft).clamp(16.0, tooltipWidth - 16.0),
-                    tailWidth: 14.0,
-                    tailHeight: tooltipTailHeight,
-                    cornerRadius: 16.0,
-                    borderColor: const Color(0xFF00796B),
-                    borderWidth: 1.8,
-                    fillColor: Colors.white,
+                // 2. Soft, natural golden glow around the cutout hole
+                Positioned.fill(
+                  child: CustomPaint(
+                    size: size,
+                    painter: _SpotlightGlowPainter(holeRect: holeRect),
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.only(
-                      bottom: tooltipTailHeight,
-                      left: 12.0,
-                      right: 12.0,
-                    ),
-                    child: Center(
-                      child: DefaultTextStyle(
-                        style: const TextStyle(
-                          decoration: TextDecoration.none,
-                          color: Color(0xFF004D40),
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          height: 1.22,
-                          letterSpacing: -0.15,
+                ),
+
+                // 3. Native Rounded Tooltip Speech Bubble with centered localized text
+                Positioned(
+                  left: tooltipLeft,
+                  top: tooltipTopY,
+                  child: SizedBox(
+                    width: tooltipWidth,
+                    height: tooltipTotalHeight,
+                    child: CustomPaint(
+                      painter: _SpeechBubblePainter(
+                        tailCenterX: tailCenterX,
+                        tailWidth: 14.0,
+                        tailHeight: tooltipTailHeight,
+                        cornerRadius: 16.0,
+                        borderColor: const Color(0xFF00796B),
+                        borderWidth: 1.8,
+                        fillColor: Colors.white,
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.only(
+                          bottom: tooltipTailHeight,
+                          left: 12.0,
+                          right: 12.0,
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(
-                              Icons.eco_rounded,
-                              size: 15,
-                              color: Color(0xFF4DB6AC),
+                        child: Center(
+                          child: DefaultTextStyle(
+                            style: const TextStyle(
+                              decoration: TextDecoration.none,
+                              color: Color(0xFF004D40),
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              height: 1.22,
+                              letterSpacing: -0.15,
                             ),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                context.tr('hint_tap_games'),
-                                textAlign: TextAlign.center,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Icon(
+                                  Icons.eco_rounded,
+                                  size: 15,
+                                  color: Color(0xFF4DB6AC),
+                                ),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    context.tr('hint_tap_games'),
+                                    textAlign: TextAlign.center,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ),
 
-            // 4. Animated Downward Golden Arrow with gentle bounce & pulse
-            AnimatedBuilder(
-              animation: _controller,
-              builder: (context, _) {
-                final bounceOffset = _bounceAnimation.value;
-                final pulseScale = _pulseAnimation.value;
-
-                return Positioned(
+                // 4. Animated Downward Golden Arrow with gentle bounce & pulse
+                Positioned(
                   left: gamesCenterX - (arrowWidth / 2.0),
                   top: arrowBaseY + bounceOffset,
                   child: Transform.scale(
@@ -257,11 +267,11 @@ class _GamesNavigationHintState extends State<GamesNavigationHint>
                       ),
                     ),
                   ),
-                );
-              },
+                ),
+              ],
             ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }

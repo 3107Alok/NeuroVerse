@@ -139,7 +139,7 @@ class GameHubTab extends StatelessWidget {
                   visual: GameHubVisual.memoryRecall,
                   level: mrLevel,
                   description: _getGameDescription(context, 'memory_recall'),
-                  challengeCount: 2 + (mrLevel ~/ 2),
+                  challengeCount: (3 + (mrLevel - 1) ~/ 2).clamp(3, 8),
                   themeTag: context.tr('tag_heritage_echoes'),
                   cardBg: const Color(0xFFF0F4F8),
                   borderColor: const Color(0xFFD1E2EE),

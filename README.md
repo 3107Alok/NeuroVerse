@@ -78,7 +78,7 @@ NeuroVerse includes a custom **Reinforcement Learning engine** (`QLearningServic
 | **Memory Match** | Short-term memory, visual recognition | Kaziranga Rhino, Hornbill, Muga Silk, Bamboo | Peek Card Reveal |
 | **Pattern Path** | Sequential memory, attention span | Cherrapunji Living Root Bridges | Next-Tile Pathway Illumination |
 | **Focus Finder** | Sustained attention, visual discrimination | Tea Garden, Loktak Lake, Red Panda, Brahmaputra | Distractor Dimming (fades 60% clutter) |
-| **Memory Recall** | Verbal memory, word recall | Northeast Flora & Fauna Vocabulary | Initial Letter Prompts |
+| **Memory Recall** | Visual working memory, image recall | Northeast Cultural & Heritage Image Cards | Card Highlight Prompt |
 
 All games feature:
 - Cultural theme badges & streamlined 3-step instructions

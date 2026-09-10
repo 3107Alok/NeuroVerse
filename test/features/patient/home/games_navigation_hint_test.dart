@@ -519,4 +519,228 @@ void main() {
       expect(sessionTwo.hasShownGamesHintThisSession, isFalse);
     });
   });
+
+  group('Responsive Multi-Screen Positioning & Runtime Tracking Tests', () {
+    const testScreenSizes = [
+      Size(320, 568),  // iPhone SE 1st gen / narrow phone
+      Size(360, 640),  // Compact Android
+      Size(390, 844),  // Modern standard phone (iPhone 12/13/14)
+      Size(412, 915),  // Pixel 7/8 / Large Android
+      Size(800, 1280), // Tablet
+    ];
+
+    for (final screenSize in testScreenSizes) {
+      testWidgets('Arrow points exactly to target center and tooltip stays within bounds on ${screenSize.width}x${screenSize.height}', (tester) async {
+        tester.view.physicalSize = screenSize;
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        final appProvider = AppProvider();
+        final targetKey = GlobalKey();
+
+        // Place target at a representative bottom-nav Games tab position (e.g. 2nd quarter of width)
+        final targetWidth = (screenSize.width - 48.0) / 4.0;
+        final targetLeft = targetWidth;
+        const targetHeight = 52.0;
+        final targetTop = screenSize.height - 65.0;
+
+        await tester.pumpWidget(MultiProvider(
+          providers: [
+            ChangeNotifierProvider<AppProvider>.value(value: appProvider),
+          ],
+          child: MaterialApp(
+            home: Scaffold(
+              body: Stack(
+                children: [
+                  Positioned(
+                    left: targetLeft,
+                    top: targetTop,
+                    width: targetWidth,
+                    height: targetHeight,
+                    child: Container(
+                      key: targetKey,
+                      color: Colors.teal,
+                    ),
+                  ),
+                  GamesNavigationHint(
+                    isVisible: true,
+                    targetKey: targetKey,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+
+        // 1. Measure exact runtime center of target
+        final targetBox = targetKey.currentContext!.findRenderObject() as RenderBox;
+        final targetPos = targetBox.localToGlobal(Offset.zero);
+        final expectedTargetCenterX = targetPos.dx + (targetBox.size.width / 2.0);
+
+        // 2. Find the CustomPaint widget for the Downward Arrow
+        final arrowFinder = find.byWidgetPredicate(
+          (w) => w is Positioned && w.child is Transform,
+        );
+        expect(arrowFinder, findsOneWidget);
+        final arrowPositioned = tester.widget<Positioned>(arrowFinder);
+
+        // Arrow has width 32, placed at left: gamesCenterX - 16.0
+        // Its center must match expectedTargetCenterX exactly
+        final arrowCenterX = arrowPositioned.left! + 16.0;
+        expect(arrowCenterX, closeTo(expectedTargetCenterX, 0.01),
+            reason: 'Arrow center must point exactly at target center on ${screenSize.width}');
+
+        // 3. Find tooltip speech bubble
+        final tooltipFinder = find.byWidgetPredicate(
+          (w) => w is Positioned && w.child is SizedBox && (w.child as SizedBox).child is CustomPaint,
+        );
+        expect(tooltipFinder, findsWidgets);
+        final tooltipPositioned = tester.widget<Positioned>(tooltipFinder.first);
+
+        // Tooltip must be fully within screen bounds [12.0, screenSize.width - 12.0]
+        final tooltipSizedBox = tooltipPositioned.child as SizedBox;
+        final tooltipLeft = tooltipPositioned.left!;
+        final tooltipRight = tooltipLeft + tooltipSizedBox.width!;
+
+        expect(tooltipLeft, greaterThanOrEqualTo(11.99),
+            reason: 'Tooltip must not bleed off the left screen edge');
+        expect(tooltipRight, lessThanOrEqualTo(screenSize.width - 11.99),
+            reason: 'Tooltip must not bleed off the right screen edge');
+      });
+    }
+
+    testWidgets('Tooltip automatically follows target when target position shifts dynamically', (tester) async {
+      final appProvider = AppProvider();
+      final targetKey = GlobalKey();
+      double dynamicTargetLeft = 100.0;
+      double dynamicTargetTop = 600.0;
+
+      late StateSetter triggerRebuild;
+
+      await tester.pumpWidget(MultiProvider(
+        providers: [
+          ChangeNotifierProvider<AppProvider>.value(value: appProvider),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) {
+                triggerRebuild = setState;
+                return Stack(
+                  children: [
+                    Positioned(
+                      left: dynamicTargetLeft,
+                      top: dynamicTargetTop,
+                      width: 70,
+                      height: 50,
+                      child: Container(
+                        key: targetKey,
+                        color: Colors.green,
+                      ),
+                    ),
+                    GamesNavigationHint(
+                      isVisible: true,
+                      targetKey: targetKey,
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      // Initial check: target center is 100 + 35 = 135.0
+      final arrowFinder = find.byWidgetPredicate(
+        (w) => w is Positioned && w.child is Transform,
+      );
+      var arrowPositioned = tester.widget<Positioned>(arrowFinder);
+      expect(arrowPositioned.left! + 16.0, closeTo(135.0, 0.01));
+
+      // Dynamically shift target horizontally and vertically (e.g. responsive repositioning)
+      triggerRebuild(() {
+        dynamicTargetLeft = 210.0;
+        dynamicTargetTop = 650.0;
+      });
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      // New check: target center is 210 + 35 = 245.0
+      arrowPositioned = tester.widget<Positioned>(arrowFinder);
+      expect(arrowPositioned.left! + 16.0, closeTo(245.0, 0.01),
+          reason: 'Arrow must automatically follow target to new horizontal position 245.0');
+    });
+
+    testWidgets('Handles SafeArea bottom insets and variable bottom navigation heights responsively', (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.padding = const FakeViewPadding(bottom: 34, top: 47);
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+        tester.view.resetPadding();
+      });
+
+      final appProvider = AppProvider();
+      final targetKey = GlobalKey();
+
+      // Bottom bar with 80px height including SafeArea
+      await tester.pumpWidget(MultiProvider(
+        providers: [
+          ChangeNotifierProvider<AppProvider>.value(value: appProvider),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            bottomNavigationBar: SafeArea(
+              child: SizedBox(
+                height: 80,
+                child: Row(
+                  children: [
+                    const Expanded(child: SizedBox()),
+                    Expanded(
+                      child: Container(
+                        key: targetKey,
+                        color: Colors.amber,
+                        child: const Center(child: Icon(Icons.sports_esports)),
+                      ),
+                    ),
+                    const Expanded(child: SizedBox()),
+                  ],
+                ),
+              ),
+            ),
+            body: Stack(
+              children: [
+                const SizedBox.expand(),
+                GamesNavigationHint(
+                  isVisible: true,
+                  targetKey: targetKey,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      final targetBox = targetKey.currentContext!.findRenderObject() as RenderBox;
+      final targetPos = targetBox.localToGlobal(Offset.zero);
+      final expectedCenterX = targetPos.dx + (targetBox.size.width / 2.0);
+
+      final arrowFinder = find.byWidgetPredicate(
+        (w) => w is Positioned && w.child is Transform,
+      );
+      final arrowPositioned = tester.widget<Positioned>(arrowFinder);
+      expect(arrowPositioned.left! + 16.0, closeTo(expectedCenterX, 0.01));
+      expect(tester.takeException(), isNull);
+    });
+  });
 }

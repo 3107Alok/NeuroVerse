@@ -46,6 +46,7 @@ flutter:
 
   assets:
     - assets/images/
+    - assets/images/memory_cards/
     - assets/audio/voice/hi/
     - assets/audio/voice/en/
     - assets/audio/voice/bn/

@@ -24,26 +24,28 @@ class _MemoryRecallScreenState extends State<MemoryRecallScreen> {
   int _currentDifficulty = 1;
   late int _targetCount;
   
-  List<String> _targetWords = [];
+  List<String> _targetItems = [];
   List<String> _options = [];
-  final List<String> _selectedWords = [];
+  final List<String> _selectedItems = [];
   
   bool _isMemorizePhase = true;
   int _mistakes = 0;
   final Stopwatch _stopwatch = Stopwatch();
-  Timer? _memorizeTimer;
-  int _memorizeTotalSeconds = 5;
-  int _memorizeSecondsRemaining = 5;
 
   int _hintsUsed = 0;
-  String? _hintWord;
+  String? _hintItem;
 
-  final List<String> _wordPool = [
-    "Majuli", "Kaziranga", "Hornbill", "Brahmaputra", "Bamboo", "Orchid", 
-    "Loktak", "Sikkim", "Cherrapunji", "Tawang", "Shillong", "Assam Tea", 
-    "Rhino", "Muga Silk", "Kamakhya", "Namdapha", "Imphal", "Kohima", 
-    "Aizawl", "Agartala", "Gangtok", "Monastery"
+  // Complete Northeast India themed image pool (40 items)
+  static final List<String> _imagePool = [
+    'momos', 'tea_leaves', 'orchid', 'bamboo', 'traditional_house', 'waterfall', 'hills', 'hornbill',
+    'red_panda', 'one_horned_rhino', 'traditional_dress', 'bamboo_basket', 'traditional_instrument', 'black_rice', 'local_fruits', 'pine_trees',
+    'rhododendron', 'river', 'sunrise', 'handloom_fabric', 'fishing_basket', 'cultural_mask', 'mithun', 'clouds',
+    'local_tea_cup', 'chili_peppers', 'ginger', 'lemon', 'banana_leaf', 'rice_field', 'traditional_jewellery', 'handicraft',
+    'canoe', 'lotus', 'elephant', 'clouded_leopard', 'maple_leaves', 'toki_bird', 'traditional_hat', 'orange'
   ];
+
+  // Track recently used target items across consecutive rounds to avoid repetition
+  static final List<String> _recentTargets = [];
 
   @override
   void initState() {
@@ -53,48 +55,40 @@ class _MemoryRecallScreenState extends State<MemoryRecallScreen> {
   }
 
   void _initializeGame() {
-    // Difficulty scaling
-    _targetCount = 2 + (_currentDifficulty ~/ 2); // L1=2, L3=3, L5=4...
-    if (_targetCount > 8) _targetCount = 8;
+    // Difficulty scaling: 3 cards at lower levels, gradually increasing up to 8
+    _targetCount = (3 + (_currentDifficulty - 1) ~/ 2).clamp(3, 8);
     
-    _wordPool.shuffle();
-    _targetWords = _wordPool.take(_targetCount).toList();
+    // Smart randomization: prioritize images not used in recent rounds
+    final availablePool = _imagePool.where((item) => !_recentTargets.contains(item)).toList();
+    availablePool.shuffle();
+
+    if (availablePool.length >= _targetCount) {
+      _targetItems = availablePool.take(_targetCount).toList();
+    } else {
+      // If remaining pool is smaller than needed, reset recent history and draw from full pool
+      final fullShuffled = List<String>.from(_imagePool)..shuffle();
+      _targetItems = fullShuffled.take(_targetCount).toList();
+      _recentTargets.clear();
+    }
+
+    // Keep recent history to avoid consecutive repetition (up to 20 items)
+    _recentTargets.addAll(_targetItems);
+    if (_recentTargets.length > 20) {
+      _recentTargets.removeRange(0, _recentTargets.length - 20);
+    }
     
-    // Generate distractors
-    List<String> distractors = _wordPool.skip(_targetCount).take(_targetCount + 2).toList();
-    _options = [..._targetWords, ...distractors];
+    // Generate distractors from remaining items in the full pool
+    final remainingPool = _imagePool.where((item) => !_targetItems.contains(item)).toList()..shuffle();
+    final distractorCount = (_targetCount + 2).clamp(4, 10);
+    final distractors = remainingPool.take(distractorCount).toList();
+    _options = [..._targetItems, ...distractors];
     _options.shuffle();
     
-    _selectedWords.clear();
+    _selectedItems.clear();
     _isMemorizePhase = true;
     _mistakes = 0;
     _hintsUsed = 0;
-    _hintWord = null;
-    
-    // Set timer based on difficulty (5-7 seconds)
-    _memorizeTotalSeconds = _targetCount >= 4 ? 6 : 5;
-    _memorizeSecondsRemaining = _memorizeTotalSeconds;
-
-    _memorizeTimer?.cancel();
-    _memorizeTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) {
-        timer.cancel();
-        return;
-      }
-      if (_memorizeSecondsRemaining > 1) {
-        setState(() {
-          _memorizeSecondsRemaining--;
-        });
-      } else {
-        timer.cancel();
-        setState(() {
-          _memorizeSecondsRemaining = 0;
-          _isMemorizePhase = false;
-        });
-        _stopwatch.reset();
-        _stopwatch.start();
-      }
-    });
+    _hintItem = null;
 
     // Voice prompt
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -104,12 +98,12 @@ class _MemoryRecallScreenState extends State<MemoryRecallScreen> {
         final lang = appProvider.voiceLanguage ?? appProvider.userLanguage ?? 'hi';
         final cleanLang = AppTranslations.normalizeLangCode(lang);
         final fallback = cleanLang == 'en'
-            ? "Memorize these words."
-            : AppTranslations.get(cleanLang, 'memorize_words').replaceAll(':', '').trim();
+            ? "Memorize these images."
+            : AppTranslations.get(cleanLang, 'memorize_images').replaceAll(':', '').trim();
         context.read<VoiceService>().speakKey(
-          'recall_words',
+          'recall_images',
           lang: lang,
-          fallbackText: fallback.isNotEmpty ? fallback : "Memorize these words.",
+          fallbackText: fallback.isNotEmpty ? fallback : "Memorize these images.",
         );
       } catch (e) {
         debugPrint("MemoryRecall voice prompt error: $e");
@@ -117,19 +111,28 @@ class _MemoryRecallScreenState extends State<MemoryRecallScreen> {
     });
   }
 
-  void _onWordTap(String word) {
+  void _onReadyPressed() {
+    if (!_isMemorizePhase) return;
+    setState(() {
+      _isMemorizePhase = false;
+    });
+    _stopwatch.reset();
+    _stopwatch.start();
+  }
+
+  void _onItemTap(String item) {
     if (_isMemorizePhase) return;
     
     setState(() {
-      if (_selectedWords.contains(word)) {
-        _selectedWords.remove(word);
+      if (_selectedItems.contains(item)) {
+        _selectedItems.remove(item);
       } else {
-        _selectedWords.add(word);
+        _selectedItems.add(item);
       }
     });
     
     // Check win condition if they selected the required amount
-    if (_selectedWords.length == _targetCount) {
+    if (_selectedItems.length == _targetCount) {
       _checkResults();
     }
   }
@@ -138,14 +141,12 @@ class _MemoryRecallScreenState extends State<MemoryRecallScreen> {
     _stopwatch.stop();
     _mistakes = 0;
     
-    for (String word in _selectedWords) {
-      if (!_targetWords.contains(word)) {
+    for (String item in _selectedItems) {
+      if (!_targetItems.contains(item)) {
         _mistakes++;
       }
     }
     
-    // If they missed any targets, they also implicitly made mistakes by omitting them,
-    // but counting false positives is enough for this simple prototype.
     if (_mistakes == 0) {
       _handleGameComplete();
     } else {
@@ -154,7 +155,7 @@ class _MemoryRecallScreenState extends State<MemoryRecallScreen> {
         const SnackBar(content: Text("Not quite right. Try again!")),
       );
       setState(() {
-        _selectedWords.clear();
+        _selectedItems.clear();
         _stopwatch.start();
       });
     }
@@ -163,23 +164,23 @@ class _MemoryRecallScreenState extends State<MemoryRecallScreen> {
   void _useHint() {
     if (_isMemorizePhase) return;
     
-    // Find an unselected target word
-    final unselected = _targetWords.where((w) => !_selectedWords.contains(w)).toList();
+    // Find an unselected target item
+    final unselected = _targetItems.where((w) => !_selectedItems.contains(w)).toList();
     if (unselected.isEmpty) return;
 
-    final hintWord = unselected.first;
+    final hintItem = unselected.first;
     setState(() {
       _hintsUsed++;
-      _hintWord = hintWord;
+      _hintItem = hintItem;
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Row(
+        content: const Row(
           children: [
-            const Icon(Icons.lightbulb_rounded, color: Colors.amber, size: 20),
-            const SizedBox(width: 8),
-            Text("Hint: Think of '$hintWord'!", style: const TextStyle(fontWeight: FontWeight.bold)),
+            Icon(Icons.lightbulb_rounded, color: Colors.amber, size: 20),
+            SizedBox(width: 8),
+            Text("Hint: Look for the highlighted card!", style: TextStyle(fontWeight: FontWeight.bold)),
           ],
         ),
         duration: const Duration(seconds: 2),
@@ -190,9 +191,9 @@ class _MemoryRecallScreenState extends State<MemoryRecallScreen> {
     );
 
     Future.delayed(const Duration(seconds: 3), () {
-      if (mounted && _hintWord == hintWord) {
+      if (mounted && _hintItem == hintItem) {
         setState(() {
-          _hintWord = null;
+          _hintItem = null;
         });
       }
     });
@@ -251,7 +252,6 @@ class _MemoryRecallScreenState extends State<MemoryRecallScreen> {
 
   @override
   void dispose() {
-    _memorizeTimer?.cancel();
     _stopwatch.stop();
     super.dispose();
   }
@@ -307,23 +307,23 @@ class _MemoryRecallScreenState extends State<MemoryRecallScreen> {
         ],
       ),
       body: Padding(
-        padding: const EdgeInsets.all(24.0),
+        padding: const EdgeInsets.all(20.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8.0),
               child: Text(
-                _isMemorizePhase ? context.tr('memorize_words') : context.tr('select_words'),
+                _isMemorizePhase ? context.tr('memorize_images') : context.tr('select_images'),
                 style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
                 textAlign: TextAlign.center,
               ),
             ),
             if (_isMemorizePhase) ...[
-              // Countdown Timer Badge & Progress Bar
+              // Calm observation prompt badge
               Center(
                 child: Container(
-                  margin: const EdgeInsets.only(top: 4, bottom: 12),
+                  margin: const EdgeInsets.only(top: 4, bottom: 16),
                   padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
                   decoration: BoxDecoration(
                     color: const Color(0xFF00796B).withValues(alpha: 0.12),
@@ -333,12 +333,12 @@ class _MemoryRecallScreenState extends State<MemoryRecallScreen> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.timer_outlined, color: Color(0xFF00796B), size: 20),
+                      const Icon(Icons.remove_red_eye_outlined, color: Color(0xFF00796B), size: 20),
                       const SizedBox(width: 8),
                       Text(
-                        context.tr('memorize_timer_fmt', params: {'sec': '$_memorizeSecondsRemaining'}),
+                        context.tr('take_your_time'),
                         style: const TextStyle(
-                          fontSize: 15,
+                          fontSize: 14,
                           fontWeight: FontWeight.bold,
                           color: Color(0xFF00796B),
                         ),
@@ -347,45 +347,65 @@ class _MemoryRecallScreenState extends State<MemoryRecallScreen> {
                   ),
                 ),
               ),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: LinearProgressIndicator(
-                  value: _memorizeSecondsRemaining / _memorizeTotalSeconds,
-                  backgroundColor: isDark ? Colors.white12 : Colors.grey.shade200,
-                  valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF00796B)),
-                  minHeight: 6,
-                ),
-              ),
-              const SizedBox(height: 24),
               Expanded(
                 child: Center(
-                  child: Wrap(
-                    spacing: 16,
-                    runSpacing: 16,
-                    alignment: WrapAlignment.center,
-                    children: _targetWords.map((word) => Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-                      decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF1E2829) : const Color(0xFFE0F2F1),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: const Color(0xFF00796B).withValues(alpha: 0.4), width: 1.5),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF00796B).withValues(alpha: 0.08),
-                            blurRadius: 8,
-                            offset: const Offset(0, 3),
+                  child: SingleChildScrollView(
+                    child: Wrap(
+                      spacing: 16,
+                      runSpacing: 16,
+                      alignment: WrapAlignment.center,
+                      children: _targetItems.map((item) {
+                        final double cardWidth = _targetCount <= 4 ? 135 : 105;
+                        return Container(
+                          width: cardWidth,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: const Color(0xFF00796B).withValues(alpha: 0.35),
+                              width: 2.0,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFF00796B).withValues(alpha: 0.12),
+                                blurRadius: 10,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
-                      child: Text(
-                        word,
-                        style: const TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF004D40),
-                        ),
-                      ),
-                    )).toList(),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(18),
+                            child: AspectRatio(
+                              aspectRatio: 1.15,
+                              child: Image.asset(
+                                'assets/images/memory_cards/$item.png',
+                                fit: BoxFit.cover,
+                              ),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                height: 54,
+                child: ElevatedButton.icon(
+                  onPressed: _onReadyPressed,
+                  icon: const Icon(Icons.arrow_forward_rounded),
+                  label: Text(
+                    context.tr('im_ready'),
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF00796B),
+                    foregroundColor: Colors.white,
+                    elevation: 3,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
                   ),
                 ),
               ),
@@ -394,44 +414,116 @@ class _MemoryRecallScreenState extends State<MemoryRecallScreen> {
                 child: GridView.builder(
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
-                    childAspectRatio: 2.6,
-                    crossAxisSpacing: 14,
-                    mainAxisSpacing: 14,
+                    childAspectRatio: 1.12,
+                    crossAxisSpacing: 16,
+                    mainAxisSpacing: 16,
                   ),
                   itemCount: _options.length,
                   itemBuilder: (context, index) {
-                    final word = _options[index];
-                    final isSelected = _selectedWords.contains(word);
-                    final isHinted = _hintWord == word;
-                    return ElevatedButton(
-                      onPressed: () => _onWordTap(word),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: isSelected
-                            ? const Color(0xFF00796B)
-                            : isHinted
-                                ? Colors.amber.shade100
-                                : (isDark ? Colors.white10 : Colors.grey.shade100),
-                        foregroundColor: isSelected
-                            ? Colors.white
-                            : isHinted
-                                ? Colors.amber.shade900
-                                : (isDark ? Colors.white : Colors.black87),
-                        elevation: isSelected || isHinted ? 3 : 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          side: BorderSide(
+                    final item = _options[index];
+                    final isSelected = _selectedItems.contains(item);
+                    final isHinted = _hintItem == item;
+                    
+                    return GestureDetector(
+                      onTap: () => _onItemTap(item),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? const Color(0xFF00796B).withValues(alpha: 0.08)
+                              : isHinted
+                                  ? Colors.amber.shade50
+                                  : (isDark ? const Color(0xFF1E2829) : Colors.white),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
                             color: isSelected
                                 ? const Color(0xFF00796B)
                                 : isHinted
                                     ? Colors.amber.shade700
                                     : (isDark ? Colors.white12 : Colors.grey.shade300),
-                            width: isHinted ? 2.5 : 1,
+                            width: isSelected || isHinted ? 3.5 : 1.5,
                           ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: isSelected
+                                  ? const Color(0xFF00796B).withValues(alpha: 0.25)
+                                  : isHinted
+                                      ? Colors.amber.withValues(alpha: 0.3)
+                                      : (isDark ? Colors.black26 : Colors.black.withValues(alpha: 0.06)),
+                              blurRadius: isSelected || isHinted ? 12 : 6,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
                         ),
-                      ),
-                      child: Text(
-                        word,
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                        child: Stack(
+                          children: [
+                            // Card image with padding and rounded corners
+                            Positioned.fill(
+                              child: Padding(
+                                padding: const EdgeInsets.all(6.0),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(14),
+                                  child: Image.asset(
+                                    'assets/images/memory_cards/$item.png',
+                                    fit: BoxFit.cover,
+                                  ),
+                                ),
+                              ),
+                            ),
+
+                            // Selected checkmark badge
+                            if (isSelected)
+                              Positioned(
+                                top: 8,
+                                right: 8,
+                                child: Container(
+                                  padding: const EdgeInsets.all(4),
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFF00796B),
+                                    shape: BoxShape.circle,
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black26,
+                                        blurRadius: 4,
+                                        offset: Offset(0, 2),
+                                      ),
+                                    ],
+                                  ),
+                                  child: const Icon(
+                                    Icons.check_rounded,
+                                    color: Colors.white,
+                                    size: 18,
+                                  ),
+                                ),
+                              ),
+
+                            // Hint lightbulb badge
+                            if (isHinted && !isSelected)
+                              Positioned(
+                                top: 8,
+                                right: 8,
+                                child: Container(
+                                  padding: const EdgeInsets.all(4),
+                                  decoration: BoxDecoration(
+                                    color: Colors.amber.shade700,
+                                    shape: BoxShape.circle,
+                                    boxShadow: const [
+                                      BoxShadow(
+                                        color: Colors.black26,
+                                        blurRadius: 4,
+                                        offset: Offset(0, 2),
+                                      ),
+                                    ],
+                                  ),
+                                  child: const Icon(
+                                    Icons.lightbulb_rounded,
+                                    color: Colors.white,
+                                    size: 18,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                     );
                   },

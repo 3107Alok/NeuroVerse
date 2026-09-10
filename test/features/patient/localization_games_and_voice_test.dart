@@ -144,7 +144,7 @@ void main() {
       await tester.pumpWidget(createTestWidget(
         child: const GameIntroScreen(
           title: 'Memory Recall',
-          description: 'Memorize North-East cultural words and recall them accurately.',
+          description: 'Memorize North-East cultural images and recall them accurately.',
           challengeCount: 2,
           visual: GameHubVisual.memoryRecall,
           gameWidget: Text('Active Memory Recall Game Screen'),
@@ -155,13 +155,13 @@ void main() {
 
       // Verify Mizo title, description, and badge
       expect(find.text('Memory Recall'), findsWidgets);
-      expect(find.text('Chhim-chhak zia-rang thumal te hre reng la, sawi chhuak rawh.'), findsOneWidget);
+      expect(find.text('Chhim-chhak zia-rang lemte hre reng la, sawi chhuak rawh.'), findsOneWidget);
       expect(find.text('🏔️ North-East Ziarang Ri'), findsOneWidget);
 
       // Verify Mizo steps
-      expect(find.text('Puk zia-rang thumal tlem a lo lang ang.'), findsOneWidget);
-      expect(find.text('Hun a tawp hmain heng thumal hi vawng reng rawh.'), findsOneWidget);
-      expect(find.text('I thumal hriat reng dik takte chu thlang rawh.'), findsOneWidget);
+      expect(find.text('Puk zia-rang lem card tlem a lo lang ang.'), findsOneWidget);
+      expect(find.text('Vawng reng turin hun i duh zat hmang la, "Ka inpeih e" tih hmet rawh.'), findsOneWidget);
+      expect(find.text('I lem hriat reng dik takte chu thlang rawh.'), findsOneWidget);
     });
   });
 

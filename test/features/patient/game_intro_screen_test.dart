@@ -119,9 +119,9 @@ void main() {
       expect(illustration.visual, equals(GameHubVisual.memoryRecall));
 
       // Check steps
-      expect(find.text('A few heritage words will appear on screen.'), findsOneWidget);
-      expect(find.text('Memorize them before the timer runs out.'), findsOneWidget);
-      expect(find.text('Select all the correct words you memorized.'), findsOneWidget);
+      expect(find.text('A few heritage illustration cards will appear on screen.'), findsOneWidget);
+      expect(find.text('Take your time to memorize them, then tap I’m Ready.'), findsOneWidget);
+      expect(find.text('Select all the correct images you memorized.'), findsOneWidget);
     });
 
     testWidgets('Tapping Start Game launches gameWidget via pushReplacement', (tester) async {
