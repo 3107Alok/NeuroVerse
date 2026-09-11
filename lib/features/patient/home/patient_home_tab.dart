@@ -11,6 +11,7 @@ import '../games/common/daily_thought_card.dart';
 import '../games/memory_match/memory_match_screen.dart';
 import '../games/pattern_path/pattern_path_screen.dart';
 import '../games/focus_finder/focus_finder_screen.dart';
+import '../games/face_recall/face_recall_screen.dart';
 import '../games/memory_recall/memory_recall_screen.dart';
 import '../../../../core/localization/app_translations.dart';
 
@@ -154,14 +155,14 @@ class _PatientHomeTabState extends State<PatientHomeTab>
               final mmDone = todaySessions.any(
                 (s) => s.gameId == 'memory_match',
               );
-              final ffDone = todaySessions.any(
-                (s) => s.gameId == 'focus_finder',
+              final frDone = todaySessions.any(
+                (s) => s.gameId == 'face_recall' || s.gameId == 'focus_finder',
               );
               final ppDone = todaySessions.any(
                 (s) => s.gameId == 'pattern_path',
               );
               final completedTasks =
-                  (mmDone ? 1 : 0) + (ffDone ? 1 : 0) + (ppDone ? 1 : 0);
+                  (mmDone ? 1 : 0) + (frDone ? 1 : 0) + (ppDone ? 1 : 0);
               final streak = calculateTrainingStreak(appProvider.gameHistory);
 
               int todayAvgAcc = 0;
@@ -819,14 +820,15 @@ class _PatientHomeTabState extends State<PatientHomeTab>
           },
         );
 
+      case 'face_recall':
       case 'focus_finder':
-        final ffLevel = hiveService.getGameDifficulty('focus_finder');
+        final frLevel = hiveService.getGameDifficulty('face_recall');
         return _buildTaskCard(
           context: context,
-          visual: GameHubVisual.focusFinder,
-          title: context.tr('focus_finder'),
-          subtitle: context.tr('focus_finder_sub').split('•').first.trim(),
-          level: ffLevel,
+          visual: GameHubVisual.faceRecall,
+          title: context.tr('face_recall'),
+          subtitle: context.tr('face_recall_sub').split('•').first.trim(),
+          level: frLevel,
           cardBg: const Color(0xFFFFFBEB),
           borderColor: const Color(0xFFFDE68A),
           accentColor: const Color(0xFFD97706),
@@ -835,13 +837,13 @@ class _PatientHomeTabState extends State<PatientHomeTab>
             Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (context) => GameIntroScreen(
-                  title: context.tr('focus_finder'),
-                  description: context.tr('desc_focus_finder'),
-                  challengeCount: 1,
-                  icon: Icons.center_focus_strong_rounded,
-                  themeTag: context.tr('tag_kaziranga'),
-                  visual: GameHubVisual.focusFinder,
-                  gameWidget: FocusFinderScreen(difficulty: ffLevel),
+                  title: context.tr('face_recall'),
+                  description: context.tr('desc_face_recall'),
+                  challengeCount: 5,
+                  icon: Icons.family_restroom_rounded,
+                  themeTag: context.tr('tag_family_faces'),
+                  visual: GameHubVisual.faceRecall,
+                  gameWidget: FaceRecallScreen(difficulty: frLevel),
                 ),
               ),
             );

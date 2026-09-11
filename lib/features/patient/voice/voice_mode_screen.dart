@@ -9,6 +9,7 @@ import '../games/common/game_intro_screen.dart';
 import '../games/common/ner_illustrations.dart';
 import '../games/memory_match/memory_match_screen.dart';
 import '../games/focus_finder/focus_finder_screen.dart';
+import '../games/face_recall/face_recall_screen.dart';
 import '../games/pattern_path/pattern_path_screen.dart';
 
 class VoiceModeScreen extends StatefulWidget {
@@ -143,20 +144,27 @@ class _VoiceModeScreenState extends State<VoiceModeScreen> with SingleTickerProv
         } else {
           response = "Don't worry, it is completely okay, take a deep gentle breath, everything will be fine.";
         }
-      } else if (lowerText.contains('focus') || lowerText.contains('fokus') || lowerText.contains('concentrate')) {
-        audioKey = 'open_focus';
+      } else if (lowerText.contains('face') ||
+          lowerText.contains('chehra') ||
+          lowerText.contains('family') ||
+          lowerText.contains('photo') ||
+          lowerText.contains('parivar') ||
+          lowerText.contains('focus') ||
+          lowerText.contains('fokus') ||
+          lowerText.contains('concentrate')) {
+        audioKey = 'open_face_recall';
         if (isAs) {
-          response = "আপোনাৰ বাবে ফ'কাচ ফাইণ্ডাৰ গেম আৰম্ভ কৰিছোঁ, সম্পূৰ্ণ মনোযোগ দিয়ক!";
+          response = "আপোনাৰ বাবে মুখ চিনি পোৱা খেল আৰম্ভ কৰিছোঁ, পৰিয়ালৰ ফটোবোৰ মনত পেলাওক!";
         } else if (isMni) {
-          response = "নখোয়গীদমক ফোকস ফাইন্ডার শান্নবা হৌরে, নীংথিনা মিৎয়েং থম্মু!";
+          response = "নখোয়গীদমক মাইখাঙ খঙদোকউ শান্নবা হৌরে, ইমুংগী ফোতোশিং নিংশিংউ!";
         } else if (isMiz) {
-          response = "Focus Finder game kan tan e, rilru pe la han ti teh le!";
+          response = "Hmel Hriatrengna infiamna kan tan e, chhungkaw thlalakte hre reng rawh!";
         } else if (isBn) {
-          response = "আপনার জন্য ফোকাস ফাইন্ডার গেম শুরু করছি, মনোযোগ দিন!";
+          response = "আপনার জন্য ফেস রিকল খেলা শুরু করছি, পরিবারের ছবিগুলি স্মরণ করুন!";
         } else if (isHi) {
-          response = "आपके लिए फोकस फाइंडर गेम शुरू कर रही हूँ, पूरा ध्यान लगाइए!";
+          response = "आपके लिए चेहरा पहचानें गेम शुरू कर रही हूँ, परिवार की तस्वीरें पहचानिए!";
         } else {
-          response = "Opening Focus Finder game for you, let's focus and have fun!";
+          response = "Opening Face Recall game for you, let's recognize your family and friends!";
         }
         setState(() { _spokenText = response; _isListening = false; });
         _controller.stop(); _controller.reset();
@@ -164,17 +172,17 @@ class _VoiceModeScreenState extends State<VoiceModeScreen> with SingleTickerProv
         await Future.delayed(const Duration(seconds: 3));
         if (mounted) {
           final hive = context.read<app_hive.HiveService>();
-          final diff = hive.getGameDifficulty('focus_finder');
+          final diff = hive.getGameDifficulty('face_recall');
           Navigator.of(context).pop();
           Navigator.of(context).push(MaterialPageRoute(
             builder: (context) => GameIntroScreen(
-              title: context.tr('focus_finder'),
-              description: context.tr('desc_focus_finder'),
-              challengeCount: 1,
-              icon: Icons.center_focus_strong,
-              themeTag: context.tr('tag_kaziranga'),
-              visual: GameHubVisual.focusFinder,
-              gameWidget: FocusFinderScreen(difficulty: diff),
+              title: context.tr('face_recall'),
+              description: context.tr('desc_face_recall'),
+              challengeCount: 5,
+              icon: Icons.family_restroom_rounded,
+              themeTag: context.tr('tag_family_faces'),
+              visual: GameHubVisual.faceRecall,
+              gameWidget: FaceRecallScreen(difficulty: diff),
             ),
           ));
         }

@@ -19,7 +19,11 @@ class AdaptiveIntelligenceService {
     String logicalAction = 'maintain';
     
     // Level up threshold: Memory games allow 66% (e.g. 1 mistake on Level 1 with 2 pairs)
-    final int levelUpThreshold = (session.gameId == 'memory_match' || session.gameId == 'memory_recall') ? 66 : 70;
+    final int levelUpThreshold = (session.gameId == 'memory_match' ||
+            session.gameId == 'memory_recall' ||
+            session.gameId == 'face_recall')
+        ? 66
+        : 70;
 
     if (session.accuracyPercentage >= levelUpThreshold) {
       if (session.difficultyLevel < 10) {

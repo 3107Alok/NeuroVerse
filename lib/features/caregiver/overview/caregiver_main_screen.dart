@@ -21,6 +21,7 @@ import '../../../../core/models/reminder_model.dart';
 import '../../../../core/services/reminder_service.dart';
 import '../../role_selection/role_selection_screen.dart';
 import '../../phc_network/presentation/phc_role_selection_screen.dart';
+import 'family_album_manager_dialog.dart';
 
 class CaregiverMainScreen extends StatefulWidget {
   final List<String>? initialPatients;
@@ -5669,15 +5670,45 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
             ),
           ),
 
-          // 2. Expanded Content: Live Performance Analytics
+          // 2. Expanded Content: Live Performance Analytics & Family Album
           if (isExpanded)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: _buildPatientTelemetryDetails(
-                patientId: patientId,
-                patientName: pName,
-                isDark: isDark,
-                isSmall: isSmall,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 14),
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        showDialog(
+                          context: context,
+                          builder: (_) => FamilyAlbumManagerDialog(
+                            patientId: patientId,
+                            patientName: pName,
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.people_alt_rounded, color: Color(0xFFD97706), size: 20),
+                      label: const Text(
+                        "Face Recall: Manage Family & Friends Photos",
+                        style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFD97706)),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: const Color(0xFFD97706).withValues(alpha: 0.08),
+                        side: const BorderSide(color: Color(0xFFD97706), width: 1.5),
+                        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                    ),
+                  ),
+                  _buildPatientTelemetryDetails(
+                    patientId: patientId,
+                    patientName: pName,
+                    isDark: isDark,
+                    isSmall: isSmall,
+                  ),
+                ],
               ),
             ),
         ],

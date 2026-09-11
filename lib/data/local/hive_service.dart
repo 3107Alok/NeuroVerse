@@ -1,16 +1,19 @@
 import 'package:hive_flutter/hive_flutter.dart';
 import '../../core/models/game_session.dart';
+import '../../core/models/family_member_model.dart';
 import '../../core/services/notification_service.dart';
 
 class HiveService {
   static const String sessionBoxName = 'game_sessions';
   static const String qTableBoxName = 'q_table';
   static const String profileBoxName = 'user_profile';
+  static const String familyMembersBoxName = 'family_members';
 
   Future<void> initBoxes() async {
     await Hive.openBox(sessionBoxName);
     await Hive.openBox(qTableBoxName);
     await Hive.openBox(profileBoxName);
+    await Hive.openBox(familyMembersBoxName);
   }
 
   // --- Game Sessions ---
@@ -141,5 +144,30 @@ class HiveService {
     final val = box.get('setting_$key');
     if (val != null && val is T) return val;
     return defaultValue;
+  }
+
+  // --- Family Members (Face Recall) ---
+  Future<void> saveFamilyMembers(List<FamilyMember> members) async {
+    final box = Hive.box(familyMembersBoxName);
+    final List<Map<String, dynamic>> maps = members.map((m) => m.toMap()).toList();
+    await box.put('members_list', maps);
+  }
+
+  List<FamilyMember> getFamilyMembers() {
+    final box = Hive.box(familyMembersBoxName);
+    final raw = box.get('members_list');
+    if (raw != null && raw is List && raw.isNotEmpty) {
+      return raw.map((item) => FamilyMember.fromMap(Map<String, dynamic>.from(item as Map))).toList();
+    }
+    return FamilyMember.getDefaultDemoMembers();
+  }
+
+  bool hasCustomFamilyMembers() {
+    final box = Hive.box(familyMembersBoxName);
+    final raw = box.get('members_list');
+    if (raw != null && raw is List && raw.isNotEmpty) {
+      return raw.any((item) => !(item['isDefaultAsset'] as bool? ?? false));
+    }
+    return false;
   }
 }

@@ -51,7 +51,9 @@ class GameIntroScreen extends StatelessWidget {
   GameHubVisual _determineVisual() {
     if (visual != null) return visual!;
     final t = title.toLowerCase();
-    if ((t.contains('memory') && t.contains('match')) || t.contains('memory game') || t.contains('মেমরি') || t.contains('মেমো') || t.contains('মেচ')) {
+    if (t.contains('face') || t.contains('चेहरा') || t.contains('মুখ') || t.contains('মাইখাঙ') || t.contains('hmel')) {
+      return GameHubVisual.faceRecall;
+    } else if ((t.contains('memory') && t.contains('match')) || t.contains('memory game') || t.contains('মেমরি') || t.contains('মেমো') || t.contains('মেচ')) {
       return GameHubVisual.memoryMatch;
     } else if (t.contains('pattern') || t.contains('path') || t.contains('প্যাটার্ন') || t.contains('পেটাৰ্ন') || t.contains('पैटर्न')) {
       return GameHubVisual.patternPath;
@@ -63,6 +65,17 @@ class GameIntroScreen extends StatelessWidget {
 
   _GameIntroTheme _resolveGameTheme(BuildContext context, GameHubVisual v, bool isDark) {
     switch (v) {
+      case GameHubVisual.faceRecall:
+        return _GameIntroTheme(
+          visual: GameHubVisual.faceRecall,
+          primaryColor: const Color(0xFFD97706), // Warm Amber Gold
+          cardBg: isDark ? const Color(0xFF261E12) : const Color(0xFFFFFBEB),
+          borderColor: isDark ? const Color(0xFF4E3816) : const Color(0xFFFDE68A),
+          badgeBg: isDark ? const Color(0xFF382914) : const Color(0xFFFEF3C7),
+          badgeText: isDark ? const Color(0xFFFFD54F) : const Color(0xFF92400E),
+          defaultThemeTag: context.tr('tag_family_faces'),
+          howToPlayIcon: Icons.family_restroom_rounded,
+        );
       case GameHubVisual.memoryMatch:
         return _GameIntroTheme(
           visual: GameHubVisual.memoryMatch,
@@ -125,6 +138,7 @@ class GameIntroScreen extends StatelessWidget {
 
   String _resolveTitle(BuildContext context, GameHubVisual v) {
     if (title.isNotEmpty &&
+        title != 'Face Recall' &&
         title != 'Memory Match' &&
         title != 'Memory Game' &&
         title != 'Pattern Path' &&
@@ -134,6 +148,8 @@ class GameIntroScreen extends StatelessWidget {
       return title;
     }
     switch (v) {
+      case GameHubVisual.faceRecall:
+        return context.tr('face_recall');
       case GameHubVisual.memoryMatch:
         return context.tr('memory_match');
       case GameHubVisual.patternPath:
@@ -160,6 +176,8 @@ class GameIntroScreen extends StatelessWidget {
       return description;
     }
     switch (v) {
+      case GameHubVisual.faceRecall:
+        return context.tr('desc_face_recall');
       case GameHubVisual.memoryMatch:
         return context.tr('desc_memory_match');
       case GameHubVisual.patternPath:
@@ -174,6 +192,12 @@ class GameIntroScreen extends StatelessWidget {
   List<String> _resolveSteps(BuildContext context, GameHubVisual v) {
     if (howToPlaySteps != null && howToPlaySteps!.isNotEmpty) return howToPlaySteps!;
     switch (v) {
+      case GameHubVisual.faceRecall:
+        return [
+          context.tr('step_fr_1'),
+          context.tr('step_fr_2'),
+          context.tr('step_fr_3'),
+        ];
       case GameHubVisual.memoryMatch:
         return [
           context.tr('step_mm_1'),

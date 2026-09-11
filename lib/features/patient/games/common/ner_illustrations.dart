@@ -1041,6 +1041,7 @@ enum GameHubVisual {
   patternPath,
   focusFinder,
   memoryRecall,
+  faceRecall,
 }
 
 /// A dedicated, high-clarity vector illustration widget for each of the 4 cognitive games,
@@ -1086,6 +1087,9 @@ class _GameHubPainter extends CustomPainter {
         break;
       case GameHubVisual.memoryRecall:
         _drawMemoryRecall(canvas, size);
+        break;
+      case GameHubVisual.faceRecall:
+        _drawFaceRecall(canvas, size);
         break;
     }
   }
@@ -1515,6 +1519,47 @@ class _GameHubPainter extends CustomPainter {
     // Radiating golden recall sparks
     _drawSparkle(canvas, sparkCenter.translate(w * 0.22, -h * 0.15), w * 0.06, const Color(0xFFFFB300));
     _drawSparkle(canvas, sparkCenter.translate(-w * 0.18, -h * 0.16), w * 0.05, const Color(0xFFFFB300));
+  }
+
+  // 5. Face Recall: Warm family photo portrait frame with loving silhouettes
+  void _drawFaceRecall(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    // Portrait frame background
+    final frameRect = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: Offset(w * 0.5, h * 0.5), width: w * 0.84, height: h * 0.88),
+      const Radius.circular(12),
+    );
+    canvas.drawRRect(frameRect.shift(Offset(0, h * 0.03)), Paint()..color = const Color(0x22000000));
+    canvas.drawRRect(frameRect, Paint()..color = const Color(0xFFD97706));
+
+    // Inner photo canvas
+    final innerRect = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: Offset(w * 0.5, h * 0.48), width: w * 0.74, height: h * 0.72),
+      const Radius.circular(8),
+    );
+    canvas.drawRRect(innerRect, Paint()..color = const Color(0xFFFFFBEB));
+
+    // Two smiling family silhouettes:
+    final head1Center = Offset(w * 0.38, h * 0.40);
+    canvas.drawCircle(head1Center, w * 0.14, Paint()..color = const Color(0xFF00796B));
+    final body1Path = Path()
+      ..moveTo(w * 0.16, h * 0.80)
+      ..quadraticBezierTo(w * 0.38, h * 0.54, w * 0.60, h * 0.80)
+      ..close();
+    canvas.drawPath(body1Path, Paint()..color = const Color(0xFF00796B));
+
+    final head2Center = Offset(w * 0.64, h * 0.46);
+    canvas.drawCircle(head2Center, w * 0.11, Paint()..color = const Color(0xFFF59E0B));
+    final body2Path = Path()
+      ..moveTo(w * 0.46, h * 0.80)
+      ..quadraticBezierTo(w * 0.64, h * 0.58, w * 0.82, h * 0.80)
+      ..close();
+    canvas.drawPath(body2Path, Paint()..color = const Color(0xFFF59E0B));
+
+    // Golden memory sparkle on top
+    _drawSparkle(canvas, Offset(w * 0.74, h * 0.22), w * 0.08, const Color(0xFFEF4444));
   }
 
   void _drawSparkle(Canvas canvas, Offset center, double radius, Color color) {

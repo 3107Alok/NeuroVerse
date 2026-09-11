@@ -8,6 +8,7 @@ import '../common/daily_thought_card.dart';
 import '../memory_match/memory_match_screen.dart';
 import '../pattern_path/pattern_path_screen.dart';
 import '../focus_finder/focus_finder_screen.dart';
+import '../face_recall/face_recall_screen.dart';
 import '../memory_recall/memory_recall_screen.dart';
 import '../../../../core/localization/app_translations.dart';
 
@@ -25,7 +26,7 @@ class GameHubTab extends StatelessWidget {
     final hiveService = context.read<app_hive.HiveService>();
     final mmLevel = hiveService.getGameDifficulty('memory_match');
     final ppLevel = hiveService.getGameDifficulty('pattern_path');
-    final ffLevel = hiveService.getGameDifficulty('focus_finder');
+    final frLevel = hiveService.getGameDifficulty('face_recall');
     final mrLevel = hiveService.getGameDifficulty('memory_recall');
 
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
@@ -120,17 +121,17 @@ class GameHubTab extends StatelessWidget {
                 ),
                 _buildGameCard(
                   context: context,
-                  title: context.tr('focus_finder'),
-                  category: context.tr('focus_finder_sub'),
-                  visual: GameHubVisual.focusFinder,
-                  level: ffLevel,
-                  description: _getGameDescription(context, 'focus_finder'),
-                  challengeCount: 1,
-                  themeTag: context.tr('tag_kaziranga'),
+                  title: context.tr('face_recall'),
+                  category: context.tr('face_recall_sub'),
+                  visual: GameHubVisual.faceRecall,
+                  level: frLevel,
+                  description: _getGameDescription(context, 'face_recall'),
+                  challengeCount: 5,
+                  themeTag: context.tr('tag_family_faces'),
                   cardBg: const Color(0xFFFFFBEB),
                   borderColor: const Color(0xFFFDE68A),
                   accentColor: const Color(0xFFD97706),
-                  screenBuilder: () => FocusFinderScreen(difficulty: ffLevel),
+                  screenBuilder: () => FaceRecallScreen(difficulty: frLevel),
                 ),
                 _buildGameCard(
                   context: context,
