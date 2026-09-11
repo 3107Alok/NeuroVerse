@@ -10,7 +10,6 @@ import '../games/common/ner_illustrations.dart';
 import '../games/common/daily_thought_card.dart';
 import '../games/memory_match/memory_match_screen.dart';
 import '../games/pattern_path/pattern_path_screen.dart';
-import '../games/focus_finder/focus_finder_screen.dart';
 import '../games/face_recall/face_recall_screen.dart';
 import '../games/memory_recall/memory_recall_screen.dart';
 import '../../../../core/localization/app_translations.dart';

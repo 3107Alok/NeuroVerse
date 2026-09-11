@@ -49,7 +49,8 @@ class SmartAlertsService {
     if (gameId != null) {
       final lower = gameId.toLowerCase().trim();
       if (lower == 'memory_match' || lower == 'memory match') return 'Memory Match';
-      if (lower == 'focus_finder' || lower == 'focus finder') return 'Focus Finder';
+      if (lower == 'face_recall' || lower == 'face recall') return 'Face Recall';
+      if (lower == 'focus_finder' || lower == 'focus finder') return 'Face Recall';
       if (lower == 'pattern_path' || lower == 'pattern path') return 'Pattern Path';
       if (lower == 'memory_recall' || lower == 'memory recall') return 'Memory Recall';
     }

@@ -8,7 +8,6 @@ import '../../../../data/local/hive_service.dart' as app_hive;
 import '../games/common/game_intro_screen.dart';
 import '../games/common/ner_illustrations.dart';
 import '../games/memory_match/memory_match_screen.dart';
-import '../games/focus_finder/focus_finder_screen.dart';
 import '../games/face_recall/face_recall_screen.dart';
 import '../games/pattern_path/pattern_path_screen.dart';
 

@@ -98,8 +98,26 @@ class VoiceService {
     }
   }
 
-  Future<void> speak(String text) async {
+  Future<void> speak(String text, {String? lang}) async {
     await _audioPlayer.stop();
+    if (lang != null && lang.isNotEmpty) {
+      String clean = lang.toLowerCase().trim();
+      String ttsLang = 'hi-IN';
+      if (clean.startsWith('en')) {
+        ttsLang = 'en-IN';
+      } else if (clean.startsWith('bn')) {
+        ttsLang = 'bn-IN';
+      } else if (clean.startsWith('as')) {
+        ttsLang = 'as-IN';
+      } else if (clean.startsWith('mni')) {
+        ttsLang = 'mni-IN';
+      } else if (clean.startsWith('lus') || clean.startsWith('miz')) {
+        ttsLang = 'lus-IN';
+      }
+      try {
+        await _flutterTts.setLanguage(ttsLang);
+      } catch (_) {}
+    }
     await _flutterTts.speak(text);
   }
 

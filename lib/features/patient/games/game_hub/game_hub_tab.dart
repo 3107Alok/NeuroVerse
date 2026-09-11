@@ -7,7 +7,6 @@ import '../common/ner_illustrations.dart';
 import '../common/daily_thought_card.dart';
 import '../memory_match/memory_match_screen.dart';
 import '../pattern_path/pattern_path_screen.dart';
-import '../focus_finder/focus_finder_screen.dart';
 import '../face_recall/face_recall_screen.dart';
 import '../memory_recall/memory_recall_screen.dart';
 import '../../../../core/localization/app_translations.dart';

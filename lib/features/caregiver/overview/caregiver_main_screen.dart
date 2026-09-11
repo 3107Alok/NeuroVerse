@@ -3291,10 +3291,10 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
         Color cardBg;
         Color borderColor;
 
-        if (gameId == 'focus_finder') {
-          visual = GameHubVisual.focusFinder;
-          fallbackIcon = Icons.center_focus_strong_rounded;
-          gameTitle = 'Focus Finder';
+        if (gameId == 'face_recall' || gameId == 'focus_finder') {
+          visual = GameHubVisual.faceRecall;
+          fallbackIcon = Icons.family_restroom_rounded;
+          gameTitle = 'Face Recall';
           accentColor = const Color(0xFFD97706);
           cardBg = const Color(0xFFFFFBEB);
           borderColor = const Color(0xFFFDE68A);
@@ -8974,10 +8974,10 @@ class _CaregiverSyncDialogState extends State<_CaregiverSyncDialog> with SingleT
                             Color iconBg;
                             Color iconBorder;
 
-                            if (gameId == 'focus_finder') {
-                              visual = GameHubVisual.focusFinder;
-                              fallbackIcon = Icons.center_focus_strong_rounded;
-                              gameTitle = 'Focus Finder';
+                            if (gameId == 'face_recall' || gameId == 'focus_finder') {
+                              visual = GameHubVisual.faceRecall;
+                              fallbackIcon = Icons.family_restroom_rounded;
+                              gameTitle = 'Face Recall';
                               accentColor = const Color(0xFFD97706);
                               iconBg = isDark ? const Color(0xFF2E2314) : const Color(0xFFFFFBEB);
                               iconBorder = isDark ? Colors.white12 : const Color(0xFFFDE68A);

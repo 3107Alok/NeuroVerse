@@ -9,6 +9,8 @@ import 'package:uuid/uuid.dart';
 import '../../../../core/models/family_member_model.dart';
 import '../../../../data/local/hive_service.dart';
 import '../../../../core/localization/app_translations.dart';
+import '../../../../core/utils/indic_transliteration.dart';
+import '../../../../providers/app_provider.dart';
 
 class FamilyAlbumManagerDialog extends StatefulWidget {
   final String patientId;
@@ -195,6 +197,7 @@ class _FamilyAlbumManagerDialogState extends State<FamilyAlbumManagerDialog> {
                     TextField(
                       controller: nameController,
                       textCapitalization: TextCapitalization.words,
+                      onChanged: (_) => setSheetState(() {}),
                       decoration: InputDecoration(
                         labelText: context.tr('enter_person_name'),
                         prefixIcon: const Icon(Icons.person_outline_rounded, color: Color(0xFF00796B)),
@@ -203,6 +206,36 @@ class _FamilyAlbumManagerDialogState extends State<FamilyAlbumManagerDialog> {
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                       ),
                     ),
+                    if (nameController.text.trim().isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Builder(builder: (ctx) {
+                        final appProv = context.read<AppProvider>();
+                        final userLang = appProv.userLanguage ?? 'hi';
+                        final transliterated = IndicTransliteration.transliterate(
+                            nameController.text.trim(), userLang);
+                        if (transliterated != nameController.text.trim()) {
+                          return Padding(
+                            padding: const EdgeInsets.only(left: 4, top: 2),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.translate_rounded,
+                                    size: 15, color: Color(0xFF00796B)),
+                                const SizedBox(width: 6),
+                                Text(
+                                  "Patient will see: $transliterated",
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF00796B),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        }
+                        return const SizedBox.shrink();
+                      }),
+                    ],
                     const SizedBox(height: 14),
 
                     // Relation selection

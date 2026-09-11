@@ -5,6 +5,7 @@ import 'package:neuroverse_app/core/models/game_session.dart';
 import 'package:neuroverse_app/core/services/adaptive_intelligence_service.dart';
 import 'package:neuroverse_app/core/services/q_learning_service.dart';
 import 'package:neuroverse_app/core/localization/app_translations.dart';
+import 'package:neuroverse_app/core/utils/indic_transliteration.dart';
 import 'package:neuroverse_app/features/patient/games/common/ner_illustrations.dart';
 import 'package:neuroverse_app/features/patient/games/common/game_intro_screen.dart';
 import 'package:neuroverse_app/features/patient/games/face_recall/face_recall_screen.dart';
@@ -134,6 +135,34 @@ void main() {
       // Title appears in both AppBar and Hero Header
       expect(find.text('Face Recall'), findsWidgets);
       expect(find.byType(GameIntroScreen), findsOneWidget);
+    });
+  });
+
+  group('IndicTransliteration Offline Phonetic Tests', () {
+    test('transliterate converts English names to Devanagari Hindi phonetically', () {
+      expect(IndicTransliteration.transliterate('Rohan', 'hi'), equals('रोहन'));
+      expect(IndicTransliteration.transliterate('Sunita', 'hi'), equals('सुनिता'));
+      expect(IndicTransliteration.transliterate('Suneeta', 'hi'), equals('सुनीता'));
+      expect(IndicTransliteration.transliterate('Priya', 'hi'), equals('प्रिया'));
+      expect(IndicTransliteration.transliterate('Aarav', 'hi'), equals('आरव'));
+      expect(IndicTransliteration.transliterate('Deepak', 'hi'), equals('दीपक'));
+    });
+
+    test('transliterate converts English names to Bengali/Assamese script', () {
+      expect(IndicTransliteration.transliterate('Rohan', 'bn'), equals('রোহন'));
+      expect(IndicTransliteration.transliterate('Sunita', 'bn'), equals('সুনিতা'));
+      expect(IndicTransliteration.transliterate('Suneeta', 'bn'), equals('সুনীতা'));
+      expect(IndicTransliteration.transliterate('Priya', 'bn'), equals('প্রিয়া'));
+    });
+
+    test('transliterate preserves English and Mizo Latin text', () {
+      expect(IndicTransliteration.transliterate('Rohan', 'en'), equals('Rohan'));
+      expect(IndicTransliteration.transliterate('Rohan', 'lus'), equals('Rohan'));
+    });
+
+    test('transliterate leaves already Indic text untouched', () {
+      expect(IndicTransliteration.transliterate('रोहन', 'hi'), equals('रोहन'));
+      expect(IndicTransliteration.transliterate('রোহন', 'bn'), equals('রোহন'));
     });
   });
 }

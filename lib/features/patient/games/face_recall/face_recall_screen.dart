@@ -10,6 +10,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../../core/models/family_member_model.dart';
 import '../../../../core/models/game_session.dart';
+import '../../../../core/utils/indic_transliteration.dart';
 import '../../../../data/local/hive_service.dart' as app_hive;
 import '../../../../core/services/adaptive_intelligence_service.dart';
 import '../../../../core/services/sync_service.dart';
@@ -198,16 +199,25 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
     return member.relation;
   }
 
+  String _getLocalizedName(FamilyMember member, [String? targetLang]) {
+    final lang = targetLang ??
+        context.read<AppProvider>().voiceLanguage ??
+        context.read<AppProvider>().userLanguage ??
+        'hi';
+    return IndicTransliteration.transliterate(member.name, lang);
+  }
+
   String _getCurrentPromptText() {
     if (_targetMember == null) return '';
     final rel = _getTranslatedRelation(_targetMember!);
+    final name = _getLocalizedName(_targetMember!);
     String template = context.tr('prompt_find_member');
     if (template.isEmpty || template == 'prompt_find_member') {
       template = 'Tap on the photo of your {relation} {name}';
     }
     return template
         .replaceAll('{relation}', rel)
-        .replaceAll('{name}', _targetMember!.name);
+        .replaceAll('{name}', name);
   }
 
   void _speakCurrentPrompt() {
@@ -216,7 +226,7 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
       final appProvider = context.read<AppProvider>();
       final lang = appProvider.voiceLanguage ?? appProvider.userLanguage ?? 'hi';
       final prompt = _getCurrentPromptText();
-      context.read<VoiceService>().speak(prompt);
+      context.read<VoiceService>().speak(prompt, lang: lang);
     } catch (e) {
       debugPrint("FaceRecall: Voice error: $e");
     }
@@ -244,13 +254,13 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
         _score += 100 + (_currentDifficulty * 20);
       });
 
-      // Spoken praise
+      // Spoken praise with localized name
       String praiseTemplate = context.tr('voice_praise_correct');
       if (praiseTemplate.isEmpty || praiseTemplate == 'voice_praise_correct') {
         praiseTemplate = 'Great job! This is {name}.';
       }
-      final praiseText = praiseTemplate.replaceAll('{name}', member.name);
-      context.read<VoiceService>().speak(praiseText);
+      final praiseText = praiseTemplate.replaceAll('{name}', _getLocalizedName(member, lang));
+      context.read<VoiceService>().speak(praiseText, lang: lang);
 
       // Advance after a brief celebration moment
       Timer(const Duration(milliseconds: 1400), () {
@@ -274,19 +284,21 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
         _wrongMemberId = member.id;
       });
 
-      // Gentle educational guidance
+      // Gentle educational guidance with localized names
       final tappedRel = _getTranslatedRelation(member);
+      final tappedName = _getLocalizedName(member, lang);
+      final targetName = _targetMember != null ? _getLocalizedName(_targetMember!, lang) : '';
       String guideTemplate = context.tr('voice_guidance_wrong');
       if (guideTemplate.isEmpty || guideTemplate == 'voice_guidance_wrong') {
         guideTemplate =
             'This is {name}, your {relation}. Look for {target}.';
       }
       final guideText = guideTemplate
-          .replaceAll('{name}', member.name)
+          .replaceAll('{name}', tappedName)
           .replaceAll('{relation}', tappedRel)
-          .replaceAll('{target}', _targetMember!.name);
+          .replaceAll('{target}', targetName);
 
-      context.read<VoiceService>().speak(guideText);
+      context.read<VoiceService>().speak(guideText, lang: lang);
 
       // Reset wrong card highlight after 2.5 seconds
       Timer(const Duration(milliseconds: 2500), () {
@@ -719,7 +731,7 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
                     children: [
                       // Person's Name
                       Text(
-                        member.name,
+                        _getLocalizedName(member),
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 16,
