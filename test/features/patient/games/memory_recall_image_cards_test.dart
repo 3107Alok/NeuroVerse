@@ -33,6 +33,7 @@ class MockVoiceService extends VoiceService {
 
 class FakeHiveService extends HiveService {
   final Map<String, dynamic> _profile = {};
+  final List<GameSession> savedSessions = [];
 
   @override
   Map<String, dynamic>? getUserProfile() => _profile.isEmpty ? null : _profile;
@@ -49,10 +50,18 @@ class FakeHiveService extends HiveService {
   Future<void> saveGameDifficulty(String gameId, int difficulty) async {}
 
   @override
-  List<GameSession> getAllGameSessions() => [];
+  Future<void> saveGameSession(GameSession session) async {
+    savedSessions.add(session);
+  }
+
+  @override
+  List<GameSession> getAllGameSessions() => savedSessions;
 
   @override
   Map<String, Map<String, double>> loadQTable() => {};
+
+  @override
+  Future<void> saveQTable(Map<String, Map<String, double>> qTable) async {}
 }
 
 void main() {
@@ -80,8 +89,8 @@ void main() {
     }
   });
 
-  Widget buildTestGame({required Widget child}) {
-    final fakeHive = FakeHiveService();
+  Widget buildTestGame({required Widget child, FakeHiveService? hiveService}) {
+    final fakeHive = hiveService ?? FakeHiveService();
     final qLearning = QLearningService();
     final adaptive = AdaptiveIntelligenceService(qLearning);
     final sync = SyncService(fakeHive);
@@ -188,5 +197,202 @@ void main() {
 
     // Drain the 3-second hint dismissal timer
     await tester.pump(const Duration(seconds: 4));
+  });
+
+  testWidgets('MemoryRecallScreen: Full match on first attempt records 100% accuracy and 0 mistakes', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    final fakeHive = FakeHiveService();
+    await tester.pumpWidget(buildTestGame(
+      child: const MemoryRecallScreen(difficulty: 1),
+      hiveService: fakeHive,
+    ));
+    await tester.pump();
+
+    // In memorize phase, collect target card asset paths
+    final targetImages = tester.widgetList<Image>(find.byType(Image)).toList();
+    final targetAssetNames = targetImages
+        .map((img) => (img.image as AssetImage).assetName)
+        .toList();
+    expect(targetAssetNames.length, 3);
+
+    // Tap "I'm Ready" to enter recall phase
+    final readyBtn = find.widgetWithText(ElevatedButton, 'I’m Ready');
+    await tester.tap(readyBtn);
+    await tester.pumpAndSettle();
+
+    // Select each target card in the recall grid
+    for (final assetName in targetAssetNames) {
+      final imageFinder = find.byWidgetPredicate((w) =>
+          w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == assetName);
+      await tester.tap(imageFinder.first);
+      await tester.pump();
+    }
+
+    // "Check Answers" button should be active
+    final checkBtn = find.widgetWithText(ElevatedButton, 'Check Answers');
+    expect(checkBtn, findsOneWidget);
+    await tester.tap(checkBtn);
+    await tester.pumpAndSettle();
+
+    // Verify session data in Hive
+    expect(fakeHive.savedSessions.length, 1);
+    final session = fakeHive.savedSessions.first;
+    expect(session.accuracyPercentage, 100);
+    expect(session.score, 100);
+    expect(session.mistakes, 0);
+    expect(session.patientId, isNot('mock_patient_id'));
+    expect(session.gameCategory, 'Memory & Recognition');
+    expect(session.cognitiveScore, isNotNull);
+    expect(session.reactionTimeAverageMs, isNotNull);
+  });
+
+  testWidgets('MemoryRecallScreen: Distractor pick retains correct cards on retry, penalizes accuracy, and accumulates mistakes', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    final fakeHive = FakeHiveService();
+    await tester.pumpWidget(buildTestGame(
+      child: const MemoryRecallScreen(difficulty: 1),
+      hiveService: fakeHive,
+    ));
+    await tester.pump();
+
+    // Collect target asset names
+    final targetImages = tester.widgetList<Image>(find.byType(Image)).toList();
+    final targetAssetNames = targetImages
+        .map((img) => (img.image as AssetImage).assetName)
+        .toSet();
+
+    // Tap "I'm Ready"
+    await tester.tap(find.widgetWithText(ElevatedButton, 'I’m Ready'));
+    await tester.pumpAndSettle();
+
+    // Pick 2 targets and 1 distractor
+    final gridImages = tester.widgetList<Image>(find.descendant(
+      of: find.byType(GridView),
+      matching: find.byType(Image),
+    )).toList();
+
+    final List<String> allOptionAssets = gridImages
+        .map((img) => (img.image as AssetImage).assetName)
+        .toList();
+
+    final distractorAsset = allOptionAssets.firstWhere((a) => !targetAssetNames.contains(a));
+    final targetsToPick = targetAssetNames.take(2).toList();
+    final thirdTarget = targetAssetNames.last;
+
+    // Tap 2 targets
+    for (final assetName in targetsToPick) {
+      final imageFinder = find.byWidgetPredicate((w) =>
+          w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == assetName);
+      await tester.tap(imageFinder.first);
+      await tester.pump();
+    }
+
+    // Tap 1 distractor
+    final distractorFinder = find.byWidgetPredicate((w) =>
+        w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == distractorAsset);
+    await tester.tap(distractorFinder.first);
+    await tester.pump();
+
+    // Submit attempt 1 with 1 mistake
+    final checkBtn = find.widgetWithText(ElevatedButton, 'Check Answers');
+    await tester.tap(checkBtn);
+    await tester.pump();
+
+    // Feedback shown: 2 correct cards retained, distractor unselected
+    expect(find.byIcon(Icons.check_rounded), findsNWidgets(2));
+    expect(find.textContaining('2 of 3 correct!'), findsOneWidget);
+
+    // Now tap the actual 3rd target card to complete
+    final thirdImageFinder = find.byWidgetPredicate((w) =>
+        w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == thirdTarget);
+    await tester.tap(thirdImageFinder.first);
+    await tester.pump();
+
+    // Submit attempt 2
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Check Answers'));
+    await tester.pumpAndSettle();
+
+    // Verify session accuracy: 1 mistake => 100 - (1 * 10) = 90%
+    expect(fakeHive.savedSessions.length, 1);
+    final session = fakeHive.savedSessions.first;
+    expect(session.mistakes, 1);
+    expect(session.accuracyPercentage, 90);
+    expect(session.score, 90);
+  });
+
+  testWidgets('MemoryRecallScreen: Max 3 attempts completes game without infinite loop and clamps accuracy fairly', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    final fakeHive = FakeHiveService();
+    await tester.pumpWidget(buildTestGame(
+      child: const MemoryRecallScreen(difficulty: 1),
+      hiveService: fakeHive,
+    ));
+    await tester.pump();
+
+    // Collect target asset names
+    final targetImages = tester.widgetList<Image>(find.byType(Image)).toList();
+    final targetAssetNames = targetImages
+        .map((img) => (img.image as AssetImage).assetName)
+        .toSet();
+
+    // Tap "I'm Ready"
+    await tester.tap(find.widgetWithText(ElevatedButton, 'I’m Ready'));
+    await tester.pumpAndSettle();
+
+    final gridImages = tester.widgetList<Image>(find.descendant(
+      of: find.byType(GridView),
+      matching: find.byType(Image),
+    )).toList();
+
+    final distractors = gridImages
+        .map((img) => (img.image as AssetImage).assetName)
+        .where((a) => !targetAssetNames.contains(a))
+        .take(3)
+        .toList();
+
+    // Helper to select 3 distractors and submit
+    Future<void> selectAndSubmitDistractors() async {
+      for (final assetName in distractors) {
+        final imageFinder = find.byWidgetPredicate((w) =>
+            w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == assetName);
+        await tester.tap(imageFinder.first);
+        await tester.pump();
+      }
+      final checkBtn = find.widgetWithText(ElevatedButton, 'Check Answers');
+      await tester.tap(checkBtn);
+      await tester.pump();
+    }
+
+    // Attempt 1
+    await selectAndSubmitDistractors();
+    // Attempt 2
+    await selectAndSubmitDistractors();
+    // Attempt 3 (Final max attempts limit reached)
+    await selectAndSubmitDistractors();
+    await tester.pumpAndSettle();
+
+    // Game completed cleanly without infinite loop
+    expect(fakeHive.savedSessions.length, 1);
+    final session = fakeHive.savedSessions.first;
+    expect(session.mistakes, 9); // 3 mistakes x 3 attempts
+    expect(session.accuracyPercentage, inInclusiveRange(15, 20)); // Clamped to 15%
   });
 }

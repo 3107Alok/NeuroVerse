@@ -182,6 +182,8 @@ class AppTranslations {
       'take_your_time': 'Take your time to observe the images',
       'select_words': 'Select the images you saw:',
       'select_images': 'Select the images you saw:',
+      'check_selection': 'Check Answers',
+      'max_cards_selected': 'You have already selected {count} images.',
       'memorize_timer_fmt': 'Memorize: {sec} s',
       'hint_distractions_cleared':
           'Hint: Distractions cleared to help you focus! 🔍',
@@ -552,6 +554,8 @@ class AppTranslations {
       'take_your_time': 'चित्रों को देखने के लिए अपना समय लें',
       'select_words': 'जो चित्र आपने देखे उन्हें चुनें:',
       'select_images': 'जो चित्र आपने देखे उन्हें चुनें:',
+      'check_selection': 'उत्तर जांचें',
+      'max_cards_selected': 'आप पहले ही {count} चित्र चुन चुके हैं।',
       'memorize_timer_fmt': 'याद रखें: {sec} से',
       'hint_distractions_cleared':
           'संकेत: ध्यान केंद्रित करने में मदद के लिए अतिरिक्त चित्र हटा दिए गए हैं! 🔍',
@@ -922,6 +926,8 @@ class AppTranslations {
       'take_your_time': 'ছবিগুলি দেখতে যত খুশি সময় নিন',
       'select_words': 'যে ছবিগুলি দেখেছেন সেগুলি নির্বাচন করুন:',
       'select_images': 'যে ছবিগুলি দেখেছেন সেগুলি নির্বাচন করুন:',
+      'check_selection': 'উত্তর যাচাই করুন',
+      'max_cards_selected': 'আপনি ইতিমধ্যে {count} টি ছবি নির্বাচন করেছেন।',
       'memorize_timer_fmt': 'মনে রাখুন: {sec} সেকেন্ড',
       'hint_distractions_cleared':
           'ইঙ্গিত: বিভ্রান্তি দূর করা হয়েছে মনোযোগ দেওয়ার সুবিধার জন্য! 🔍',
@@ -1292,6 +1298,8 @@ class AppTranslations {
       'take_your_time': 'ছবিবোৰ চাবলৈ যিমান সময় লাগে লওক',
       'select_words': 'দেখা ছবিবোৰ বাছনি কৰক:',
       'select_images': 'দেখা ছবিবোৰ বাছনি কৰক:',
+      'check_selection': 'উত্তৰ পৰীক্ষা কৰক',
+      'max_cards_selected': 'আপুনি ইতিমধ্যে {count} খন ছবি বাছনি কৰিছে।',
       'memorize_timer_fmt': 'মনত ৰাখক: {sec} ছেকেণ্ড',
       'hint_distractions_cleared':
           'ইঙ্গিত: সহজে চাবলৈ অতিৰিক্ত চিহ্ন আতঁৰাই দিয়া হ’ল! 🔍',
@@ -1658,6 +1666,8 @@ class AppTranslations {
       'take_your_time': 'ফোতোশিং য়েংনবা মতম লোউ',
       'select_words': 'উখিবা ফোতোশিং অদু খল্লু:',
       'select_images': 'উখিবা ফোতোশিং অদু খল্লু:',
+      'check_selection': 'পাউখুম য়েংশিনবিউ',
+      'max_cards_selected': 'নহাক্না হান্ননা ফোতো {count} খল্লে।',
       'memorize_timer_fmt': 'নিংশিংউ: {sec} সেকন্দ',
       'hint_distractions_cleared':
           'হি্ন্ট: মিৎয়েং চংনবা অতোপ্পশিং লৌথোক্লে! 🔍',
@@ -2025,6 +2035,8 @@ class AppTranslations {
       'take_your_time': 'Lemte en nan hun i duh zat hmang rawh',
       'select_words': 'I hmuh lemte kha thlang chhuak rawh:',
       'select_images': 'I hmuh lemte kha thlang chhuak rawh:',
+      'check_selection': 'Chhanna en dik rawh',
+      'max_cards_selected': 'Lem {count} i thlang tawh e.',
       'memorize_timer_fmt': 'Vawn hun: {sec} s',
       'hint_distractions_cleared':
           'Hriattirna: A danglam hmuh theih nan dang te tihfai a ni e! 🔍',

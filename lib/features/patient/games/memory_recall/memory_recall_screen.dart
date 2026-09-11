@@ -11,6 +11,7 @@ import '../../../../core/services/voice_service.dart';
 import '../../../../providers/app_provider.dart';
 import '../common/game_results_screen.dart';
 import '../../../../core/localization/app_translations.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class MemoryRecallScreen extends StatefulWidget {
   final int difficulty;
@@ -29,7 +30,9 @@ class _MemoryRecallScreenState extends State<MemoryRecallScreen> {
   final List<String> _selectedItems = [];
   
   bool _isMemorizePhase = true;
-  int _mistakes = 0;
+  int _totalMistakes = 0;
+  int _attempts = 0;
+  static const int _maxAttempts = 3;
   final Stopwatch _stopwatch = Stopwatch();
 
   int _hintsUsed = 0;
@@ -86,7 +89,8 @@ class _MemoryRecallScreenState extends State<MemoryRecallScreen> {
     
     _selectedItems.clear();
     _isMemorizePhase = true;
-    _mistakes = 0;
+    _totalMistakes = 0;
+    _attempts = 0;
     _hintsUsed = 0;
     _hintItem = null;
 
@@ -127,37 +131,84 @@ class _MemoryRecallScreenState extends State<MemoryRecallScreen> {
       if (_selectedItems.contains(item)) {
         _selectedItems.remove(item);
       } else {
-        _selectedItems.add(item);
+        if (_selectedItems.length < _targetCount) {
+          _selectedItems.add(item);
+        } else {
+          ScaffoldMessenger.of(context).hideCurrentSnackBar();
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                context.tr(
+                  'max_cards_selected',
+                  params: {'count': '$_targetCount'},
+                ),
+              ),
+              duration: const Duration(milliseconds: 1500),
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+          );
+        }
       }
     });
-    
-    // Check win condition if they selected the required amount
-    if (_selectedItems.length == _targetCount) {
-      _checkResults();
-    }
   }
 
   void _checkResults() {
-    _stopwatch.stop();
-    _mistakes = 0;
+    if (_isMemorizePhase || _selectedItems.isEmpty) return;
     
+    int correctCount = 0;
+    int currentMistakes = 0;
+
     for (String item in _selectedItems) {
-      if (!_targetItems.contains(item)) {
-        _mistakes++;
+      if (_targetItems.contains(item)) {
+        correctCount++;
+      } else {
+        currentMistakes++;
       }
     }
-    
-    if (_mistakes == 0) {
-      _handleGameComplete();
+
+    _totalMistakes += currentMistakes;
+    _attempts++;
+
+    final bool allTargetsFound = (correctCount == _targetCount && currentMistakes == 0);
+    final bool maxAttemptsReached = (_attempts >= _maxAttempts);
+
+    if (allTargetsFound || maxAttemptsReached) {
+      _stopwatch.stop();
+      _handleGameComplete(correctCount: correctCount);
     } else {
-      // Show error, clear selections, let them try again
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Not quite right. Try again!")),
-      );
+      // Keep correct items selected so the patient doesn't feel frustrated!
+      // Only remove the incorrect distractors.
       setState(() {
-        _selectedItems.clear();
-        _stopwatch.start();
+        _selectedItems.removeWhere((item) => !_targetItems.contains(item));
       });
+
+      final int remainingToFind = _targetCount - correctCount;
+      final int attemptsRemaining = _maxAttempts - _attempts;
+
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              const Icon(Icons.info_outline_rounded, color: Colors.white, size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  correctCount > 0
+                      ? "$correctCount of $_targetCount correct! Find the remaining $remainingToFind. ($attemptsRemaining attempt${attemptsRemaining > 1 ? 's' : ''} left)"
+                      : "Not quite right. Try again! ($attemptsRemaining attempt${attemptsRemaining > 1 ? 's' : ''} left)",
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+          duration: const Duration(seconds: 3),
+          backgroundColor: const Color(0xFFD97706),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+      );
     }
   }
 
@@ -199,23 +250,46 @@ class _MemoryRecallScreenState extends State<MemoryRecallScreen> {
     });
   }
 
-  Future<void> _handleGameComplete() async {
-    final int completionTime = _stopwatch.elapsed.inSeconds;
+  Future<void> _handleGameComplete({required int correctCount}) async {
+    final int completionTime = _stopwatch.elapsed.inSeconds > 0
+        ? _stopwatch.elapsed.inSeconds
+        : 1;
     
-    double accuracy = 100 - (_mistakes * 25.0);
-    int accuracyInt = accuracy.clamp(0, 100).toInt();
+    // Base accuracy: percentage of target items correctly identified
+    final double baseAccuracy = (_targetCount > 0)
+        ? (correctCount / _targetCount) * 100.0
+        : 0.0;
+
+    // Deduct penalties for mistakes and hints
+    // Mistakes: -10% per distractor selected across all attempts
+    // Hints: -8% per hint used
+    final double penalty = (_totalMistakes * 10.0) + (_hintsUsed * 8.0);
+    final double finalAccuracy = (baseAccuracy - penalty).clamp(15.0, 100.0);
+    final int accuracyInt = finalAccuracy.round();
+
+    // Reaction time per attempt
+    final double avgReactionTime = _attempts > 0
+        ? (completionTime * 1000.0) / _attempts
+        : (completionTime * 1000.0);
+
+    // Standard NeuroVerse cognitive score
+    final double cogScore = (finalAccuracy * _currentDifficulty) - (completionTime * 0.1) - (_totalMistakes * 5.0);
+    final String currentUserId = FirebaseAuth.instance.currentUser?.uid ?? 'guest_user';
     
     final session = GameSession(
       id: const Uuid().v4(),
       gameId: 'memory_recall',
-      patientId: 'mock_patient_id',
+      patientId: currentUserId,
       timestamp: DateTime.now(),
       difficultyLevel: _currentDifficulty,
       score: accuracyInt,
       accuracyPercentage: accuracyInt,
       completionTimeSeconds: completionTime,
-      mistakes: _mistakes,
+      mistakes: _totalMistakes,
       hintsUsed: _hintsUsed,
+      gameCategory: 'Memory & Recognition',
+      reactionTimeAverageMs: avgReactionTime,
+      cognitiveScore: cogScore > 0 ? cogScore : 0.0,
     );
 
     final hiveService = context.read<app_hive.HiveService>();
@@ -239,7 +313,7 @@ class _MemoryRecallScreenState extends State<MemoryRecallScreen> {
         MaterialPageRoute(
           builder: (context) => GameResultsScreen(
             totalChallenges: _targetCount, 
-            completedChallenges: _targetCount,
+            completedChallenges: correctCount,
             accuracy: accuracyScore,
             currentLevel: _currentDifficulty,
             nextLevel: nextDifficulty,
@@ -409,7 +483,7 @@ class _MemoryRecallScreenState extends State<MemoryRecallScreen> {
                   ),
                 ),
               ),
-            ] else
+            ] else ...[
               Expanded(
                 child: GridView.builder(
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -529,6 +603,32 @@ class _MemoryRecallScreenState extends State<MemoryRecallScreen> {
                   },
                 ),
               ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                height: 54,
+                child: ElevatedButton.icon(
+                  onPressed: _selectedItems.length == _targetCount ? _checkResults : null,
+                  icon: const Icon(Icons.check_circle_rounded),
+                  label: Text(
+                    _selectedItems.length == _targetCount
+                        ? context.tr('check_selection')
+                        : "${context.tr('select_images')} (${_selectedItems.length}/$_targetCount)",
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF00796B),
+                    foregroundColor: Colors.white,
+                    disabledBackgroundColor: isDark ? Colors.white12 : Colors.grey.shade300,
+                    disabledForegroundColor: isDark ? Colors.white38 : Colors.grey.shade500,
+                    elevation: _selectedItems.length == _targetCount ? 3 : 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),
