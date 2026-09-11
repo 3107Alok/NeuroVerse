@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/localization/app_translations.dart';
 import '../../models/phc_patient_model.dart';
 import '../../data/phc_repository.dart';
 
@@ -15,33 +16,6 @@ class AshaSkipBottomSheet extends StatefulWidget {
 class _AshaSkipBottomSheetState extends State<AshaSkipBottomSheet> {
   String _selectedReason = 'not_home';
 
-  final List<Map<String, String>> _reasons = [
-    {
-      'id': 'not_home',
-      'icon': '🏠',
-      'title': 'Ghar par nahi mile (Out of Home / Farm)',
-      'subtitle': 'Elder was away at agricultural fields or neighboring house',
-    },
-    {
-      'id': 'unwell',
-      'icon': '😴',
-      'title': 'Bimar hain / So rahe the (Unwell / Asleep)',
-      'subtitle': 'Patient was resting or experiencing temporary discomfort',
-    },
-    {
-      'id': 'flood_inaccessible',
-      'icon': '🌧️',
-      'title': 'Mausam / Baadh (Flood / Road Inaccessible)',
-      'subtitle': 'Waterlogging or heavy rain prevented household approach',
-    },
-    {
-      'id': 'refused',
-      'icon': '❌',
-      'title': 'Parikshan se inkaar (Refused Test)',
-      'subtitle': 'Patient or family requested to reschedule for another day',
-    },
-  ];
-
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -51,6 +25,33 @@ class _AshaSkipBottomSheetState extends State<AshaSkipBottomSheet> {
     final statusDotColor = isCritical
         ? const Color(0xFFDC2626)
         : (p.status == 'visited_today' ? const Color(0xFF10B981) : const Color(0xFFF59E0B));
+
+    final reasons = [
+      {
+        'id': 'not_home',
+        'icon': '🏠',
+        'title': context.tr('skip_reason_not_home_title'),
+        'subtitle': context.tr('skip_reason_not_home_sub'),
+      },
+      {
+        'id': 'unwell',
+        'icon': '😴',
+        'title': context.tr('skip_reason_unwell_title'),
+        'subtitle': context.tr('skip_reason_unwell_sub'),
+      },
+      {
+        'id': 'flood_inaccessible',
+        'icon': '🌧️',
+        'title': context.tr('skip_reason_flood_title'),
+        'subtitle': context.tr('skip_reason_flood_sub'),
+      },
+      {
+        'id': 'refused',
+        'icon': '❌',
+        'title': context.tr('skip_reason_refused_title'),
+        'subtitle': context.tr('skip_reason_refused_sub'),
+      },
+    ];
 
     return Container(
       decoration: BoxDecoration(
@@ -119,7 +120,7 @@ class _AshaSkipBottomSheetState extends State<AshaSkipBottomSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Log Skipped Visit',
+                        context.tr('skip_bottom_title'),
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
@@ -129,7 +130,7 @@ class _AshaSkipBottomSheetState extends State<AshaSkipBottomSheet> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'ASHA Field Protocol • Reason will notify PHC',
+                        context.tr('skip_bottom_sub'),
                         style: TextStyle(
                           fontSize: 11.5,
                           color: isDark ? Colors.white60 : const Color(0xFF64748B),
@@ -151,7 +152,7 @@ class _AshaSkipBottomSheetState extends State<AshaSkipBottomSheet> {
                     padding: const EdgeInsets.all(8),
                     constraints: const BoxConstraints(),
                     onPressed: () => Navigator.pop(context),
-                    tooltip: 'Close',
+                    tooltip: context.tr('close'),
                   ),
                 ),
               ],
@@ -209,7 +210,7 @@ class _AshaSkipBottomSheetState extends State<AshaSkipBottomSheet> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${p.name} (${p.age} yrs)',
+                          '${p.name} (${p.age} ${context.tr('field_age_yrs')})',
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w800,
@@ -220,7 +221,7 @@ class _AshaSkipBottomSheetState extends State<AshaSkipBottomSheet> {
                         ),
                         const SizedBox(height: 1),
                         Text(
-                          '${p.houseNo} • ${p.village}',
+                          '${p.houseNo} • ${context.localizeVillage(p.village)}',
                           style: TextStyle(
                             fontSize: 11.5,
                             color: isDark ? Colors.white60 : const Color(0xFF4A6B63),
@@ -237,7 +238,7 @@ class _AshaSkipBottomSheetState extends State<AshaSkipBottomSheet> {
             const SizedBox(height: 14),
 
             Text(
-              'SELECT REASON FOR SKIPPING SCREENING:',
+              context.tr('skip_select_reason'),
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w800,
@@ -248,7 +249,7 @@ class _AshaSkipBottomSheetState extends State<AshaSkipBottomSheet> {
             const SizedBox(height: 10),
 
             // Selectable Reason Cards
-            ..._reasons.map((r) {
+            ...reasons.map((r) {
               final isSelected = _selectedReason == r['id'];
               return InkWell(
                 onTap: () => setState(() => _selectedReason = r['id']!),
@@ -372,7 +373,7 @@ class _AshaSkipBottomSheetState extends State<AshaSkipBottomSheet> {
                     SnackBar(
                       backgroundColor: AppColors.warning,
                       content: Text(
-                        'Skipped visit logged for ${widget.patient.name}. Reason will be sent to PHC.',
+                        context.tr('skip_logged_snack', params: {'name': widget.patient.name}),
                       ),
                     ),
                   );
@@ -386,9 +387,9 @@ class _AshaSkipBottomSheetState extends State<AshaSkipBottomSheet> {
                     borderRadius: BorderRadius.circular(14),
                   ),
                 ),
-                child: const Text(
-                  'Confirm & Save Skip Log',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                child: Text(
+                  context.tr('skip_confirm_btn'),
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                 ),
               ),
             ),

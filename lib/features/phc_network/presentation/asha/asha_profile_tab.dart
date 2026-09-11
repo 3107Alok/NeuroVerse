@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import '../../../../providers/app_provider.dart';
-import '../../../../data/local/hive_service.dart';
-import '../../../auth/auth_screen.dart';
+import '../../../../core/localization/app_translations.dart';
 import '../../data/phc_repository.dart';
 import '../../models/phc_asha_model.dart';
 import 'caregiver_illustration_painter.dart';
+import '../../../patient/common/language_selection_sheet.dart';
+import '../../../patient/common/logout_confirm_dialog.dart';
 
 class AshaProfileTab extends StatefulWidget {
-  const AshaProfileTab({super.key});
+  final bool isStandalone;
+  const AshaProfileTab({super.key, this.isStandalone = false});
 
   @override
   State<AshaProfileTab> createState() => _AshaProfileTabState();
@@ -80,21 +81,21 @@ class _AshaProfileTabState extends State<AshaProfileTab> {
                           child: const Icon(Icons.badge_rounded, color: Colors.white, size: 20),
                         ),
                         const SizedBox(width: 12),
-                        const Expanded(
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Edit Personal Details',
-                                style: TextStyle(
+                                context.tr('asha_edit_personal_details'),
+                                style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 17,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
                               Text(
-                                'Update frontline worker profile records',
-                                style: TextStyle(color: Colors.white70, fontSize: 11),
+                                context.tr('asha_update_worker_records'),
+                                style: const TextStyle(color: Colors.white70, fontSize: 11),
                               ),
                             ],
                           ),
@@ -148,7 +149,7 @@ class _AshaProfileTabState extends State<AshaProfileTab> {
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        'PHC FACILITY CODE (LOCKED)',
+                                        context.tr('asha_phc_code_locked'),
                                         style: TextStyle(
                                           fontSize: 9.5,
                                           fontWeight: FontWeight.w800,
@@ -158,7 +159,7 @@ class _AshaProfileTabState extends State<AshaProfileTab> {
                                       ),
                                       const SizedBox(height: 1),
                                       Text(
-                                        asha.facilityCode.isNotEmpty ? asha.facilityCode : 'No Code Set',
+                                        asha.facilityCode.isNotEmpty ? asha.facilityCode : context.tr('not_set'),
                                         style: TextStyle(
                                           fontWeight: FontWeight.bold,
                                           fontSize: 14,
@@ -175,7 +176,7 @@ class _AshaProfileTabState extends State<AshaProfileTab> {
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                   child: Text(
-                                    'Non-Editable',
+                                    context.tr('asha_non_editable'),
                                     style: TextStyle(
                                       fontSize: 10.5,
                                       fontWeight: FontWeight.bold,
@@ -192,7 +193,7 @@ class _AshaProfileTabState extends State<AshaProfileTab> {
                             controller: nameController,
                             style: TextStyle(color: isDark ? Colors.white : const Color(0xFF1B3B36)),
                             decoration: InputDecoration(
-                              labelText: 'Full Name',
+                              labelText: context.tr('field_full_name'),
                               labelStyle: TextStyle(color: isDark ? Colors.white70 : const Color(0xFF475569)),
                               prefixIcon: const Icon(Icons.person_outline_rounded, size: 20, color: Color(0xFF00796B)),
                               filled: true,
@@ -212,7 +213,7 @@ class _AshaProfileTabState extends State<AshaProfileTab> {
                                   keyboardType: TextInputType.number,
                                   style: TextStyle(color: isDark ? Colors.white : const Color(0xFF1B3B36)),
                                   decoration: InputDecoration(
-                                    labelText: 'Age',
+                                    labelText: context.tr('field_age'),
                                     labelStyle: TextStyle(color: isDark ? Colors.white70 : const Color(0xFF475569)),
                                     prefixIcon: const Icon(Icons.calendar_today_outlined, size: 18, color: Color(0xFF00796B)),
                                     filled: true,
@@ -231,7 +232,7 @@ class _AshaProfileTabState extends State<AshaProfileTab> {
                                   keyboardType: TextInputType.phone,
                                   style: TextStyle(color: isDark ? Colors.white : const Color(0xFF1B3B36)),
                                   decoration: InputDecoration(
-                                    labelText: 'Phone',
+                                    labelText: context.tr('field_phone'),
                                     labelStyle: TextStyle(color: isDark ? Colors.white70 : const Color(0xFF475569)),
                                     prefixIcon: const Icon(Icons.phone_outlined, size: 18, color: Color(0xFF00796B)),
                                     filled: true,
@@ -250,7 +251,7 @@ class _AshaProfileTabState extends State<AshaProfileTab> {
                             controller: clusterController,
                             style: TextStyle(color: isDark ? Colors.white : const Color(0xFF1B3B36)),
                             decoration: InputDecoration(
-                              labelText: 'Assigned Village Cluster',
+                              labelText: context.tr('asha_assigned_cluster'),
                               labelStyle: TextStyle(color: isDark ? Colors.white70 : const Color(0xFF475569)),
                               prefixIcon: const Icon(Icons.location_on_outlined, size: 20, color: Color(0xFF00796B)),
                               filled: true,
@@ -291,9 +292,9 @@ class _AshaProfileTabState extends State<AshaProfileTab> {
                                 Navigator.pop(ctx);
                                 setState(() {});
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    backgroundColor: Color(0xFF00796B),
-                                    content: Text('ASHA Profile updated successfully! ✓'),
+                                  SnackBar(
+                                    backgroundColor: const Color(0xFF00796B),
+                                    content: Text(context.tr('asha_profile_updated_success')),
                                   ),
                                 );
                               },
@@ -304,7 +305,7 @@ class _AshaProfileTabState extends State<AshaProfileTab> {
                                 padding: const EdgeInsets.symmetric(vertical: 14),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                               ),
-                              child: const Text('Save Profile Changes', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                              child: Text(context.tr('btn_save_changes'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                             ),
                           ),
                         ],
@@ -384,21 +385,21 @@ class _AshaProfileTabState extends State<AshaProfileTab> {
                           child: const Icon(Icons.local_hospital_rounded, color: Colors.white, size: 20),
                         ),
                         const SizedBox(width: 12),
-                        const Expanded(
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Update PHC ID / Location',
-                                style: TextStyle(
+                                context.tr('asha_update_phc_title'),
+                                style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 16,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
                               Text(
-                                'Re-assign community health jurisdiction',
-                                style: TextStyle(color: Colors.white70, fontSize: 11),
+                                context.tr('asha_update_phc_sub'),
+                                style: const TextStyle(color: Colors.white70, fontSize: 11),
                               ),
                             ],
                           ),
@@ -430,7 +431,7 @@ class _AshaProfileTabState extends State<AshaProfileTab> {
                           textCapitalization: TextCapitalization.characters,
                           style: TextStyle(color: isDark ? Colors.white : const Color(0xFF1B3B36)),
                           decoration: InputDecoration(
-                            labelText: 'PHC Facility Code / ID *',
+                            labelText: context.tr('asha_phc_code_input'),
                             labelStyle: TextStyle(color: isDark ? Colors.white70 : const Color(0xFF475569)),
                             hintText: 'e.g. PHC-JHT-108',
                             prefixIcon: const Icon(Icons.pin_outlined, size: 20, color: Color(0xFF00796B)),
@@ -446,7 +447,7 @@ class _AshaProfileTabState extends State<AshaProfileTab> {
                           controller: villageController,
                           style: TextStyle(color: isDark ? Colors.white : const Color(0xFF1B3B36)),
                           decoration: InputDecoration(
-                            labelText: 'Assigned Village Cluster',
+                            labelText: context.tr('asha_assigned_cluster'),
                             labelStyle: TextStyle(color: isDark ? Colors.white70 : const Color(0xFF475569)),
                             hintText: 'e.g. Majuli North, Teok',
                             prefixIcon: const Icon(Icons.location_city_outlined, size: 20, color: Color(0xFF00796B)),
@@ -480,9 +481,9 @@ class _AshaProfileTabState extends State<AshaProfileTab> {
                               final newCode = phcController.text.trim();
                               if (newCode.isEmpty) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
+                                  SnackBar(
                                     backgroundColor: Colors.red,
-                                    content: Text('Kripya valid PHC Facility Code dalein!'),
+                                    content: Text(context.tr('asha_valid_phc_warning')),
                                   ),
                                 );
                                 return;
@@ -499,13 +500,13 @@ class _AshaProfileTabState extends State<AshaProfileTab> {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                     backgroundColor: const Color(0xFF00796B),
-                                    content: Text('PHC ID updated to "$newCode"! Approval request sent to Medical Officer. ✓'),
+                                    content: Text(context.tr('asha_phc_updated_snack', params: {'code': newCode})),
                                   ),
                                 );
                               }
                             },
                             icon: const Icon(Icons.check_circle_rounded, size: 18, color: Colors.white),
-                            label: const Text('Save PHC Details', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                            label: Text(context.tr('asha_save_phc_btn'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Colors.transparent,
                               shadowColor: Colors.transparent,
@@ -528,148 +529,7 @@ class _AshaProfileTabState extends State<AshaProfileTab> {
   }
 
   void _showLanguageDialog() {
-    final appProvider = context.read<AppProvider>();
-    final languages = [
-      {'code': 'en', 'name': 'English', 'sub': 'Default System'},
-      {'code': 'hi', 'name': 'हिंदी (Hindi)', 'sub': 'राष्ट्रभाषा'},
-      {'code': 'bn', 'name': 'বাংলা (Bengali)', 'sub': 'আঞ্চলিক'},
-      {'code': 'as', 'name': 'অসমীয়া (Assamese)', 'sub': 'NER Regional'},
-      {'code': 'mni', 'name': 'মণিপুরী (Manipuri)', 'sub': 'NER Regional'},
-      {'code': 'miz', 'name': 'Mizo', 'sub': 'NER Regional'},
-    ];
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (ctx) {
-        final isDark = Theme.of(ctx).brightness == Brightness.dark;
-        final theme = Theme.of(ctx);
-
-        return Container(
-          decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF162422) : theme.cardColor,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.45 : 0.16),
-                blurRadius: 28,
-                offset: const Offset(0, -4),
-              ),
-            ],
-          ),
-          child: SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Drag Handle
-                  Center(
-                    child: Container(
-                      width: 38,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: isDark ? Colors.white24 : Colors.grey.shade300,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Header
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF00796B).withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Icon(Icons.translate_rounded, color: Color(0xFF00796B), size: 20),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          'Select Display Language',
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
-                            color: isDark ? Colors.white : const Color(0xFF0F172A),
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        icon: Icon(Icons.close_rounded, size: 20, color: isDark ? Colors.white60 : Colors.grey.shade600),
-                        onPressed: () => Navigator.pop(ctx),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-
-                  // Language List
-                  ...languages.map((l) {
-                    final isSelected = appProvider.userLanguage == l['name'];
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? const Color(0xFF00796B).withValues(alpha: isDark ? 0.22 : 0.08)
-                            : (isDark ? const Color(0xFF1E2827) : const Color(0xFFF8FAFC)),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: isSelected
-                              ? const Color(0xFF00796B)
-                              : (isDark ? const Color(0xFF2E403D) : const Color(0xFFE2ECE8)),
-                          width: isSelected ? 1.5 : 1.0,
-                        ),
-                      ),
-                      child: ListTile(
-                        dense: true,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                        title: Text(
-                          l['name']!,
-                          style: TextStyle(
-                            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                            fontSize: 14,
-                            color: isSelected
-                                ? const Color(0xFF00796B)
-                                : (isDark ? Colors.white : const Color(0xFF1B3B36)),
-                          ),
-                        ),
-                        subtitle: Text(
-                          l['sub']!,
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: isDark ? Colors.white54 : Colors.grey.shade600,
-                          ),
-                        ),
-                        trailing: isSelected
-                            ? const Icon(Icons.check_circle_rounded, color: Color(0xFF00796B), size: 20)
-                            : null,
-                        onTap: () {
-                          appProvider.setAppLanguage(l['name']!);
-                          Navigator.pop(ctx);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              backgroundColor: const Color(0xFF00796B),
-                              content: Text('Language switched to ${l['name']}! 🌐'),
-                            ),
-                          );
-                        },
-                      ),
-                    );
-                  }),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
+    LanguageSelectionSheet.show(context, isVoice: false);
   }
 
   @override
@@ -684,8 +544,31 @@ class _AshaProfileTabState extends State<AshaProfileTab> {
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
+      appBar: widget.isStandalone
+          ? AppBar(
+              backgroundColor: theme.scaffoldBackgroundColor,
+              elevation: 0,
+              centerTitle: false,
+              title: Text(
+                context.tr('nav_profile'),
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 18,
+                  color: isDark ? Colors.white : const Color(0xFF1E2927),
+                ),
+              ),
+              leading: IconButton(
+                icon: Icon(
+                  Icons.arrow_back_ios_new_rounded,
+                  size: 20,
+                  color: isDark ? Colors.white : const Color(0xFF1E2927),
+                ),
+                onPressed: () => Navigator.pop(context),
+              ),
+            )
+          : null,
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(18, 14, 18, 88),
+        padding: EdgeInsets.fromLTRB(18, widget.isStandalone ? 8 : 14, 18, widget.isStandalone ? 24 : 88),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -794,7 +677,7 @@ class _AshaProfileTabState extends State<AshaProfileTab> {
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
-                            'ASHA ID: ${asha.id}',
+                            context.tr('asha_id_prefix_fmt', params: {'id': asha.id}),
                             style: const TextStyle(
                               fontSize: 10.5,
                               fontWeight: FontWeight.w800,
@@ -827,7 +710,7 @@ class _AshaProfileTabState extends State<AshaProfileTab> {
                               const SizedBox(width: 5),
                               Flexible(
                                 child: Text(
-                                  asha.isApproved ? 'Verified Staff ✓' : 'Awaiting Approval',
+                                  asha.isApproved ? context.tr('status_verified_staff') : context.tr('status_awaiting_approval'),
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.bold,
@@ -911,7 +794,7 @@ class _AshaProfileTabState extends State<AshaProfileTab> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'ASSIGNED PHC CENTRE & ID',
+                              context.tr('asha_assigned_phc_center'),
                               style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w800,
@@ -921,7 +804,7 @@ class _AshaProfileTabState extends State<AshaProfileTab> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              asha.facilityCode.isNotEmpty ? asha.facilityCode : 'No PHC ID Assigned',
+                              asha.facilityCode.isNotEmpty ? asha.facilityCode : context.tr('asha_no_phc_id'),
                               style: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w800,
@@ -955,14 +838,14 @@ class _AshaProfileTabState extends State<AshaProfileTab> {
                               width: 1,
                             ),
                           ),
-                          child: const Row(
+                          child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.edit_location_alt_rounded, size: 13, color: Color(0xFF00796B)),
-                              SizedBox(width: 4),
+                              const Icon(Icons.edit_location_alt_rounded, size: 13, color: Color(0xFF00796B)),
+                              const SizedBox(width: 4),
                               Text(
-                                'Change',
-                                style: TextStyle(
+                                context.tr('asha_change_btn'),
+                                style: const TextStyle(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.bold,
                                   color: Color(0xFF00796B),
@@ -991,7 +874,7 @@ class _AshaProfileTabState extends State<AshaProfileTab> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Agar aapka posting ya PHC jurisdiction change hota hai, to aap yahan se naya PHC ID aur village update kar sakti hain.',
+                            context.tr('asha_phc_jurisdiction_note'),
                             style: TextStyle(
                               fontSize: 11,
                               color: isDark ? Colors.white70 : const Color(0xFF334155),
@@ -1045,7 +928,7 @@ class _AshaProfileTabState extends State<AshaProfileTab> {
                           ),
                           const SizedBox(width: 10),
                           Text(
-                            'Personal Information',
+                            context.tr('personal_information'),
                             style: TextStyle(
                               fontWeight: FontWeight.w800,
                               fontSize: 15.5,
@@ -1057,9 +940,9 @@ class _AshaProfileTabState extends State<AshaProfileTab> {
                       TextButton.icon(
                         onPressed: () => _showEditProfileDialog(asha),
                         icon: const Icon(Icons.mode_edit_outline_rounded, size: 14, color: Color(0xFF00796B)),
-                        label: const Text(
-                          'Edit Details',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: Color(0xFF00796B)),
+                        label: Text(
+                          context.tr('edit_details'),
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: Color(0xFF00796B)),
                         ),
                         style: TextButton.styleFrom(
                           backgroundColor: const Color(0xFF00796B).withValues(alpha: 0.08),
@@ -1073,12 +956,12 @@ class _AshaProfileTabState extends State<AshaProfileTab> {
                   const SizedBox(height: 10),
                   Divider(color: isDark ? Colors.white12 : const Color(0xFFE2ECE8), height: 1),
                   const SizedBox(height: 10),
-                  _buildProfileRow('Full Name', asha.name, Icons.badge_outlined),
-                  _buildProfileRow('Age', '${asha.age} Years', Icons.cake_outlined),
-                  _buildProfileRow('Phone Number', asha.phone, Icons.phone_outlined),
-                  _buildProfileRow('Assigned Cluster', asha.villageCluster, Icons.location_city_outlined),
-                  _buildProfileRow('Supervising Doctor', doctor.name, Icons.medical_services_outlined),
-                  _buildProfileRow('Target Community Elders', '${asha.targetElders} Elders', Icons.groups_outlined),
+                  _buildProfileRow(context.tr('field_full_name'), asha.name, Icons.badge_outlined),
+                  _buildProfileRow(context.tr('field_age'), '${asha.age} ${context.tr('field_age_yrs')}', Icons.cake_outlined),
+                  _buildProfileRow(context.tr('field_phone'), asha.phone, Icons.phone_outlined),
+                  _buildProfileRow(context.tr('asha_assigned_cluster'), asha.villageCluster.trim().isEmpty ? context.tr('not_assigned') : context.localizeVillage(asha.villageCluster), Icons.location_city_outlined),
+                  _buildProfileRow(context.tr('asha_supervising_doctor'), doctor.name, Icons.medical_services_outlined),
+                  _buildProfileRow(context.tr('asha_target_elders'), '${asha.targetElders} ${context.tr('elders_count_suffix')}', Icons.groups_outlined),
                 ],
               ),
             ),
@@ -1119,7 +1002,7 @@ class _AshaProfileTabState extends State<AshaProfileTab> {
                       ),
                       const SizedBox(width: 10),
                       Text(
-                        'App Preferences',
+                        context.tr('app_preferences'),
                         style: TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 15.5,
@@ -1159,7 +1042,7 @@ class _AshaProfileTabState extends State<AshaProfileTab> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'App Display Language',
+                                    context.tr('app_display_language'),
                                     style: TextStyle(
                                       fontWeight: FontWeight.bold,
                                       fontSize: 14,
@@ -1204,141 +1087,76 @@ class _AshaProfileTabState extends State<AshaProfileTab> {
             ),
             const SizedBox(height: 14),
 
-            // 5. SESSION & ROLE MANAGEMENT (LOGOUT)
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF261818) : const Color(0xFFFEF2F2),
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(
-                  color: const Color(0xFFFCA5A5).withValues(alpha: isDark ? 0.3 : 0.6),
-                  width: 1.2,
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFDC2626).withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Icon(Icons.manage_accounts_outlined, size: 18, color: Color(0xFFDC2626)),
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        'Session & Role Management',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 15.5,
-                          color: isDark ? Colors.white : const Color(0xFF991B1B),
-                        ),
+            // 5. AESTHETIC LOG OUT BUTTON CARD
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: () => LogoutConfirmDialog.show(context),
+                borderRadius: BorderRadius.circular(18),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+                  decoration: BoxDecoration(
+                    color: isDark ? const Color(0xFF261414) : const Color(0xFFFEF2F2),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: isDark ? const Color(0xFF5A2525) : const Color(0xFFFECACA),
+                      width: 1.2,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFFDC2626).withValues(alpha: isDark ? 0.08 : 0.04),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(14),
-                      onTap: () async {
-                        final nav = Navigator.of(context);
-                        final hive = context.read<HiveService>();
-                        final appProvider = context.read<AppProvider>();
-
-                        final confirm = await showDialog<bool>(
-                          context: context,
-                          builder: (c) => AlertDialog(
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-                            title: const Row(
-                              children: [
-                                Icon(Icons.logout_rounded, color: Color(0xFFDC2626), size: 22),
-                                SizedBox(width: 10),
-                                Text('Logout ASHA Session?'),
-                              ],
-                            ),
-                            content: const Text('Are you sure you want to log out of your ASHA worker session? Any unsaved local forms will close.'),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(c, false),
-                                child: const Text('Cancel'),
-                              ),
-                              ElevatedButton(
-                                onPressed: () => Navigator.pop(c, true),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFFDC2626),
-                                  foregroundColor: Colors.white,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                ),
-                                child: const Text('Logout'),
-                              ),
-                            ],
-                          ),
-                        );
-
-                        if (confirm == true) {
-                          try {
-                            await FirebaseAuth.instance.signOut();
-                          } catch (_) {}
-                          await hive.saveUserProfile({});
-                          appProvider.clearUserProfile();
-                          appProvider.clearProgress();
-                          nav.pushAndRemoveUntil(
-                            MaterialPageRoute(builder: (_) => const AuthScreen()),
-                            (route) => false,
-                          );
-                        }
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: isDark ? const Color(0xFF1E1414) : Colors.white,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: const Color(0xFFFCA5A5).withValues(alpha: 0.5),
-                          ),
+                          color: const Color(0xFFDC2626).withValues(alpha: 0.12),
+                          shape: BoxShape.circle,
                         ),
-                        child: Row(
+                        child: const Icon(
+                          Icons.logout_rounded,
+                          color: Color(0xFFDC2626),
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFDC2626).withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: const Icon(Icons.logout_rounded, color: Color(0xFFDC2626), size: 18),
-                            ),
-                            const SizedBox(width: 12),
-                            const Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Logout ASHA Session',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 14,
-                                      color: Color(0xFFDC2626),
-                                    ),
-                                  ),
-                                  SizedBox(height: 1),
-                                  Text(
-                                    'Sign out of frontline health worker account',
-                                    style: TextStyle(fontSize: 11.5, color: Color(0xFF991B1B)),
-                                  ),
-                                ],
+                            Text(
+                              context.tr('logout'),
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFFDC2626),
                               ),
                             ),
-                            const Icon(Icons.chevron_right_rounded, color: Color(0xFFDC2626), size: 20),
+                            const SizedBox(height: 2),
+                            Text(
+                              context.tr('sign_out_device'),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                              ),
+                            ),
                           ],
                         ),
                       ),
-                    ),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        color: Color(0xFFDC2626),
+                        size: 22,
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ],
@@ -1373,12 +1191,18 @@ class _AshaProfileTabState extends State<AshaProfileTab> {
               ),
             ),
           ),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.bold,
-              color: isDark ? Colors.white : const Color(0xFF0F172A),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              value,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.bold,
+                color: isDark ? Colors.white : const Color(0xFF0F172A),
+              ),
+              textAlign: TextAlign.end,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
         ],

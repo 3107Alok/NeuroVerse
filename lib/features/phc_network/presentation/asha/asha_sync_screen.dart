@@ -49,7 +49,7 @@ class _AshaSyncScreenState extends State<AshaSyncScreen> {
                 borderRadius: BorderRadius.circular(24),
                 boxShadow: [
                   BoxShadow(
-                    color: AppColors.primary.withOpacity(0.2),
+                    color: AppColors.primary.withValues(alpha: 0.2),
                     blurRadius: 15,
                     offset: const Offset(0, 8),
                   ),
@@ -63,7 +63,7 @@ class _AshaSyncScreenState extends State<AshaSyncScreen> {
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.18),
+                          color: Colors.white.withValues(alpha: 0.18),
                           borderRadius: BorderRadius.circular(14),
                         ),
                         child: Icon(
@@ -88,7 +88,10 @@ class _AshaSyncScreenState extends State<AshaSyncScreen> {
                               ),
                             ),
                             Text(
-                              'Linked Facility: ${doctor.facilityCode} (${doctor.hospitalName})',
+                              context.tr('sync_linked_facility_fmt', params: {
+                                'code': doctor.facilityCode,
+                                'hospital': doctor.hospitalName,
+                              }),
                               style: const TextStyle(color: Colors.white70, fontSize: 11),
                             ),
                           ],
@@ -99,8 +102,10 @@ class _AshaSyncScreenState extends State<AshaSyncScreen> {
                   const SizedBox(height: 16),
                   Text(
                     asha.lastSyncTime != null
-                        ? 'Pichhla Sync: Aaj ${asha.lastSyncTime!.hour}:${asha.lastSyncTime!.minute.toString().padLeft(2, '0')}'
-                        : 'Abhi tak sync nahi hua',
+                        ? context.tr('sync_last_sync_fmt', params: {
+                            'time': '${asha.lastSyncTime!.hour}:${asha.lastSyncTime!.minute.toString().padLeft(2, '0')}'
+                          })
+                        : context.tr('sync_never'),
                     style: const TextStyle(color: Colors.white70, fontSize: 12),
                   ),
                   const SizedBox(height: 16),
@@ -129,7 +134,7 @@ class _AshaSyncScreenState extends State<AshaSyncScreen> {
                             child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                           )
                         : const Icon(Icons.sync_rounded),
-                    label: Text(_isSyncing ? 'Syncing...' : context.tr('asha_sync_cloud')),
+                    label: Text(_isSyncing ? context.tr('sync_syncing') : context.tr('asha_sync_cloud')),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.white,
                       foregroundColor: AppColors.primaryDark,
@@ -150,7 +155,7 @@ class _AshaSyncScreenState extends State<AshaSyncScreen> {
                 borderRadius: BorderRadius.circular(20),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.04),
+                    color: Colors.black.withValues(alpha: 0.04),
                     blurRadius: 10,
                     offset: const Offset(0, 4),
                   ),
@@ -162,12 +167,12 @@ class _AshaSyncScreenState extends State<AshaSyncScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'Monthly Cluster Target',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                      Text(
+                        context.tr('sync_cluster_target'),
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                       ),
                       Text(
-                        '${(progress * 100).toInt()}% Done',
+                        context.tr('sync_done_pct_fmt', params: {'pct': (progress * 100).toInt().toString()}),
                         style: const TextStyle(
                           color: AppColors.primary,
                           fontWeight: FontWeight.bold,
@@ -190,9 +195,9 @@ class _AshaSyncScreenState extends State<AshaSyncScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: [
-                      _buildMiniStat('Visited', '$totalVisited', Colors.green),
-                      _buildMiniStat('Skipped', '$totalSkipped', Colors.orange),
-                      _buildMiniStat('Total Target', '$target', Colors.blueGrey),
+                      _buildMiniStat(context.tr('sync_stat_visited'), '$totalVisited', Colors.green),
+                      _buildMiniStat(context.tr('sync_stat_skipped'), '$totalSkipped', Colors.orange),
+                      _buildMiniStat(context.tr('sync_stat_total_target'), '$target', Colors.blueGrey),
                     ],
                   ),
                 ],
@@ -201,29 +206,32 @@ class _AshaSyncScreenState extends State<AshaSyncScreen> {
             const SizedBox(height: 24),
 
             // Export Reports Section
-            const Text(
-              'REPORTS & TELE-COMMUNICATION',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey),
+            Text(
+              context.tr('sync_reports_heading'),
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey),
             ),
             const SizedBox(height: 12),
             _buildActionTile(
               icon: Icons.picture_as_pdf_outlined,
-              title: 'Monthly Gramin Screening Report (PDF)',
-              subtitle: 'Generate printable summary for PHC Medical Officer',
+              title: context.tr('sync_pdf_title'),
+              subtitle: context.tr('sync_pdf_sub'),
               onTap: () {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Monthly PHC Report generated for sharing! 📄')),
+                  SnackBar(content: Text(context.tr('sync_pdf_snack'))),
                 );
               },
             ),
             const SizedBox(height: 10),
             _buildActionTile(
               icon: Icons.chat_bubble_outline_rounded,
-              title: 'Send WhatsApp Summary to Doctor',
-              subtitle: 'Doctor ${doctor.name} (${doctor.phone})',
+              title: context.tr('sync_whatsapp_title'),
+              subtitle: context.tr('sync_doctor_contact_sub', params: {
+                'name': doctor.name,
+                'phone': doctor.phone,
+              }),
               onTap: () {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Field summary prepared for Dr. ${doctor.name}! 📱')),
+                  SnackBar(content: Text(context.tr('sync_whatsapp_snack_fmt', params: {'doctor': doctor.name}))),
                 );
               },
             ),
@@ -258,7 +266,7 @@ class _AshaSyncScreenState extends State<AshaSyncScreen> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
+            color: Colors.black.withValues(alpha: 0.03),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -268,7 +276,7 @@ class _AshaSyncScreenState extends State<AshaSyncScreen> {
         leading: Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: AppColors.primary.withOpacity(0.08),
+            color: AppColors.primary.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(10),
           ),
           child: Icon(icon, color: AppColors.primary),

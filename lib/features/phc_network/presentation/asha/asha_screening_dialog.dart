@@ -2,8 +2,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../app/theme/app_colors.dart';
-import '../../../../providers/app_provider.dart';
 import '../../../../core/services/voice_service.dart';
+import '../../../../core/localization/app_translations.dart';
 import '../../models/phc_patient_model.dart';
 import '../../data/phc_repository.dart';
 
@@ -29,15 +29,15 @@ class _AshaScreeningDialogState extends State<AshaScreeningDialog> {
   bool _showingMemoryTarget = true;
   int _countdown = 4;
   Timer? _countdownTimer;
-  final Set<String> _selectedItems = {};
-  final List<String> _correctItems = ['👒 Jaapi', '🪘 Dhol', '🍃 Chai Patti'];
-  final List<String> _allItems = [
-    '👒 Jaapi',
-    '🪘 Dhol',
-    '🍃 Chai Patti',
-    '🎣 Machhli',
-    '🌸 Phool',
-    '🪔 Diya',
+  final Set<String> _selectedItemKeys = {};
+  final List<String> _correctItemKeys = ['game_item_jaapi', 'game_item_dhol', 'game_item_tea'];
+  final List<Map<String, String>> _allCulturalItems = [
+    {'key': 'game_item_jaapi', 'icon': '👒'},
+    {'key': 'game_item_dhol', 'icon': '🪘'},
+    {'key': 'game_item_tea', 'icon': '🍃'},
+    {'key': 'game_item_fish', 'icon': '🎣'},
+    {'key': 'game_item_flower', 'icon': '🌸'},
+    {'key': 'game_item_lamp', 'icon': '🪔'},
   ];
 
   // Phase 3 State (Number Tap)
@@ -59,53 +59,15 @@ class _AshaScreeningDialogState extends State<AshaScreeningDialog> {
   }
 
   void _playVoiceInstructions(BuildContext context) {
-    final appProvider = context.read<AppProvider>();
-    final lang = appProvider.userLanguage ?? 'English';
     final voiceService = context.read<VoiceService>();
 
     String textToSpeak = '';
     if (_currentPhase == 1) {
-      if (lang.contains('Assamese') || lang.contains('অসমীয়া')) {
-        textToSpeak = 'আজিকালি কি সময় আৰু কি ঋতু চলি আছে? জ্যেষ্ঠজনক সোধক।';
-      } else if (lang.contains('Bengali') || lang.contains('বাংলা')) {
-        textToSpeak = 'আজ কি সময় এবং কি ঋতু চলছে? বয়স্ক ব্যক্তিকে জিজ্ঞাসা করুন।';
-      } else if (lang.contains('Manipuri') || lang.contains('মণিপুরী')) {
-        textToSpeak = 'হৌজিক মতম অমসুং ঋতু করি চৎলিগে? অহলদা হংবীয়ু।';
-      } else if (lang.contains('Mizo')) {
-        textToSpeak = 'Vawiin hun leh thlasik/nipui engnge a nih zawt rawh.';
-      } else if (lang.contains('Hindi') || lang.contains('हिंदी')) {
-        textToSpeak = 'बुजुर्ग से पूछें: आज कौन सा पहर और कौन सा मौसम चल रहा है?';
-      } else {
-        textToSpeak = 'Ask the elder: What time of the day and season is it right now?';
-      }
+      textToSpeak = context.tr('screening_voice_phase1');
     } else if (_currentPhase == 2) {
-      if (lang.contains('Assamese') || lang.contains('অসমীয়া')) {
-        textToSpeak = 'এই তিনিটা বস্তু মনত ৰাখক: জাপি, ঢোল আৰু চাহ পাত।';
-      } else if (lang.contains('Bengali') || lang.contains('বাংলা')) {
-        textToSpeak = 'এই তিনটি জিনিস মনে রাখুন: জাপি, ঢোল এবং চা পাতা।';
-      } else if (lang.contains('Manipuri') || lang.contains('মণিপুরী')) {
-        textToSpeak = 'মসিগী পোৎলম অহুমসি নীংশিংবীয়ু: জাপি, ঢোল অমসুং চা পাতা।';
-      } else if (lang.contains('Mizo')) {
-        textToSpeak = 'He thil pathum hi hre reng rawh: Jaapi, Dhol, leh Thingpui Hnah.';
-      } else if (lang.contains('Hindi') || lang.contains('हिंदी')) {
-        textToSpeak = 'इन तीन चीज़ों को ध्यान से याद रखें: जापी, ढोल और चाय पत्ती।';
-      } else {
-        textToSpeak = 'Remember these three items: Jaapi, Dhol, and Tea leaves.';
-      }
+      textToSpeak = context.tr('screening_voice_phase2');
     } else if (_currentPhase == 3) {
-      if (lang.contains('Assamese') || lang.contains('অসমীয়া')) {
-        textToSpeak = 'সংখ্যাবোৰ এক, দুই, তিনি আৰু চাৰি ক্ৰমত টিপক।';
-      } else if (lang.contains('Bengali') || lang.contains('বাংলা')) {
-        textToSpeak = 'সংখ্যাগুলো এক, দুই, তিন এবং চার ক্রমানুসারে স্পর্শ করুন।';
-      } else if (lang.contains('Manipuri') || lang.contains('মণিপুরী')) {
-        textToSpeak = 'মশীং অম, অনী, অহুম, মরি মথং মনাও চুম্না নম্বীয়ু।';
-      } else if (lang.contains('Mizo')) {
-        textToSpeak = 'Nambar 1, 2, 3, 4 hi a indawt zelin hmet rawh.';
-      } else if (lang.contains('Hindi') || lang.contains('हिंदी')) {
-        textToSpeak = 'स्क्रीन पर दिए गए अंकों को एक, दो, तीन और चार के क्रम में छुएं।';
-      } else {
-        textToSpeak = 'Tap the numbers in order: 1, 2, 3, and 4.';
-      }
+      textToSpeak = context.tr('screening_voice_phase3');
     }
 
     if (textToSpeak.isNotEmpty) {
@@ -119,7 +81,7 @@ class _AshaScreeningDialogState extends State<AshaScreeningDialog> {
               const Icon(Icons.volume_up_rounded, color: Colors.white, size: 18),
               const SizedBox(width: 8),
               Expanded(
-                child: Text('Speaking ($lang): "$textToSpeak"', style: const TextStyle(fontSize: 11)),
+                child: Text('🔊 "$textToSpeak"', style: const TextStyle(fontSize: 11)),
               ),
             ],
           ),
@@ -167,7 +129,7 @@ class _AshaScreeningDialogState extends State<AshaScreeningDialog> {
           borderRadius: BorderRadius.circular(28),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.15),
+              color: Colors.black.withValues(alpha: 0.15),
               blurRadius: 20,
               offset: const Offset(0, 10),
             ),
@@ -193,16 +155,16 @@ class _AshaScreeningDialogState extends State<AshaScreeningDialog> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'Gramin Khel Parikshan 🌸',
-                            style: TextStyle(
+                          Text(
+                            context.tr('game_title'),
+                            style: const TextStyle(
                               color: Colors.white,
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                           Text(
-                            'Elder: ${widget.patient.name} (${widget.patient.age}Y)',
+                            '${context.tr('elder_label')}: ${widget.patient.name} (${widget.patient.age} ${context.tr('field_age_yrs')})',
                             style: const TextStyle(color: Colors.white70, fontSize: 12),
                           ),
                         ],
@@ -210,7 +172,7 @@ class _AshaScreeningDialogState extends State<AshaScreeningDialog> {
                     ),
                     if (_currentPhase < 4) ...[
                       IconButton(
-                        tooltip: 'Voice Guidance / Bol kar batayein',
+                        tooltip: context.tr('voice_guidance'),
                         icon: Container(
                           padding: const EdgeInsets.all(5),
                           decoration: BoxDecoration(
@@ -229,7 +191,7 @@ class _AshaScreeningDialogState extends State<AshaScreeningDialog> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
-                          'Kadam $_currentPhase/3',
+                          context.tr('game_step_fmt', params: {'step': _currentPhase.toString(), 'total': '3'}),
                           style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
                         ),
                       ),
@@ -275,48 +237,48 @@ class _AshaScreeningDialogState extends State<AshaScreeningDialog> {
       children: [
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
-                '1. Samay aur Mausam ki Pehchan ☀️',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.primaryDark),
+                context.tr('game_phase1_title'),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.primaryDark),
               ),
             ),
             IconButton(
               icon: const Icon(Icons.volume_up_rounded, color: AppColors.primary, size: 22),
-              tooltip: 'Voice Guidance',
+              tooltip: context.tr('voice_guidance'),
               onPressed: () => _playVoiceInstructions(context),
             ),
           ],
         ),
         const SizedBox(height: 2),
-        const Text(
-          'Dada/Dadi se pooch kar sahi tasveer chunein:',
-          style: TextStyle(fontSize: 13, color: Colors.grey),
+        Text(
+          context.tr('game_ask_elder_picture'),
+          style: const TextStyle(fontSize: 13, color: Colors.grey),
         ),
         const SizedBox(height: 16),
-        const Text(
-          'Abhi din ka kaun sa waqt chal raha hai?',
-          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        Text(
+          context.tr('game_what_time'),
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 10),
         Row(
           children: [
             _buildChoiceCard(
-              title: 'Subah',
+              title: context.tr('game_time_morning'),
               icon: '🌅',
               isSelected: _selectedTime == 'morning',
               onTap: () => setState(() => _selectedTime = 'morning'),
             ),
             const SizedBox(width: 8),
             _buildChoiceCard(
-              title: 'Dopahar',
+              title: context.tr('game_time_afternoon'),
               icon: '☀️',
               isSelected: _selectedTime == 'afternoon',
               onTap: () => setState(() => _selectedTime = 'afternoon'),
             ),
             const SizedBox(width: 8),
             _buildChoiceCard(
-              title: 'Raat',
+              title: context.tr('game_time_night'),
               icon: '🌙',
               isSelected: _selectedTime == 'night',
               onTap: () => setState(() => _selectedTime = 'night'),
@@ -324,29 +286,29 @@ class _AshaScreeningDialogState extends State<AshaScreeningDialog> {
           ],
         ),
         const SizedBox(height: 16),
-        const Text(
-          'Abhi kaun sa mausam (Ritu) hai?',
-          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        Text(
+          context.tr('game_what_season'),
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 10),
         Row(
           children: [
             _buildChoiceCard(
-              title: 'Baarish',
+              title: context.tr('game_season_rainy'),
               icon: '🌧️',
               isSelected: _selectedSeason == 'rainy',
               onTap: () => setState(() => _selectedSeason = 'rainy'),
             ),
             const SizedBox(width: 8),
             _buildChoiceCard(
-              title: 'Sardi / Thand',
+              title: context.tr('game_season_winter'),
               icon: '❄️',
               isSelected: _selectedSeason == 'winter',
               onTap: () => setState(() => _selectedSeason = 'winter'),
             ),
             const SizedBox(width: 8),
             _buildChoiceCard(
-              title: 'Garmi / Dhoop',
+              title: context.tr('game_season_summer'),
               icon: '🌻',
               isSelected: _selectedSeason == 'summer',
               onTap: () => setState(() => _selectedSeason = 'summer'),
@@ -368,7 +330,7 @@ class _AshaScreeningDialogState extends State<AshaScreeningDialog> {
             padding: const EdgeInsets.symmetric(vertical: 14),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
-          child: const Text('Aage Badhein (Kadam 2) ➡️', style: TextStyle(fontWeight: FontWeight.bold)),
+          child: Text(context.tr('game_btn_next_step2'), style: const TextStyle(fontWeight: FontWeight.bold)),
         ),
       ],
     );
@@ -387,7 +349,7 @@ class _AshaScreeningDialogState extends State<AshaScreeningDialog> {
           duration: const Duration(milliseconds: 200),
           padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(
-            color: isSelected ? AppColors.primary.withOpacity(0.1) : Colors.grey.shade50,
+            color: isSelected ? AppColors.primary.withValues(alpha: 0.1) : Colors.grey.shade50,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: isSelected ? AppColors.primary : Colors.grey.shade300,
@@ -422,30 +384,30 @@ class _AshaScreeningDialogState extends State<AshaScreeningDialog> {
       return Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Text(
-              '2. In 3 Cheezon ko Dhyan se Dekhein 🧠',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.primaryDark),
-            ),
-            IconButton(
-              icon: const Icon(Icons.volume_up_rounded, color: AppColors.primary, size: 20),
-              tooltip: 'Voice Guidance',
-              onPressed: () => _playVoiceInstructions(context),
-            ),
-          ],
-        ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                context.tr('game_phase2_title'),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.primaryDark),
+              ),
+              IconButton(
+                icon: const Icon(Icons.volume_up_rounded, color: AppColors.primary, size: 20),
+                tooltip: context.tr('voice_guidance'),
+                onPressed: () => _playVoiceInstructions(context),
+              ),
+            ],
+          ),
           const SizedBox(height: 8),
           Text(
-            '$_countdown second me ye chup jayenge...',
+            context.tr('game_countdown_sub', params: {'count': _countdown.toString()}),
             style: const TextStyle(fontSize: 13, color: Colors.orange, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 24),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: _correctItems.map((item) {
-              final parts = item.split(' ');
+            children: _correctItemKeys.map((key) {
+              final item = _allCulturalItems.firstWhere((it) => it['key'] == key);
               return Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -455,9 +417,9 @@ class _AshaScreeningDialogState extends State<AshaScreeningDialog> {
                 ),
                 child: Column(
                   children: [
-                    Text(parts[0], style: const TextStyle(fontSize: 40)),
+                    Text(item['icon']!, style: const TextStyle(fontSize: 40)),
                     const SizedBox(height: 6),
-                    Text(parts.sublist(1).join(' '), style: const TextStyle(fontWeight: FontWeight.bold)),
+                    Text(context.tr(key), style: const TextStyle(fontWeight: FontWeight.bold)),
                   ],
                 ),
               );
@@ -471,14 +433,14 @@ class _AshaScreeningDialogState extends State<AshaScreeningDialog> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
-          'Kaun si 3 cheezein dikhayi gayi thi?',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.primaryDark),
+        Text(
+          context.tr('game_which_3_items'),
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.primaryDark),
         ),
         const SizedBox(height: 4),
-        const Text(
-          'Dada/Dadi se touch karwayein:',
-          style: TextStyle(fontSize: 13, color: Colors.grey),
+        Text(
+          context.tr('game_ask_elder_touch'),
+          style: const TextStyle(fontSize: 13, color: Colors.grey),
         ),
         const SizedBox(height: 16),
         Expanded(
@@ -486,22 +448,22 @@ class _AshaScreeningDialogState extends State<AshaScreeningDialog> {
             crossAxisCount: 3,
             mainAxisSpacing: 12,
             crossAxisSpacing: 12,
-            children: _allItems.map((item) {
-              final isSelected = _selectedItems.contains(item);
-              final parts = item.split(' ');
+            children: _allCulturalItems.map((item) {
+              final key = item['key']!;
+              final isSelected = _selectedItemKeys.contains(key);
               return GestureDetector(
                 onTap: () {
                   setState(() {
                     if (isSelected) {
-                      _selectedItems.remove(item);
-                    } else if (_selectedItems.length < 3) {
-                      _selectedItems.add(item);
+                      _selectedItemKeys.remove(key);
+                    } else if (_selectedItemKeys.length < 3) {
+                      _selectedItemKeys.add(key);
                     }
                   });
                 },
                 child: Container(
                   decoration: BoxDecoration(
-                    color: isSelected ? AppColors.primary.withOpacity(0.12) : Colors.grey.shade50,
+                    color: isSelected ? AppColors.primary.withValues(alpha: 0.12) : Colors.grey.shade50,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
                       color: isSelected ? AppColors.primary : Colors.grey.shade300,
@@ -511,10 +473,10 @@ class _AshaScreeningDialogState extends State<AshaScreeningDialog> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text(parts[0], style: const TextStyle(fontSize: 32)),
+                      Text(item['icon']!, style: const TextStyle(fontSize: 32)),
                       const SizedBox(height: 4),
                       Text(
-                        parts.sublist(1).join(' '),
+                        context.tr(key),
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 11,
@@ -530,12 +492,12 @@ class _AshaScreeningDialogState extends State<AshaScreeningDialog> {
           ),
         ),
         ElevatedButton(
-          onPressed: _selectedItems.isNotEmpty
+          onPressed: _selectedItemKeys.isNotEmpty
               ? () {
                   // Calculate match score (up to 3 points)
                   int matchCount = 0;
-                  for (var item in _selectedItems) {
-                    if (_correctItems.contains(item)) matchCount++;
+                  for (var key in _selectedItemKeys) {
+                    if (_correctItemKeys.contains(key)) matchCount++;
                   }
                   _totalScore += matchCount;
                   setState(() => _currentPhase = 3);
@@ -547,7 +509,7 @@ class _AshaScreeningDialogState extends State<AshaScreeningDialog> {
             padding: const EdgeInsets.symmetric(vertical: 14),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
-          child: const Text('Aage Badhein (Aakhri Kadam) ➡️', style: TextStyle(fontWeight: FontWeight.bold)),
+          child: Text(context.tr('game_btn_final_step'), style: const TextStyle(fontWeight: FontWeight.bold)),
         ),
       ],
     );
@@ -562,22 +524,22 @@ class _AshaScreeningDialogState extends State<AshaScreeningDialog> {
       children: [
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
-                '3. Number Kram Se Touch Karein 🔢',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.primaryDark),
+                context.tr('game_phase3_title'),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.primaryDark),
               ),
             ),
             IconButton(
               icon: const Icon(Icons.volume_up_rounded, color: AppColors.primary, size: 22),
-              tooltip: 'Voice Guidance',
+              tooltip: context.tr('voice_guidance'),
               onPressed: () => _playVoiceInstructions(context),
             ),
           ],
         ),
         const SizedBox(height: 2),
         Text(
-          'Pehle 1, phir 2, phir 3, phir 4: (Next: $_expectedNumber)',
+          context.tr('game_phase3_hint_fmt', params: {'next': _expectedNumber.toString()}),
           style: const TextStyle(fontSize: 13, color: AppColors.primary, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 20),
@@ -606,7 +568,7 @@ class _AshaScreeningDialogState extends State<AshaScreeningDialog> {
                   decoration: BoxDecoration(
                     color: isTapped
                         ? Colors.green.shade100
-                        : const Color(0xFF004D40).withOpacity(0.08),
+                        : const Color(0xFF004D40).withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
                       color: isTapped ? Colors.green : const Color(0xFF00796B),
@@ -641,9 +603,9 @@ class _AshaScreeningDialogState extends State<AshaScreeningDialog> {
       children: [
         const Text('🎉 🎊 🌸', style: TextStyle(fontSize: 44)),
         const SizedBox(height: 12),
-        const Text(
-          'Bohot Khoob! Shabaash!',
-          style: TextStyle(
+        Text(
+          context.tr('game_celebration_title'),
+          style: const TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.bold,
             color: AppColors.primaryDark,
@@ -651,7 +613,7 @@ class _AshaScreeningDialogState extends State<AshaScreeningDialog> {
         ),
         const SizedBox(height: 8),
         Text(
-          'Dada/Dadi ne bohot utsah se khela!',
+          context.tr('game_celebration_sub'),
           style: TextStyle(fontSize: 14, color: Colors.grey.shade700),
         ),
         const SizedBox(height: 16),
@@ -667,7 +629,7 @@ class _AshaScreeningDialogState extends State<AshaScreeningDialog> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
-            color: AppColors.primary.withOpacity(0.08),
+            color: AppColors.primary.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(16),
           ),
           child: Row(
@@ -676,7 +638,7 @@ class _AshaScreeningDialogState extends State<AshaScreeningDialog> {
               const Icon(Icons.check_circle_outline, color: AppColors.primary),
               const SizedBox(width: 8),
               Text(
-                'Parikshan Record Silently Saved (Score: $_totalScore/10)',
+                context.tr('game_record_saved_fmt', params: {'score': _totalScore.toString()}),
                 style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
               ),
             ],
@@ -691,7 +653,7 @@ class _AshaScreeningDialogState extends State<AshaScreeningDialog> {
             padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           ),
-          child: const Text('Dashboard Par Wapas Jayein', style: TextStyle(fontWeight: FontWeight.bold)),
+          child: Text(context.tr('game_return_dashboard'), style: const TextStyle(fontWeight: FontWeight.bold)),
         ),
       ],
     );

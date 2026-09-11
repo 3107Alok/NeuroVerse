@@ -345,17 +345,17 @@ class _PhcRoleSelectionScreenState extends State<PhcRoleSelectionScreen> {
                       child: const Icon(Icons.health_and_safety_rounded, color: Colors.white, size: 22),
                     ),
                     const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'ASHA Worker Registration',
-                            style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold, color: Colors.white),
+                            context.tr('asha_registration_title'),
+                            style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold, color: Colors.white),
                           ),
                           Text(
-                            'Frontline community health staff profile',
-                            style: TextStyle(fontSize: 11, color: Colors.white70),
+                            context.tr('asha_registration_sub'),
+                            style: const TextStyle(fontSize: 11, color: Colors.white70),
                           ),
                         ],
                       ),
@@ -376,13 +376,13 @@ class _PhcRoleSelectionScreenState extends State<PhcRoleSelectionScreen> {
                     children: [
                       _buildTextField(
                         controller: nameController,
-                        label: 'ASHA Full Name *',
+                        label: context.tr('field_full_name'),
                         hint: 'e.g. Sunita Das',
                         icon: Icons.person_outline_rounded,
                       ),
                       _buildTextField(
                         controller: phoneController,
-                        label: 'Contact Mobile Number *',
+                        label: context.tr('field_phone'),
                         hint: '+91 98765-XXXXX',
                         icon: Icons.phone_outlined,
                         keyboardType: TextInputType.phone,
@@ -392,7 +392,7 @@ class _PhcRoleSelectionScreenState extends State<PhcRoleSelectionScreen> {
                           Expanded(
                             child: _buildTextField(
                               controller: ageController,
-                              label: 'Age',
+                              label: context.tr('field_age'),
                               hint: '32',
                               icon: Icons.calendar_today_outlined,
                               keyboardType: TextInputType.number,
@@ -403,7 +403,7 @@ class _PhcRoleSelectionScreenState extends State<PhcRoleSelectionScreen> {
                             flex: 2,
                             child: _buildTextField(
                               controller: villageController,
-                              label: 'Assigned Village Cluster *',
+                              label: context.tr('field_village_cluster'),
                               hint: 'e.g. Majuli North, Teok',
                               icon: Icons.location_on_outlined,
                             ),
@@ -412,7 +412,7 @@ class _PhcRoleSelectionScreenState extends State<PhcRoleSelectionScreen> {
                       ),
                       _buildTextField(
                         controller: facilityController,
-                        label: 'Assigned PHC ID / Code',
+                        label: context.tr('asha_phc_code_input'),
                         hint: 'e.g. PHC-JHT-108',
                         icon: Icons.pin_outlined,
                       ),
@@ -429,7 +429,7 @@ class _PhcRoleSelectionScreenState extends State<PhcRoleSelectionScreen> {
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                'Facility Code enter karne se Medical Officer ke paas approval request chali jayegi. Roster & sync approval ke baad activate honge.',
+                                context.tr('asha_facility_approval_notice'),
                                 style: TextStyle(fontSize: 11, color: Colors.teal.shade900),
                               ),
                             ),
@@ -444,9 +444,9 @@ class _PhcRoleSelectionScreenState extends State<PhcRoleSelectionScreen> {
                           final village = villageController.text.trim();
                           if (name.isEmpty || phone.isEmpty || village.isEmpty) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
+                              SnackBar(
                                 backgroundColor: Colors.red,
-                                content: Text('Kripya ASHA Name, Phone aur Village bharein!'),
+                                content: Text(context.tr('asha_fill_required_fields')),
                               ),
                             );
                             return;
@@ -461,7 +461,7 @@ class _PhcRoleSelectionScreenState extends State<PhcRoleSelectionScreen> {
                           );
                         },
                         icon: const Icon(Icons.check_circle_rounded, size: 18),
-                        label: const Text('Complete Registration & Enter Portal', style: TextStyle(fontWeight: FontWeight.bold)),
+                        label: Text(context.tr('btn_complete_registration'), style: const TextStyle(fontWeight: FontWeight.bold)),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primary,
                           foregroundColor: Colors.white,
@@ -564,7 +564,9 @@ class _PhcRoleSelectionScreenState extends State<PhcRoleSelectionScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: AppColors.primary,
-          content: Text('Registration submitted! Request sent to Medical Officer ($facilityCode) for approval. ✓'),
+          content: Text(
+            context.tr('asha_reg_submitted_snack_fmt', params: {'facilityCode': facilityCode}),
+          ),
         ),
       );
       Navigator.pushReplacement(

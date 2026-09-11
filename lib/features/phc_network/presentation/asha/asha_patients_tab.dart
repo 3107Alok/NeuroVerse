@@ -4,6 +4,8 @@ import '../../models/phc_patient_model.dart';
 import 'patient_detail_screen.dart';
 import 'asha_register_patient_dialog.dart';
 import 'caregiver_illustration_painter.dart';
+import 'package:provider/provider.dart';
+import '../../../../providers/app_provider.dart';
 import '../../../../core/localization/app_translations.dart';
 
 class AshaPatientsTab extends StatefulWidget {
@@ -32,6 +34,7 @@ class _AshaPatientsTabState extends State<AshaPatientsTab> {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<AppProvider>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final theme = Theme.of(context);
     final repo = PhcRepository();
@@ -143,7 +146,43 @@ class _AshaPatientsTabState extends State<AshaPatientsTab> {
                                   fontWeight: FontWeight.bold,
                                   color: isDark ? Colors.white : const Color(0xFF1B3B36),
                                 ),
-                                items: villageOptions.map((v) {
+                                selectedItemBuilder: (BuildContext ctx) {
+                      return villageOptions.map<Widget>((String v) {
+                        final count = repo.getPatientsByVillage(v).length;
+                        return Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                ctx.localizeVillage(v),
+                                style: TextStyle(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF00796B).withValues(alpha: isDark ? 0.25 : 0.12),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                '$count ${ctx.tr('elders_count_suffix')}',
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF00796B),
+                                ),
+                              ),
+                            ),
+                          ],
+                        );
+                      }).toList();
+                    },
+                    items: villageOptions.map((v) {
                                   final count = repo.getPatientsByVillage(v).length;
                                   return DropdownMenuItem(
                                     value: v,
@@ -151,12 +190,14 @@ class _AshaPatientsTabState extends State<AshaPatientsTab> {
                                       children: [
                                         Expanded(
                                           child: Text(
-                                            v,
+                                            context.localizeVillage(v),
                                             style: TextStyle(
                                               fontSize: 14.5,
                                               fontWeight: FontWeight.w600,
                                               color: isDark ? Colors.white : const Color(0xFF1B3B36),
                                             ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
                                           ),
                                         ),
                                         Container(
@@ -166,7 +207,7 @@ class _AshaPatientsTabState extends State<AshaPatientsTab> {
                                             borderRadius: BorderRadius.circular(8),
                                           ),
                                           child: Text(
-                                            '$count elders',
+                                            '$count ${context.tr('elders_count_suffix')}',
                                             style: const TextStyle(
                                               fontSize: 10.5,
                                               fontWeight: FontWeight.bold,
@@ -280,7 +321,7 @@ class _AshaPatientsTabState extends State<AshaPatientsTab> {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
-                    _selectedVillage,
+                    context.localizeVillage(_selectedVillage),
                     style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
@@ -462,7 +503,7 @@ class _AshaPatientsTabState extends State<AshaPatientsTab> {
                         children: [
                           Expanded(
                             child: Text(
-                              '${p.name} (${p.age}Y, ${p.gender[0]})',
+                              '${p.name} (${p.age} ${context.tr('field_age_yrs')}, ${p.gender.toLowerCase() == 'male' ? context.tr('gender_male') : (p.gender.toLowerCase() == 'female' ? context.tr('gender_female') : context.tr('gender_other'))})',
                               style: TextStyle(
                                 fontWeight: FontWeight.w800,
                                 fontSize: 15,
@@ -479,7 +520,7 @@ class _AshaPatientsTabState extends State<AshaPatientsTab> {
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        '${p.houseNo} • Guardian: ${p.guardianName.isNotEmpty ? p.guardianName : "Pending"}',
+                        '${p.houseNo} • ${p.village.isNotEmpty ? "${context.localizeVillage(p.village)} • " : ""}${context.tr('guardian_prefix')}: ${p.guardianName.isNotEmpty ? p.guardianName : context.tr('status_pending')}',
                         style: TextStyle(
                           fontSize: 11.5,
                           color: isDark ? Colors.white60 : const Color(0xFF64748B),
@@ -500,7 +541,7 @@ class _AshaPatientsTabState extends State<AshaPatientsTab> {
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
-                              'Score: ${p.latestScore}/10',
+                              '${context.tr('score_label')}: ${p.latestScore}/10',
                               style: TextStyle(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.bold,
@@ -511,7 +552,7 @@ class _AshaPatientsTabState extends State<AshaPatientsTab> {
                           const SizedBox(width: 8),
                           Flexible(
                             child: Text(
-                              'ABHA: ${p.abhaId.isNotEmpty ? p.abhaId : "Not set"}',
+                              '${context.tr('abha_health_id')}: ${p.abhaId.isNotEmpty ? p.abhaId : context.tr('not_set')}',
                               style: TextStyle(
                                 fontSize: 11,
                                 color: isDark ? Colors.white38 : Colors.grey.shade500,
@@ -557,14 +598,14 @@ class _AshaPatientsTabState extends State<AshaPatientsTab> {
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: const Color(0xFFFCA5A5), width: 1),
         ),
-        child: const Row(
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.warning_amber_rounded, size: 11, color: Color(0xFFDC2626)),
-            SizedBox(width: 3.5),
+            const Icon(Icons.warning_amber_rounded, size: 11, color: Color(0xFFDC2626)),
+            const SizedBox(width: 3.5),
             Text(
-              'High Risk',
-              style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFFDC2626)),
+              context.tr('status_high_risk'),
+              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFFDC2626)),
             ),
           ],
         ),
@@ -578,14 +619,14 @@ class _AshaPatientsTabState extends State<AshaPatientsTab> {
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: const Color(0xFF86EFAC), width: 1),
         ),
-        child: const Row(
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.check_circle_rounded, size: 11, color: Color(0xFF16A34A)),
-            SizedBox(width: 3.5),
+            const Icon(Icons.check_circle_rounded, size: 11, color: Color(0xFF16A34A)),
+            const SizedBox(width: 3.5),
             Text(
-              'Screened',
-              style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF16A34A)),
+              context.tr('status_screened'),
+              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF16A34A)),
             ),
           ],
         ),
@@ -598,14 +639,14 @@ class _AshaPatientsTabState extends State<AshaPatientsTab> {
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: const Color(0xFFFDE68A), width: 1),
       ),
-      child: const Row(
+      child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.schedule_rounded, size: 11, color: Color(0xFFD97706)),
-          SizedBox(width: 3.5),
+          const Icon(Icons.schedule_rounded, size: 11, color: Color(0xFFD97706)),
+          const SizedBox(width: 3.5),
           Text(
-            'Due',
-            style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFFD97706)),
+            context.tr('status_due'),
+            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFFD97706)),
           ),
         ],
       ),
@@ -650,7 +691,7 @@ class _AshaPatientsTabState extends State<AshaPatientsTab> {
               ),
               const SizedBox(height: 16),
               Text(
-                'No Patients Found',
+                context.tr('asha_no_patients_found'),
                 style: TextStyle(
                   fontWeight: FontWeight.w800,
                   fontSize: 16,
@@ -659,7 +700,9 @@ class _AshaPatientsTabState extends State<AshaPatientsTab> {
               ),
               const SizedBox(height: 6),
               Text(
-                'No registered elders found in $_selectedVillage. Tap "+ Add Elder" below to register someone new.',
+                context.tr('asha_no_patients_sub', params: {
+                  'village': context.localizeVillage(_selectedVillage)
+                }),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 12.5,

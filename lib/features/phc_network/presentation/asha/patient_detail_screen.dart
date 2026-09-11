@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../providers/app_provider.dart';
 import '../../models/phc_patient_model.dart';
 import '../../data/phc_repository.dart';
 import 'asha_screening_dialog.dart';
 import 'asha_skip_bottom_sheet.dart';
+import '../../../../core/localization/app_translations.dart';
 
 class PatientDetailScreen extends StatefulWidget {
   final PhcPatientModel patient;
@@ -56,10 +59,10 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
                       child: const Icon(Icons.edit_note_rounded, color: AppColors.primary, size: 22),
                     ),
                     const SizedBox(width: 10),
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        'Edit Elder Details',
-                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                        context.tr('edit_elder_details'),
+                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                       ),
                     ),
                     IconButton(
@@ -76,7 +79,7 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
                         TextField(
                           controller: nameController,
                           decoration: InputDecoration(
-                            labelText: 'Elder Full Name',
+                            labelText: context.tr('field_elder_name'),
                             prefixIcon: const Icon(Icons.person_outline, size: 20),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                           ),
@@ -89,7 +92,7 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
                                 controller: ageController,
                                 keyboardType: TextInputType.number,
                                 decoration: InputDecoration(
-                                  labelText: 'Age',
+                                  labelText: context.tr('field_age'),
                                   prefixIcon: const Icon(Icons.calendar_today_outlined, size: 20),
                                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                                 ),
@@ -100,13 +103,13 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
                               child: DropdownButtonFormField<String>(
                                 initialValue: gender,
                                 decoration: InputDecoration(
-                                  labelText: 'Gender',
+                                  labelText: context.tr('field_gender'),
                                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                                 ),
-                                items: const [
-                                  DropdownMenuItem(value: 'Male', child: Text('Male')),
-                                  DropdownMenuItem(value: 'Female', child: Text('Female')),
-                                  DropdownMenuItem(value: 'Other', child: Text('Other')),
+                                items: [
+                                  DropdownMenuItem(value: 'Male', child: Text(context.tr('gender_male'))),
+                                  DropdownMenuItem(value: 'Female', child: Text(context.tr('gender_female'))),
+                                  DropdownMenuItem(value: 'Other', child: Text(context.tr('gender_other'))),
                                 ],
                                 onChanged: (v) => setDialogState(() => gender = v ?? 'Male'),
                               ),
@@ -117,7 +120,7 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
                         TextField(
                           controller: houseController,
                           decoration: InputDecoration(
-                            labelText: 'House / Ward No.',
+                            labelText: context.tr('field_house_ward'),
                             prefixIcon: const Icon(Icons.home_outlined, size: 20),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                           ),
@@ -126,7 +129,7 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
                         TextField(
                           controller: guardianController,
                           decoration: InputDecoration(
-                            labelText: 'Guardian Name (Son / Daughter)',
+                            labelText: '${context.tr('field_guardian_name')} (${context.tr('field_guardian_relation_hint')})',
                             prefixIcon: const Icon(Icons.family_restroom, size: 20),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                           ),
@@ -136,7 +139,7 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
                           controller: phoneController,
                           keyboardType: TextInputType.phone,
                           decoration: InputDecoration(
-                            labelText: 'Guardian Phone Number',
+                            labelText: context.tr('field_phone'),
                             prefixIcon: const Icon(Icons.phone_outlined, size: 20),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                           ),
@@ -145,7 +148,7 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
                         TextField(
                           controller: abhaController,
                           decoration: InputDecoration(
-                            labelText: 'ABHA Health ID',
+                            labelText: context.tr('field_abha_optional'),
                             prefixIcon: const Icon(Icons.health_and_safety_outlined, size: 20),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                           ),
@@ -155,7 +158,7 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
                           controller: notesController,
                           maxLines: 2,
                           decoration: InputDecoration(
-                            labelText: 'Field Observation Notes',
+                            labelText: context.tr('field_asha_observations'),
                             prefixIcon: const Icon(Icons.note_alt_outlined, size: 20),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                           ),
@@ -193,7 +196,7 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         backgroundColor: AppColors.primary,
-                        content: Text('Details for ${_patient.name} updated successfully! ✓'),
+                        content: Text(context.tr('elder_updated_success', params: {'name': _patient.name})),
                       ),
                     );
                   },
@@ -203,7 +206,7 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
                     padding: const EdgeInsets.symmetric(vertical: 13),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
-                  child: const Text('Save Changes', style: TextStyle(fontWeight: FontWeight.bold)),
+                  child: Text(context.tr('btn_save_changes'), style: const TextStyle(fontWeight: FontWeight.bold)),
                 ),
               ],
             ),
@@ -215,20 +218,21 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<AppProvider>();
     final isCritical = _patient.isCriticalDecline || _patient.riskLevel == 'severe_decline';
     final isVisited = _patient.status == 'visited_today';
 
     return Scaffold(
       backgroundColor: AppColors.backgroundLight,
       appBar: AppBar(
-        title: const Text('Patient Details'),
+        title: Text(context.tr('patient_details_title')),
         backgroundColor: Colors.white,
         foregroundColor: AppColors.textPrimaryLight,
         elevation: 0,
         actions: [
           IconButton(
             icon: const Icon(Icons.edit_outlined, color: AppColors.primary),
-            tooltip: 'Edit Patient',
+            tooltip: context.tr('edit_details'),
             onPressed: _showEditPatientDialog,
           ),
         ],
@@ -279,7 +283,7 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              '${_patient.age} Years • ${_patient.gender} • ${_patient.village}',
+                              '${_patient.age} ${context.tr('field_age_yrs')} • ${_patient.gender == 'Male' ? context.tr('gender_male') : (_patient.gender == 'Female' ? context.tr('gender_female') : context.tr('gender_other'))} • ${context.localizeVillage(_patient.village)}',
                               style: const TextStyle(fontSize: 12, color: Colors.grey),
                             ),
                             const SizedBox(height: 4),
@@ -305,14 +309,14 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
-                        _buildMetricCol('Latest Score', '${_patient.latestScore} / 10',
+                        _buildMetricCol(context.tr('latest_score_label'), '${_patient.latestScore} / 10',
                             isCritical ? Colors.red : AppColors.primary),
-                        _buildMetricCol('Baseline', '${_patient.baselineScore} / 10', Colors.black87),
+                        _buildMetricCol(context.tr('baseline_score_label'), '${_patient.baselineScore} / 10', Colors.black87),
                         _buildMetricCol(
-                          'Status',
+                          context.tr('status_label'),
                           isCritical
-                              ? '🔴 High Risk'
-                              : (_patient.riskLevel == 'mci_warning' ? '🟡 MCI Watch' : '🟢 Stable'),
+                              ? '🔴 ${context.tr('status_high_risk')}'
+                              : (_patient.riskLevel == 'mci_warning' ? '🟡 ${context.tr('status_mci_watch')}' : '🟢 ${context.tr('status_stable')}'),
                           isCritical ? Colors.red : Colors.green.shade800,
                         ),
                       ],
@@ -325,37 +329,38 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
 
             // Guardian & Contact Details Card
             _buildSectionCard(
-              title: 'Family & Guardian Contact',
+              title: context.tr('family_guardian_contact'),
               icon: Icons.family_restroom,
               children: [
-                _buildInfoRow('Guardian Name', _patient.guardianName.isNotEmpty ? _patient.guardianName : 'Not added'),
-                _buildInfoRow('Contact Number', _patient.guardianPhone.isNotEmpty ? _patient.guardianPhone : 'Not added'),
-                _buildInfoRow('ABHA Health ID', _patient.abhaId.isNotEmpty ? _patient.abhaId : '14-Digit Pending'),
+                _buildInfoRow(context.tr('field_village_cluster'), context.localizeVillage(_patient.village)),
+                _buildInfoRow(context.tr('field_guardian_name'), _patient.guardianName.isNotEmpty ? _patient.guardianName : context.tr('not_added')),
+                _buildInfoRow(context.tr('contact_number'), _patient.guardianPhone.isNotEmpty ? _patient.guardianPhone : context.tr('not_added')),
+                _buildInfoRow(context.tr('abha_health_id'), _patient.abhaId.isNotEmpty ? _patient.abhaId : context.tr('status_pending')),
               ],
             ),
             const SizedBox(height: 14),
 
             // Clinical & Field Notes Card
             _buildSectionCard(
-              title: 'ASHA Field Observations & History',
+              title: context.tr('asha_field_observations_history'),
               icon: Icons.medical_information_outlined,
               children: [
                 _buildInfoRow(
-                  'Last Screened Date',
+                  context.tr('last_screened_date'),
                   '${_patient.lastScreenedDate.day}/${_patient.lastScreenedDate.month}/${_patient.lastScreenedDate.year}',
                 ),
                 _buildInfoRow(
-                  'Visit Status Today',
+                  context.tr('visit_status_today'),
                   _patient.status == 'visited_today'
-                      ? '✓ Visited & Screened'
+                      ? context.tr('visited_and_screened')
                       : (_patient.status == 'skipped_today'
-                          ? '⏩ Skipped (${_patient.skipReason ?? "Logged"})'
-                          : 'Due for Visit'),
+                          ? context.tr('skipped_with_reason_fmt', params: {'reason': _localizedSkipReason(context, _patient.skipReason)})
+                          : context.tr('status_due')),
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'Observation Notes:',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.black54),
+                Text(
+                  context.tr('observation_notes_label'),
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.black54),
                 ),
                 const SizedBox(height: 4),
                 Container(
@@ -369,7 +374,7 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
                   child: Text(
                     _patient.notes.isNotEmpty
                         ? _patient.notes
-                        : 'No abnormal cognitive slip noted yet. Daily routine orientation is stable.',
+                        : context.tr('default_stable_note'),
                     style: const TextStyle(fontSize: 12, height: 1.4, color: Colors.black87),
                   ),
                 ),
@@ -394,7 +399,7 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
                       });
                     },
                     icon: const Icon(Icons.fast_forward_rounded, size: 16),
-                    label: const Text('Skip Visit'),
+                    label: Text(context.tr('btn_skip')),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Colors.grey.shade700,
                       padding: const EdgeInsets.symmetric(vertical: 14),
@@ -419,7 +424,7 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
                       });
                     },
                     icon: const Icon(Icons.play_circle_fill_rounded, size: 20),
-                    label: Text(isVisited ? 'Dubara Khel Shuru' : 'Gramin Khel Shuru'),
+                    label: Text(isVisited ? context.tr('btn_play_again') : context.tr('btn_khel_shuru')),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primary,
                       foregroundColor: Colors.white,
@@ -438,12 +443,27 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
   }
 
   Widget _buildMetricCol(String label, String val, Color color) {
-    return Column(
-      children: [
-        Text(val, style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: color)),
-        const SizedBox(height: 2),
-        Text(label, style: const TextStyle(fontSize: 11, color: Colors.grey)),
-      ],
+    return Expanded(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            val,
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: color),
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 11, color: Colors.grey),
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
     );
   }
 
@@ -493,5 +513,21 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
         ],
       ),
     );
+  }
+
+  String _localizedSkipReason(BuildContext context, String? reason) {
+    switch (reason) {
+      case 'not_home':
+        return context.tr('skip_reason_not_home_short');
+      case 'unwell':
+        return context.tr('skip_reason_unwell_short');
+      case 'flood_inaccessible':
+      case 'inaccessible':
+        return context.tr('skip_reason_flood_short');
+      case 'refused':
+        return context.tr('skip_reason_refused_short');
+      default:
+        return reason ?? context.tr('status_logged');
+    }
   }
 }

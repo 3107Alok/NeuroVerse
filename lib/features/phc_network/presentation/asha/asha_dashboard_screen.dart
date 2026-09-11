@@ -12,6 +12,7 @@ import 'asha_sync_screen.dart';
 import 'asha_patients_tab.dart';
 import 'asha_insights_tab.dart';
 import 'asha_profile_tab.dart';
+import 'asha_settings_screen.dart';
 import '../../../../core/localization/app_translations.dart';
 import '../../../patient/games/common/ner_illustrations.dart';
 import 'caregiver_illustration_painter.dart';
@@ -143,7 +144,7 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
       actions: [
         // Sync Button with Pending Badge in circular container
         IconButton(
-          tooltip: 'PHC Cloud Sync',
+          tooltip: context.tr('asha_sync_cloud'),
           icon: Container(
             padding: EdgeInsets.all(isSmall ? 4.5 : 6),
             decoration: BoxDecoration(
@@ -190,9 +191,9 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
             );
           },
         ),
-        // Settings / Profile Shortcut
+        // Dedicated ASHA Settings Page
         IconButton(
-          tooltip: 'Settings & Profile',
+          tooltip: context.tr('settings'),
           icon: Container(
             padding: EdgeInsets.all(isSmall ? 5 : 7),
             decoration: BoxDecoration(
@@ -205,7 +206,16 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
               size: isSmall ? 18 : 20,
             ),
           ),
-          onPressed: () => setState(() => _currentIndex = 3),
+          onPressed: () {
+            AshaSettingsScreen.show(
+              context,
+              onNavigateToProfile: () {
+                if (mounted) {
+                  setState(() => _currentIndex = 3);
+                }
+              },
+            );
+          },
         ),
         SizedBox(width: isSmall ? 4 : 8),
       ],
@@ -355,7 +365,7 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
                   children: [
                     Flexible(
                       child: Text(
-                        'Medical Officer Verification Pending',
+                        context.tr('asha_mo_verification_pending'),
                         style: TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 13.5,
@@ -377,9 +387,9 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
                           width: 0.8,
                         ),
                       ),
-                      child: const Text(
-                        'PENDING',
-                        style: TextStyle(
+                      child: Text(
+                        context.tr('status_pending').toUpperCase(),
+                        style: const TextStyle(
                           fontSize: 9,
                           fontWeight: FontWeight.w800,
                           color: Color(0xFFD97706),
@@ -391,7 +401,9 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Your registration request has been submitted to Medical Officer (${asha.facilityCode.isNotEmpty ? asha.facilityCode : "PHC Centre"}). Live roster sync will activate once approved.',
+                  context.tr('asha_mo_verification_desc', params: {
+                    'facility': asha.facilityCode.isNotEmpty ? asha.facilityCode : context.tr('not_set'),
+                  }),
                   style: TextStyle(
                     fontSize: 11.5,
                     color: isDark ? Colors.white70 : const Color(0xFF78350F),
@@ -410,16 +422,16 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
   Widget _buildWelcomeScheduledCard(PhcAshaModel asha, PhcDoctorModel doctor, int scheduled, int completed) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final now = DateTime.now();
-    String greeting = 'Good morning';
+    String greeting = context.tr('greeting_morning');
     String greetingEmoji = '🌅';
     if (now.hour >= 12 && now.hour < 17) {
-      greeting = 'Good afternoon';
+      greeting = context.tr('greeting_afternoon');
       greetingEmoji = '☀️';
     } else if (now.hour >= 17 && now.hour < 21) {
-      greeting = 'Good evening';
+      greeting = context.tr('greeting_evening');
       greetingEmoji = '🌇';
     } else if (now.hour >= 21 || now.hour < 5) {
-      greeting = 'Good night';
+      greeting = context.tr('greeting_night');
       greetingEmoji = '🌙';
     }
 
@@ -517,7 +529,9 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
                                   const SizedBox(width: 4),
                                   Flexible(
                                     child: Text(
-                                      'ASHA Field Partner • Facility: ${asha.facilityCode.isNotEmpty ? asha.facilityCode : "PHC Center"}',
+                                      context.tr('asha_frontline_worker', params: {
+                                        'facility': asha.facilityCode.isNotEmpty ? asha.facilityCode : context.tr('not_set'),
+                                      }),
                                       style: const TextStyle(
                                         color: Color(0xFF00796B),
                                         fontSize: 11,
@@ -593,7 +607,7 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
                                   const SizedBox(width: 8),
                                   Flexible(
                                     child: Text(
-                                      'SCHEDULED VISITS (DOCTOR SET)',
+                                      context.tr('asha_scheduled_doctor_visits'),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
@@ -615,7 +629,10 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
-                                '$completed / $scheduled Done',
+                                context.tr('asha_scheduled_done_fmt', params: {
+                                  'completed': '$completed',
+                                  'total': '$scheduled',
+                                }),
                                 style: const TextStyle(
                                   color: Color(0xFF00796B),
                                   fontSize: 11.5,
@@ -627,7 +644,11 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
                         ),
                         const SizedBox(height: 10),
                         Text(
-                          '${doctor.name} scheduled $scheduled elder visits today in $_selectedVillage.',
+                          context.tr('asha_scheduled_note_fmt', params: {
+                            'doctor': doctor.name,
+                            'count': '$scheduled',
+                            'village': context.localizeVillage(_selectedVillage),
+                          }),
                           style: TextStyle(
                             color: isDark ? Colors.white70 : const Color(0xFF334155),
                             fontSize: 12.5,
@@ -742,20 +763,22 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
                       fontWeight: FontWeight.bold,
                       color: isDark ? Colors.white : const Color(0xFF1B3B36),
                     ),
-                    items: villages.map((v) {
-                      final count = repo.getPatientsByVillage(v).length;
-                      return DropdownMenuItem(
-                        value: v,
-                        child: Row(
+                    selectedItemBuilder: (BuildContext ctx) {
+                      return villages.map<Widget>((String v) {
+                        final count = repo.getPatientsByVillage(v).length;
+                        final displayName = ctx.localizeVillage(v);
+                        return Row(
                           children: [
                             Expanded(
                               child: Text(
-                                v,
+                                displayName,
                                 style: TextStyle(
                                   fontSize: 14.5,
                                   fontWeight: FontWeight.w600,
                                   color: isDark ? Colors.white : const Color(0xFF1B3B36),
                                 ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
                             Container(
@@ -765,7 +788,45 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
-                                '$count elders',
+                                '$count ${ctx.tr('elders_count_suffix')}',
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF00796B),
+                                ),
+                              ),
+                            ),
+                          ],
+                        );
+                      }).toList();
+                    },
+                    items: villages.map((v) {
+                      final count = repo.getPatientsByVillage(v).length;
+                      final displayName = context.localizeVillage(v);
+                      return DropdownMenuItem(
+                        value: v,
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                displayName,
+                                style: TextStyle(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF00796B).withValues(alpha: isDark ? 0.25 : 0.12),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                '$count ${context.tr('elders_count_suffix')}',
                                 style: const TextStyle(
                                   fontSize: 10.5,
                                   fontWeight: FontWeight.bold,
@@ -868,7 +929,7 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
           physics: const BouncingScrollPhysics(),
           child: Row(
             children: [
-              _buildFilterChip('All (${villagePatients.length})', 'all', Icons.people_alt_rounded),
+              _buildFilterChip(context.tr('asha_all_filter', params: {'count': '${villagePatients.length}'}), 'all', Icons.people_alt_rounded),
               const SizedBox(width: 8),
               _buildFilterChip('${context.tr("filter_due")} ($dueCount)', 'due', Icons.schedule_rounded),
               const SizedBox(width: 8),
@@ -1073,7 +1134,7 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
-                            '${p.age} yrs • ${p.gender}',
+                            '${p.age} ${context.tr('field_age_yrs')} • ${p.gender.toLowerCase() == 'male' ? context.tr('gender_male') : (p.gender.toLowerCase() == 'female' ? context.tr('gender_female') : context.tr('gender_other'))}',
                             style: const TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
@@ -1094,7 +1155,7 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
                         const SizedBox(width: 4),
                         Flexible(
                           child: Text(
-                            '${p.houseNo} • ${p.village}',
+                            '${p.houseNo} • ${context.localizeVillage(p.village)}',
                             style: TextStyle(
                               fontSize: 11.5,
                               color: isDark ? Colors.white60 : const Color(0xFF64748B),
@@ -1129,7 +1190,7 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
                   );
                 },
                 icon: const Icon(Icons.fast_forward_rounded, size: 14),
-                label: const Text('Skip', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                label: Text(context.tr('btn_skip'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: isDark ? Colors.white70 : const Color(0xFF475569),
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -1167,7 +1228,7 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
                     },
                     icon: const Icon(Icons.play_arrow_rounded, size: 19, color: Colors.white),
                     label: Text(
-                      isVisited ? 'Dubara Khele' : 'Khel Shuru (3m)',
+                      isVisited ? context.tr('btn_play_again') : context.tr('btn_khel_shuru'),
                       style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Colors.white),
                     ),
                     style: ElevatedButton.styleFrom(
@@ -1198,14 +1259,14 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: const Color(0xFFFCA5A5), width: 1),
         ),
-        child: const Row(
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.warning_amber_rounded, size: 12, color: Color(0xFFDC2626)),
-            SizedBox(width: 4),
+            const Icon(Icons.warning_amber_rounded, size: 12, color: Color(0xFFDC2626)),
+            const SizedBox(width: 4),
             Text(
-              'High Risk',
-              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFFDC2626)),
+              context.tr('status_high_risk'),
+              style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFFDC2626)),
             ),
           ],
         ),
@@ -1219,14 +1280,14 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: const Color(0xFF86EFAC), width: 1),
         ),
-        child: const Row(
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.check_circle_rounded, size: 12, color: Color(0xFF16A34A)),
-            SizedBox(width: 4),
+            const Icon(Icons.check_circle_rounded, size: 12, color: Color(0xFF16A34A)),
+            const SizedBox(width: 4),
             Text(
-              'Screened',
-              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF16A34A)),
+              context.tr('status_screened'),
+              style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF16A34A)),
             ),
           ],
         ),
@@ -1239,14 +1300,14 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: const Color(0xFFFDE68A), width: 1),
       ),
-      child: const Row(
+      child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.schedule_rounded, size: 12, color: Color(0xFFD97706)),
-          SizedBox(width: 4),
+          const Icon(Icons.schedule_rounded, size: 12, color: Color(0xFFD97706)),
+          const SizedBox(width: 4),
           Text(
-            'Visit Due',
-            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFFD97706)),
+            context.tr('status_due'),
+            style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFFD97706)),
           ),
         ],
       ),
@@ -1289,7 +1350,7 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
           ),
           const SizedBox(height: 16),
           Text(
-            'No Patients Found',
+            context.tr('asha_no_patients_found'),
             style: TextStyle(
               fontWeight: FontWeight.w800,
               fontSize: 16,
@@ -1298,7 +1359,9 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            'No registered elders found matching this filter in $_selectedVillage. Tap "+ Add Elder" below to register someone new.',
+            context.tr('asha_no_patients_sub', params: {
+              'village': context.localizeVillage(_selectedVillage),
+            }),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 12.5,

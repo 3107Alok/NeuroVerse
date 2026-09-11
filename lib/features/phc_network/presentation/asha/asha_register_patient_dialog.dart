@@ -143,9 +143,9 @@ class _AshaRegisterPatientDialogState extends State<AshaRegisterPatientDialog> {
                               ),
                             ),
                             const SizedBox(height: 2),
-                            const Text(
-                              'Gramin Elder Registration\n(ASHA Field Mode)',
-                              style: TextStyle(color: Colors.white70, fontSize: 11.5),
+                            Text(
+                              context.tr('register_elder_subtitle'),
+                              style: const TextStyle(color: Colors.white70, fontSize: 11.5),
                             ),
                           ],
                         ),
@@ -170,7 +170,7 @@ class _AshaRegisterPatientDialogState extends State<AshaRegisterPatientDialog> {
                           padding: const EdgeInsets.all(7),
                           constraints: const BoxConstraints(),
                           onPressed: () => Navigator.pop(context),
-                          tooltip: 'Close',
+                          tooltip: context.tr('close'),
                         ),
                       ),
                     ],
@@ -210,7 +210,7 @@ class _AshaRegisterPatientDialogState extends State<AshaRegisterPatientDialog> {
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Text(
-                                    'Registering an elder adds them to the village field roster for routine 3-minute game screenings and syncs with the PHC doctor portal.',
+                                    context.tr('register_elder_tip'),
                                     style: TextStyle(
                                       fontSize: 11.5,
                                       color: isDark ? Colors.white70 : const Color(0xFF004D40),
@@ -224,13 +224,13 @@ class _AshaRegisterPatientDialogState extends State<AshaRegisterPatientDialog> {
                           const SizedBox(height: 20),
 
                           // Section 1: Basic Info
-                          _buildSectionHeader('1. BASIC ELDER DETAILS', Icons.person_outline_rounded),
+                          _buildSectionHeader(context.tr('sec_basic_elder_details'), Icons.person_outline_rounded),
                           const SizedBox(height: 12),
                           TextFormField(
                             controller: _nameController,
                             style: TextStyle(color: isDark ? Colors.white : const Color(0xFF1B3B36), fontSize: 14.5),
                             decoration: InputDecoration(
-                              labelText: 'Elder Full Name *',
+                              labelText: context.tr('field_elder_name'),
                               labelStyle: fieldLabelStyle,
                               hintText: 'e.g. Bhaben Saikia',
                               prefixIcon: const Icon(Icons.badge_outlined, size: 20, color: Color(0xFF00796B)),
@@ -241,7 +241,7 @@ class _AshaRegisterPatientDialogState extends State<AshaRegisterPatientDialog> {
                               enabledBorder: fieldBorder,
                               focusedBorder: fieldFocusedBorder,
                             ),
-                            validator: (v) => (v == null || v.trim().isEmpty) ? 'Please enter name' : null,
+                            validator: (v) => (v == null || v.trim().isEmpty) ? context.tr('field_enter_name_val') : null,
                           ),
                           const SizedBox(height: 12),
 
@@ -253,7 +253,7 @@ class _AshaRegisterPatientDialogState extends State<AshaRegisterPatientDialog> {
                                   keyboardType: TextInputType.number,
                                   style: TextStyle(color: isDark ? Colors.white : const Color(0xFF1B3B36), fontSize: 14.5),
                                   decoration: InputDecoration(
-                                    labelText: 'Age (60+) *',
+                                    labelText: context.tr('field_age_req'),
                                     labelStyle: fieldLabelStyle,
                                     hintText: '72',
                                     prefixIcon: const Icon(Icons.calendar_today_outlined, size: 18, color: Color(0xFF00796B)),
@@ -265,9 +265,9 @@ class _AshaRegisterPatientDialogState extends State<AshaRegisterPatientDialog> {
                                     focusedBorder: fieldFocusedBorder,
                                   ),
                                   validator: (v) {
-                                    if (v == null || v.isEmpty) return 'Enter age';
+                                    if (v == null || v.isEmpty) return context.tr('field_enter_age_val');
                                     final val = int.tryParse(v);
-                                    if (val == null || val < 40) return 'Valid age';
+                                    if (val == null || val < 40) return context.tr('field_valid_age_val');
                                     return null;
                                   },
                                 ),
@@ -279,7 +279,7 @@ class _AshaRegisterPatientDialogState extends State<AshaRegisterPatientDialog> {
                                   dropdownColor: isDark ? const Color(0xFF1E2827) : theme.cardColor,
                                   style: TextStyle(fontSize: 14.5, color: isDark ? Colors.white : const Color(0xFF1B3B36)),
                                   decoration: InputDecoration(
-                                    labelText: 'Gender',
+                                    labelText: context.tr('field_gender'),
                                     labelStyle: fieldLabelStyle,
                                     filled: true,
                                     fillColor: fieldFillColor,
@@ -288,10 +288,10 @@ class _AshaRegisterPatientDialogState extends State<AshaRegisterPatientDialog> {
                                     enabledBorder: fieldBorder,
                                     focusedBorder: fieldFocusedBorder,
                                   ),
-                                  items: const [
-                                    DropdownMenuItem(value: 'Male', child: Text('Male')),
-                                    DropdownMenuItem(value: 'Female', child: Text('Female')),
-                                    DropdownMenuItem(value: 'Other', child: Text('Other')),
+                                  items: [
+                                    DropdownMenuItem(value: 'Male', child: Text(context.tr('gender_male'))),
+                                    DropdownMenuItem(value: 'Female', child: Text(context.tr('gender_female'))),
+                                    DropdownMenuItem(value: 'Other', child: Text(context.tr('gender_other'))),
                                   ],
                                   onChanged: (v) => setState(() => _gender = v ?? 'Male'),
                                 ),
@@ -301,14 +301,14 @@ class _AshaRegisterPatientDialogState extends State<AshaRegisterPatientDialog> {
                           const SizedBox(height: 22),
 
                           // Section 2: Location
-                          _buildSectionHeader('2. LOCATION & HOUSEHOLD', Icons.location_on_outlined),
+                          _buildSectionHeader(context.tr('sec_location_household'), Icons.location_on_outlined),
                           const SizedBox(height: 12),
                           DropdownButtonFormField<String>(
                             initialValue: effectiveVillage,
                             dropdownColor: isDark ? const Color(0xFF1E2827) : theme.cardColor,
                             style: TextStyle(fontSize: 14.5, color: isDark ? Colors.white : const Color(0xFF1B3B36)),
                             decoration: InputDecoration(
-                              labelText: 'Village Cluster *',
+                              labelText: context.tr('field_village_cluster'),
                               labelStyle: fieldLabelStyle,
                               prefixIcon: const Icon(Icons.holiday_village_outlined, size: 20, color: Color(0xFF00796B)),
                               filled: true,
@@ -318,7 +318,23 @@ class _AshaRegisterPatientDialogState extends State<AshaRegisterPatientDialog> {
                               enabledBorder: fieldBorder,
                               focusedBorder: fieldFocusedBorder,
                             ),
-                            items: villages.map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+                            selectedItemBuilder: (BuildContext ctx) {
+                              return villages.map<Widget>((String v) {
+                                return Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    ctx.localizeVillage(v),
+                                    style: TextStyle(
+                                      fontSize: 14.5,
+                                      color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                );
+                              }).toList();
+                            },
+                            items: villages.map((v) => DropdownMenuItem(value: v, child: Text(context.localizeVillage(v)))).toList(),
                             onChanged: (v) => setState(() => _village = v ?? effectiveVillage),
                           ),
                           const SizedBox(height: 12),
@@ -326,7 +342,7 @@ class _AshaRegisterPatientDialogState extends State<AshaRegisterPatientDialog> {
                             controller: _houseController,
                             style: TextStyle(color: isDark ? Colors.white : const Color(0xFF1B3B36), fontSize: 14.5),
                             decoration: InputDecoration(
-                              labelText: 'House / Ward No.',
+                              labelText: context.tr('field_house_ward'),
                               labelStyle: fieldLabelStyle,
                               hintText: 'e.g. Ward 3, House #14',
                               prefixIcon: const Icon(Icons.home_outlined, size: 20, color: Color(0xFF00796B)),
@@ -341,7 +357,7 @@ class _AshaRegisterPatientDialogState extends State<AshaRegisterPatientDialog> {
                           const SizedBox(height: 22),
 
                           // Section 3: Guardian
-                          _buildSectionHeader('3. FAMILY GUARDIAN CONTACT', Icons.family_restroom_rounded),
+                          _buildSectionHeader(context.tr('sec_guardian_contact'), Icons.family_restroom_rounded),
                           const SizedBox(height: 12),
                           Row(
                             children: [
@@ -350,9 +366,9 @@ class _AshaRegisterPatientDialogState extends State<AshaRegisterPatientDialog> {
                                   controller: _guardianController,
                                   style: TextStyle(color: isDark ? Colors.white : const Color(0xFF1B3B36), fontSize: 14.5),
                                   decoration: InputDecoration(
-                                    labelText: 'Guardian Name',
+                                    labelText: context.tr('field_guardian_name'),
                                     labelStyle: fieldLabelStyle,
-                                    hintText: 'Son / Daughter',
+                                    hintText: context.tr('field_guardian_relation_hint'),
                                     prefixIcon: const Icon(Icons.people_outline_rounded, size: 18, color: Color(0xFF00796B)),
                                     filled: true,
                                     fillColor: fieldFillColor,
@@ -370,7 +386,7 @@ class _AshaRegisterPatientDialogState extends State<AshaRegisterPatientDialog> {
                                   keyboardType: TextInputType.phone,
                                   style: TextStyle(color: isDark ? Colors.white : const Color(0xFF1B3B36), fontSize: 14.5),
                                   decoration: InputDecoration(
-                                    labelText: 'Phone',
+                                    labelText: context.tr('field_phone'),
                                     labelStyle: fieldLabelStyle,
                                     hintText: '+91 987...',
                                     prefixIcon: const Icon(Icons.phone_outlined, size: 18, color: Color(0xFF00796B)),
@@ -388,13 +404,13 @@ class _AshaRegisterPatientDialogState extends State<AshaRegisterPatientDialog> {
                           const SizedBox(height: 22),
 
                           // Section 4: Health ID & Notes
-                          _buildSectionHeader('4. ABHA ID & FIELD OBSERVATIONS', Icons.health_and_safety_outlined),
+                          _buildSectionHeader(context.tr('sec_abha_observations'), Icons.health_and_safety_outlined),
                           const SizedBox(height: 12),
                           TextFormField(
                             controller: _abhaController,
                             style: TextStyle(color: isDark ? Colors.white : const Color(0xFF1B3B36), fontSize: 14.5),
                             decoration: InputDecoration(
-                              labelText: 'ABHA Health ID (Optional)',
+                              labelText: context.tr('field_abha_optional'),
                               labelStyle: fieldLabelStyle,
                               hintText: '14-digit ID (e.g. 14-8841-9204-1182)',
                               prefixIcon: const Icon(Icons.credit_card_outlined, size: 20, color: Color(0xFF00796B)),
@@ -412,9 +428,9 @@ class _AshaRegisterPatientDialogState extends State<AshaRegisterPatientDialog> {
                             maxLines: 2,
                             style: TextStyle(color: isDark ? Colors.white : const Color(0xFF1B3B36), fontSize: 14.5),
                             decoration: InputDecoration(
-                              labelText: 'Initial ASHA Observations',
+                              labelText: context.tr('field_asha_observations'),
                               labelStyle: fieldLabelStyle,
-                              hintText: 'Any memory slips, routine confusion, tremor...',
+                              hintText: context.tr('field_asha_obs_hint'),
                               prefixIcon: const Icon(Icons.note_alt_outlined, size: 20, color: Color(0xFF00796B)),
                               filled: true,
                               fillColor: fieldFillColor,
@@ -450,7 +466,7 @@ class _AshaRegisterPatientDialogState extends State<AshaRegisterPatientDialog> {
                           foregroundColor: isDark ? Colors.white70 : Colors.grey.shade700,
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                         ),
-                        child: const Text('Cancel', style: TextStyle(fontWeight: FontWeight.w600)),
+                        child: Text(context.tr('btn_cancel'), style: const TextStyle(fontWeight: FontWeight.w600)),
                       ),
                       const Spacer(),
                       Container(
@@ -488,7 +504,7 @@ class _AshaRegisterPatientDialogState extends State<AshaRegisterPatientDialog> {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   backgroundColor: const Color(0xFF00796B),
-                                  content: Text('Elder ${_nameController.text.trim()} successfully registered! ✓'),
+                                  content: Text(context.tr('elder_registered_success', params: {'name': _nameController.text.trim()})),
                                 ),
                               );
                             }
