@@ -26,12 +26,12 @@ class _PhcRoleSelectionScreenState extends State<PhcRoleSelectionScreen> {
     final pName = profile?['name']?.toString().trim();
     final pVillage = profile?['village']?.toString().trim();
 
-    // If already properly registered with a real name and village, proceed
-    if (pName != null && pName.isNotEmpty && pName != 'ASHA Worker' && pVillage != null && pVillage.isNotEmpty) {
+    // If already properly registered with a real name, proceed (village is optional)
+    if (pName != null && pName.isNotEmpty && pName != 'ASHA Worker') {
       _executeAshaLogin(
         name: pName,
         phone: profile?['phone']?.toString() ?? '',
-        village: pVillage,
+        village: pVillage ?? '',
         age: int.tryParse(profile?['age']?.toString() ?? '32') ?? 32,
         facilityCode: profile?['facilityCode']?.toString() ?? 'PHC-JHT-108',
       );
@@ -403,7 +403,7 @@ class _PhcRoleSelectionScreenState extends State<PhcRoleSelectionScreen> {
                             flex: 2,
                             child: _buildTextField(
                               controller: villageController,
-                              label: context.tr('field_village_cluster'),
+                              label: '${context.tr('field_village_cluster')} (${context.tr('optional')})',
                               hint: 'e.g. Majuli North, Teok',
                               icon: Icons.location_on_outlined,
                             ),
@@ -442,7 +442,7 @@ class _PhcRoleSelectionScreenState extends State<PhcRoleSelectionScreen> {
                           final name = nameController.text.trim();
                           final phone = phoneController.text.trim();
                           final village = villageController.text.trim();
-                          if (name.isEmpty || phone.isEmpty || village.isEmpty) {
+                          if (name.isEmpty || phone.isEmpty) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 backgroundColor: Colors.red,

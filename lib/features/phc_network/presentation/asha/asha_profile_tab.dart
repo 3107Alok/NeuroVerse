@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:provider/provider.dart';
 import '../../../../providers/app_provider.dart';
+import '../../../../data/local/hive_service.dart';
 import '../../../../core/localization/app_translations.dart';
 import '../../data/phc_repository.dart';
 import '../../models/phc_asha_model.dart';
@@ -541,6 +543,11 @@ class _AshaProfileTabState extends State<AshaProfileTab> {
     final doctor = repo.doctor;
     final currentLang = context.watch<AppProvider>().userLanguage ?? 'English';
     final screenWidth = MediaQuery.of(context).size.width;
+    final String ashaEmail = asha.email.isNotEmpty
+        ? asha.email
+        : (FirebaseAuth.instance.currentUser?.email ??
+            context.read<HiveService>().getUserProfile()?['email']?.toString() ??
+            'asha.worker@phc.gov.in');
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -653,23 +660,60 @@ class _AshaProfileTabState extends State<AshaProfileTab> {
                   ),
                   const SizedBox(width: 14),
 
-                  // Name, ID & Approval Pill
+                  // Name, Email, ID & Approval Status
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          asha.name,
-                          style: TextStyle(
-                            fontSize: 19,
-                            fontWeight: FontWeight.w800,
-                            color: isDark ? Colors.white : const Color(0xFF0F172A),
-                            letterSpacing: -0.2,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                asha.name,
+                                style: TextStyle(
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.w800,
+                                  color: isDark ? Colors.white : const Color(0xFF0F172A),
+                                  letterSpacing: -0.2,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (asha.isApproved) ...[
+                              const SizedBox(width: 6),
+                              const Icon(
+                                Icons.verified_rounded,
+                                color: Color(0xFF00796B),
+                                size: 20,
+                              ),
+                            ],
+                          ],
                         ),
                         const SizedBox(height: 3),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.email_outlined,
+                              size: 13,
+                              color: isDark ? const Color(0xFF80CBC4) : const Color(0xFF00796B),
+                            ),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                ashaEmail,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: isDark ? Colors.white70 : const Color(0xFF475569),
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
                           decoration: BoxDecoration(
@@ -686,43 +730,43 @@ class _AshaProfileTabState extends State<AshaProfileTab> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: asha.isApproved
-                                ? (isDark ? const Color(0xFF0F291E) : const Color(0xFFF0FDF4))
-                                : (isDark ? const Color(0xFF332508) : const Color(0xFFFFFBEB)),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: asha.isApproved ? const Color(0xFF86EFAC) : const Color(0xFFFDE68A),
-                              width: 1,
+                        if (!asha.isApproved) ...[
+                          const SizedBox(height: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: isDark ? const Color(0xFF332508) : const Color(0xFFFFFBEB),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: const Color(0xFFFDE68A),
+                                width: 1,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.hourglass_top_rounded,
+                                  size: 12.5,
+                                  color: Color(0xFFD97706),
+                                ),
+                                const SizedBox(width: 5),
+                                Flexible(
+                                  child: Text(
+                                    context.tr('status_awaiting_approval'),
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: Color(0xFFD97706),
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                asha.isApproved ? Icons.verified_rounded : Icons.hourglass_top_rounded,
-                                size: 12.5,
-                                color: asha.isApproved ? const Color(0xFF16A34A) : const Color(0xFFD97706),
-                              ),
-                              const SizedBox(width: 5),
-                              Flexible(
-                                child: Text(
-                                  asha.isApproved ? context.tr('status_verified_staff') : context.tr('status_awaiting_approval'),
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.bold,
-                                    color: asha.isApproved ? const Color(0xFF16A34A) : const Color(0xFFD97706),
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                        ],
                       ],
                     ),
                   ),
@@ -957,6 +1001,7 @@ class _AshaProfileTabState extends State<AshaProfileTab> {
                   Divider(color: isDark ? Colors.white12 : const Color(0xFFE2ECE8), height: 1),
                   const SizedBox(height: 10),
                   _buildProfileRow(context.tr('field_full_name'), asha.name, Icons.badge_outlined),
+                  _buildProfileRow(context.tr('field_email'), ashaEmail, Icons.email_outlined),
                   _buildProfileRow(context.tr('field_age'), '${asha.age} ${context.tr('field_age_yrs')}', Icons.cake_outlined),
                   _buildProfileRow(context.tr('field_phone'), asha.phone, Icons.phone_outlined),
                   _buildProfileRow(context.tr('asha_assigned_cluster'), asha.villageCluster.trim().isEmpty ? context.tr('not_assigned') : context.localizeVillage(asha.villageCluster), Icons.location_city_outlined),

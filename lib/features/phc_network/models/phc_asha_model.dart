@@ -2,6 +2,7 @@ class PhcAshaModel {
   final String id;
   String name;
   String phone;
+  String email;
   int age;
   String villageCluster;
   String facilityCode;
@@ -15,6 +16,7 @@ class PhcAshaModel {
     required this.id,
     required this.name,
     required this.phone,
+    this.email = '',
     this.age = 38,
     required this.villageCluster,
     required this.facilityCode,
@@ -29,6 +31,7 @@ class PhcAshaModel {
     String? id,
     String? name,
     String? phone,
+    String? email,
     int? age,
     String? villageCluster,
     String? facilityCode,
@@ -42,6 +45,7 @@ class PhcAshaModel {
       id: id ?? this.id,
       name: name ?? this.name,
       phone: phone ?? this.phone,
+      email: email ?? this.email,
       age: age ?? this.age,
       villageCluster: villageCluster ?? this.villageCluster,
       facilityCode: facilityCode ?? this.facilityCode,
@@ -58,6 +62,7 @@ class PhcAshaModel {
       'id': id,
       'name': name,
       'phone': phone,
+      'email': email,
       'age': age,
       'villageCluster': villageCluster,
       'facilityCode': facilityCode,
@@ -74,6 +79,7 @@ class PhcAshaModel {
       id: json['id'] as String? ?? '',
       name: json['name'] as String? ?? 'ASHA Worker',
       phone: json['phone'] as String? ?? '',
+      email: json['email'] as String? ?? '',
       age: json['age'] as int? ?? 30,
       villageCluster: json['villageCluster'] as String? ?? '',
       facilityCode: json['facilityCode'] as String? ?? 'PHC-JHT-108',

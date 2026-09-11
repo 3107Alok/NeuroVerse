@@ -234,20 +234,10 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
       // Level 2: 3 options
       // Level 3-4: 4 options
       // Level 5-6: 5 options
-      // Level 7+: 6 options
-      int desiredOptions;
-      if (_currentDifficulty <= 1) {
-        desiredOptions = 2;
-      } else if (_currentDifficulty == 2) {
-        desiredOptions = 3;
-      } else if (_currentDifficulty <= 4) {
-        desiredOptions = 4;
-      } else if (_currentDifficulty <= 6) {
-        desiredOptions = 5;
-      } else {
-        desiredOptions = 6;
-      }
-
+      // Option count based on user request:
+      // First 2 levels: 2 photos
+      // Subsequent levels (level 3+): 4 photos
+      int desiredOptions = _currentDifficulty <= 2 ? 2 : 4;
       int optionCount = math.min(desiredOptions, _allMembers.length);
 
       // Select target member avoiding immediate duplicate
@@ -280,22 +270,32 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
   }
 
   String _getTranslatedRelation(FamilyMember member, [String? targetLang]) {
-    if (member.relationKey.isNotEmpty) {
-      if (targetLang != null && targetLang.isNotEmpty) {
-        final tr = AppTranslations.get(targetLang, member.relationKey);
-        if (tr.isNotEmpty && tr != member.relationKey) return tr;
-      } else {
-        final tr = context.tr(member.relationKey);
+    final rawLang = targetLang ??
+        context.read<AppProvider>().userLanguage ??
+        'en';
+    final lang = AppTranslations.normalizeLangCode(rawLang);
+    if (lang == 'en') {
+      if (member.relationKey.isNotEmpty) {
+        final tr = AppTranslations.get('en', member.relationKey);
         if (tr.isNotEmpty && tr != member.relationKey) return tr;
       }
+      return member.relation;
+    }
+    if (member.relationKey.isNotEmpty) {
+      final tr = AppTranslations.get(lang, member.relationKey);
+      if (tr.isNotEmpty && tr != member.relationKey) return tr;
     }
     return member.relation;
   }
 
   String _getLocalizedName(FamilyMember member, [String? targetLang]) {
-    final lang = targetLang ??
+    final rawLang = targetLang ??
         context.read<AppProvider>().userLanguage ??
         'en';
+    final lang = AppTranslations.normalizeLangCode(rawLang);
+    if (lang == 'en') {
+      return member.name;
+    }
     return IndicTransliteration.transliterate(member.name, lang);
   }
 
@@ -326,6 +326,8 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
       final prompt = voiceTemplate
           .replaceAll('{relation}', voiceRel)
           .replaceAll('{name}', voiceName);
+
+      // Speak dynamic prompt with name & relation (e.g. "Tap on the photo of your son Rohan")
       context.read<VoiceService>().speak(prompt, lang: voiceLang);
     } catch (e) {
       debugPrint("FaceRecall: Voice error: $e");
@@ -362,23 +364,17 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
       final praiseText = praiseTemplate.replaceAll('{name}', _getLocalizedName(member, lang));
       context.read<VoiceService>().speak(praiseText, lang: lang);
 
-      // Advance after a brief celebration moment
-      Timer(const Duration(milliseconds: 1400), () {
+      // Show round result briefly, then advance
+      Timer(const Duration(milliseconds: 900), () {
         if (!mounted) return;
-        if (_currentRound + 1 < _totalRounds) {
-          setState(() {
-            _currentRound++;
-          });
-          _startNewRound();
-        } else {
-          _handleGameComplete();
-        }
+        _showRoundResultOverlay(member, isCorrectFirstTry: _roundMistakes == 0);
       });
     } else {
-      // Incorrect Tap
+      // Incorrect Tap — block rapid re-tapping the same wrong card for 2s
       HapticFeedback.lightImpact();
 
       setState(() {
+        _isProcessingTap = true;
         _totalMistakes++;
         _roundMistakes++;
         _wrongMemberId = member.id;
@@ -390,8 +386,7 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
       final targetName = _targetMember != null ? _getLocalizedName(_targetMember!, lang) : '';
       String guideTemplate = AppTranslations.get(lang, 'voice_guidance_wrong');
       if (guideTemplate.isEmpty || guideTemplate == 'voice_guidance_wrong') {
-        guideTemplate =
-            'This is {name}, your {relation}. Look for {target}.';
+        guideTemplate = 'This is {name}, your {relation}. Look for {target}.';
       }
       final guideText = guideTemplate
           .replaceAll('{name}', tappedName)
@@ -400,15 +395,206 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
 
       context.read<VoiceService>().speak(guideText, lang: lang);
 
-      // Reset wrong card highlight after 2.5 seconds
-      Timer(const Duration(milliseconds: 2500), () {
-        if (mounted && _wrongMemberId == member.id) {
+      // Reset wrong card highlight and allow tapping again after 2 seconds
+      Timer(const Duration(milliseconds: 2000), () {
+        if (mounted) {
           setState(() {
             _wrongMemberId = null;
+            _isProcessingTap = false;
           });
         }
       });
     }
+  }
+
+  /// Shows a brief animated round-result bottom sheet after a correct tap,
+  /// then automatically advances to the next round.
+  void _showRoundResultOverlay(FamilyMember answeredMember, {required bool isCorrectFirstTry}) {
+    if (!mounted) return;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isLastRound = _currentRound + 1 >= _totalRounds;
+
+    showModalBottomSheet(
+      context: context,
+      isDismissible: false,
+      enableDrag: false,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        return Container(
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF1A2A1A) : const Color(0xFFF0FDF4),
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(
+              color: const Color(0xFF16A34A).withValues(alpha: 0.5),
+              width: 1.5,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.18),
+                blurRadius: 20,
+                offset: const Offset(0, -4),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Round badge
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF16A34A).withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      'Round ${_currentRound + 1} / $_totalRounds',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF16A34A),
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: isCorrectFirstTry
+                          ? const Color(0xFF16A34A).withValues(alpha: 0.15)
+                          : const Color(0xFFD97706).withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          isCorrectFirstTry ? Icons.star_rounded : Icons.star_half_rounded,
+                          size: 14,
+                          color: isCorrectFirstTry ? const Color(0xFF16A34A) : const Color(0xFFD97706),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          isCorrectFirstTry ? 'Perfect!' : 'Good try!',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: isCorrectFirstTry ? const Color(0xFF16A34A) : const Color(0xFFD97706),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              // Identified person card
+              Row(
+                children: [
+                  // Photo thumbnail
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: SizedBox(
+                      width: 64,
+                      height: 64,
+                      child: _buildMemberImage(answeredMember),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _getLocalizedName(answeredMember),
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: isDark ? Colors.white : Colors.black87,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF16A34A).withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            _getTranslatedRelation(answeredMember),
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF16A34A),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  // Check icon
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: const BoxDecoration(
+                      color: Color(0xFF16A34A),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.check_rounded, color: Colors.white, size: 22),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              // Score row
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.emoji_events_rounded, color: Color(0xFFD97706), size: 18),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Score: $_score  •  Mistakes: $_totalMistakes',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: isDark ? Colors.white70 : Colors.black54,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              // Next button
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.of(ctx).pop();
+                    if (!mounted) return;
+                    if (isLastRound) {
+                      _handleGameComplete();
+                    } else {
+                      setState(() { _currentRound++; });
+                      _startNewRound();
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF16A34A),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                  ),
+                  child: Text(
+                    isLastRound ? 'See Results' : 'Next Round →',
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   void _useHint() {
@@ -501,7 +687,6 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
     });
 
     if (mounted) {
-      _voiceService?.stopSpeaking();
       context.read<AppProvider>().loadProgress();
       final double accuracyScore = accuracyInt / 100.0;
 
@@ -514,6 +699,8 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
             currentLevel: _currentDifficulty,
             nextLevel: nextDifficulty,
             nextLevelWidget: FaceRecallScreen(difficulty: nextDifficulty),
+            gameId: 'face_recall',
+            audioKey: 'face_win',
           ),
         ),
       );
@@ -717,71 +904,7 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
       body: SafeArea(
         child: Column(
           children: [
-            // Centered Level Badge just below top bar
-            Center(
-              child: Container(
-                margin: const EdgeInsets.only(top: 8, bottom: 6),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFD97706).withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: const Color(0xFFD97706).withValues(alpha: 0.4)),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.stars, size: 16, color: Color(0xFFD97706)),
-                    const SizedBox(width: 5),
-                    Text(
-                      "${context.tr('level')} $_currentDifficulty",
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFFD97706),
-                        fontSize: 13,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            // Round Dots progress indicator
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Row(
-                    children: List.generate(_totalRounds, (index) {
-                      final isPast = index < _currentRound;
-                      final isCurrent = index == _currentRound;
-                      return Container(
-                        margin: const EdgeInsets.symmetric(horizontal: 3),
-                        width: isCurrent ? 20 : 10,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: isPast
-                              ? const Color(0xFF16A34A)
-                              : (isCurrent
-                                  ? const Color(0xFFD97706)
-                                  : (isDark ? Colors.white24 : Colors.grey.shade300)),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                      );
-                    }),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    "${_currentRound + 1}/$_totalRounds",
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
-                      color: isDark ? Colors.white70 : Colors.grey.shade700,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            const SizedBox(height: 8),
 
             // Spoken & Written Prompt Banner (with Audio Replay Icon and Repeat Voice Button)
             Padding(

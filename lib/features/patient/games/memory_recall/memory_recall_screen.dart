@@ -11,11 +11,22 @@ import '../../../../core/services/voice_service.dart';
 import '../../../../providers/app_provider.dart';
 import '../common/game_results_screen.dart';
 import '../../../../core/localization/app_translations.dart';
+import '../../../phc_network/data/phc_repository.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 class MemoryRecallScreen extends StatefulWidget {
   final int difficulty;
-  const MemoryRecallScreen({super.key, this.difficulty = 1});
+  final String? patientId;
+  final String? patientName;
+  final void Function(int score, int durationSeconds, double accuracy)? onGameCompleted;
+
+  const MemoryRecallScreen({
+    super.key,
+    this.difficulty = 1,
+    this.patientId,
+    this.patientName,
+    this.onGameCompleted,
+  });
 
   @override
   State<MemoryRecallScreen> createState() => _MemoryRecallScreenState();
@@ -53,6 +64,7 @@ class _MemoryRecallScreenState extends State<MemoryRecallScreen> {
   // Track recently used target items across consecutive rounds to avoid repetition
   static final List<String> _recentTargets = [];
   VoiceService? _voiceService;
+  bool _navigatedToResults = false;
 
   @override
   void initState() {
@@ -136,15 +148,11 @@ class _MemoryRecallScreenState extends State<MemoryRecallScreen> {
       final fallback = cleanLang == 'en'
           ? (_isMemorizePhase ? "Memorize these images." : "Select the images you saw.")
           : AppTranslations.get(cleanLang, key).replaceAll(':', '').trim();
-      if (!isInitial) {
-        context.read<VoiceService>().speak(fallback.isNotEmpty ? fallback : "Memorize these images.", lang: lang);
-      } else {
-        context.read<VoiceService>().speakKey(
-          _isMemorizePhase ? 'recall_images' : 'select_images',
-          lang: lang,
-          fallbackText: fallback.isNotEmpty ? fallback : "Memorize these images.",
-        );
-      }
+      context.read<VoiceService>().speakKey(
+        _isMemorizePhase ? 'recall_images' : 'select_images',
+        lang: lang,
+        fallbackText: fallback.isNotEmpty ? fallback : "Memorize these images.",
+      );
     } catch (e) {
       debugPrint("MemoryRecall voice prompt error: $e");
     }
@@ -308,7 +316,7 @@ class _MemoryRecallScreenState extends State<MemoryRecallScreen> {
 
     // Standard NeuroVerse cognitive score
     final double cogScore = (finalAccuracy * _currentDifficulty) - (completionTime * 0.1) - (_totalMistakes * 5.0);
-    final String currentUserId = FirebaseAuth.instance.currentUser?.uid ?? 'guest_user';
+    final String currentUserId = widget.patientId ?? (FirebaseAuth.instance.currentUser?.uid ?? 'guest_user');
     
     final session = GameSession(
       id: const Uuid().v4(),
@@ -333,16 +341,34 @@ class _MemoryRecallScreenState extends State<MemoryRecallScreen> {
     await hiveService.saveGameSession(session);
     int nextDifficulty = adaptiveService.processSessionAndGetNextDifficulty(session);
     await hiveService.saveQTable(adaptiveService.qLearningService.qTable);
-    await hiveService.saveGameDifficulty('memory_recall', nextDifficulty);
+    if (widget.patientId != null) {
+      await hiveService.saveGameDifficultyForPatient(widget.patientId!, 'memory_recall', nextDifficulty);
+      final int scoreOutOf10 = ((accuracyInt / 10).round()).clamp(1, 10);
+      await PhcRepository().recordScreeningResult(
+        patientId: widget.patientId!,
+        score: scoreOutOf10,
+        durationSeconds: completionTime,
+      );
+      widget.onGameCompleted?.call(scoreOutOf10, completionTime, finalAccuracy);
+    } else {
+      await hiveService.saveGameDifficulty('memory_recall', nextDifficulty);
+      if (mounted) {
+        context.read<AppProvider>().loadProgress();
+      }
+    }
+
+    // 5. Trigger Auto Sync to Cloud immediately after session
     syncService.syncLocalDataToCloud().then((success) {
       if (mounted) {
         context.read<AppProvider>().setSyncStatus(success);
       }
     });
+    if (widget.patientId != null) {
+      PhcRepository().syncAllOfflineWithCloud();
+    }
 
     if (mounted) {
-      _voiceService?.stopSpeaking();
-      context.read<AppProvider>().loadProgress();
+      _navigatedToResults = true;
       final double accuracyScore = accuracyInt / 100.0;
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
@@ -352,7 +378,16 @@ class _MemoryRecallScreenState extends State<MemoryRecallScreen> {
             accuracy: accuracyScore,
             currentLevel: _currentDifficulty,
             nextLevel: nextDifficulty,
-            nextLevelWidget: MemoryRecallScreen(difficulty: nextDifficulty),
+            nextLevelWidget: MemoryRecallScreen(
+              difficulty: nextDifficulty,
+              patientId: widget.patientId,
+              patientName: widget.patientName,
+              onGameCompleted: widget.onGameCompleted,
+            ),
+            gameId: 'memory_recall',
+            audioKey: 'talk_praise',
+            patientId: widget.patientId,
+            patientName: widget.patientName,
           ),
         ),
       );
@@ -362,7 +397,9 @@ class _MemoryRecallScreenState extends State<MemoryRecallScreen> {
   @override
   void dispose() {
     _autoCheckTimer?.cancel();
-    _voiceService?.stopSpeaking();
+    if (!_navigatedToResults) {
+      _voiceService?.stopSpeaking();
+    }
     _stopwatch.stop();
     super.dispose();
   }

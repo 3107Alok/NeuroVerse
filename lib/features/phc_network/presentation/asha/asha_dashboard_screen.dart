@@ -7,7 +7,7 @@ import '../../models/phc_asha_model.dart';
 import '../../models/phc_doctor_model.dart';
 import 'asha_skip_bottom_sheet.dart';
 import 'asha_register_patient_dialog.dart';
-import 'asha_screening_dialog.dart';
+import 'asha_patient_games_screen.dart';
 import 'asha_sync_screen.dart';
 import 'asha_patients_tab.dart';
 import 'asha_insights_tab.dart';
@@ -1220,10 +1220,11 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
                   ),
                   child: ElevatedButton.icon(
                     onPressed: () {
-                      showDialog(
-                        context: context,
-                        barrierDismissible: false,
-                        builder: (_) => AshaScreeningDialog(patient: p),
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => AshaPatientGamesScreen(patient: p),
+                        ),
                       );
                     },
                     icon: const Icon(Icons.play_arrow_rounded, size: 19, color: Colors.white),

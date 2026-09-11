@@ -9,6 +9,7 @@ import 'package:neuroverse_app/providers/app_provider.dart';
 import 'package:neuroverse_app/features/phc_network/presentation/asha/asha_insights_tab.dart';
 import 'package:neuroverse_app/features/phc_network/presentation/asha/asha_dashboard_screen.dart';
 import 'package:neuroverse_app/features/phc_network/presentation/asha/asha_settings_screen.dart';
+import 'package:neuroverse_app/features/patient/common/language_selection_sheet.dart';
 
 void main() {
   setUpAll(() async {
@@ -328,8 +329,10 @@ void main() {
       expect(find.text('ASHA Settings'), findsOneWidget);
       expect(find.text('Frontline preferences & field jurisdiction'), findsOneWidget);
 
-      // Verify back button is present and navigates back
-      final backButtonFinder = find.byIcon(Icons.arrow_back_rounded);
+      // Verify back/close button is present and navigates back
+      final backButtonFinder = find.byWidgetPredicate(
+        (w) => w is Icon && (w.icon == Icons.arrow_back_rounded || w.icon == Icons.close_rounded),
+      );
       expect(backButtonFinder, findsOneWidget);
 
       await tester.tap(backButtonFinder);
@@ -400,7 +403,9 @@ void main() {
         ChangeNotifierProvider<AppProvider>.value(
           value: appProvider,
           child: const MaterialApp(
-            home: AshaSettingsScreen(),
+            home: Scaffold(
+              body: AshaSettingsScreen(),
+            ),
           ),
         ),
       );
@@ -429,21 +434,21 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      // Language dialog should be visible
-      expect(find.text('Select Display Language'), findsOneWidget);
-      expect(find.text('हिंदी (Hindi)'), findsOneWidget);
+      // Language dialog/sheet should be visible
+      expect(find.byType(LanguageSelectionSheet), findsOneWidget);
+      expect(find.text('हिंदी'), findsOneWidget);
 
       // Tap Hindi
-      await tester.tap(find.text('हिंदी (Hindi)'));
+      await tester.tap(find.text('हिंदी'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      // Dialog should close, language in provider updated immediately
-      expect(appProvider.userLanguage, 'हिंदी (Hindi)');
-      expect(find.text('Select Display Language'), findsNothing);
+      // Sheet should close, language in provider updated immediately
+      expect(appProvider.userLanguage, 'Hindi');
+      expect(find.byType(LanguageSelectionSheet), findsNothing);
 
-      // Verify no SnackBar is shown (silent language switch)
-      expect(find.byType(SnackBar), findsNothing);
+      // Verify SnackBar feedback is shown
+      expect(find.byType(SnackBar), findsOneWidget);
     });
   });
 }

@@ -92,7 +92,8 @@ class VoiceService {
   /// Plays studio-grade pre-recorded Indian neural audio for the given key and language.
   /// Falls back to offline Flutter TTS if key is not found or dynamic text is provided.
   Future<void> speakKey(String audioKey, {String lang = 'hi', String? fallbackText, bool wait = false}) async {
-    if (!isGameAudioEnabled && !audioKey.startsWith('open_')) {
+    final isCelebrationAudio = audioKey.endsWith('_win') || audioKey.contains('praise');
+    if (!isGameAudioEnabled && !audioKey.startsWith('open_') && !isCelebrationAudio) {
       return;
     }
     // Normalize language code
@@ -123,17 +124,20 @@ class VoiceService {
     try {
       // Verify asset exists in bundle
       await rootBundle.load('assets/$assetPath');
+      await _audioPlayer.stop();
       await _audioPlayer.play(AssetSource(assetPath));
       if (wait) {
         await _speechCompleter?.future.timeout(const Duration(seconds: 20), onTimeout: () {});
       }
       return;
-    } catch (_) {
+    } catch (e) {
+      debugPrint("VoiceService: Asset $assetPath not available: $e");
       // Try English fallback audio if target language not found
       if (cleanLang != 'en') {
         try {
           final enPath = 'audio/voice/en/$audioKey.mp3';
           await rootBundle.load('assets/$enPath');
+          await _audioPlayer.stop();
           await _audioPlayer.play(AssetSource(enPath));
           if (wait) {
             await _speechCompleter?.future.timeout(const Duration(seconds: 20), onTimeout: () {});

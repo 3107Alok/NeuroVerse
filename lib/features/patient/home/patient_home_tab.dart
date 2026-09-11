@@ -1011,12 +1011,12 @@ class _PatientHomeTabState extends State<PatientHomeTab>
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
-                width: 68,
-                height: 68,
+                width: 84,
+                height: 84,
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
                   color: isDark ? const Color(0xFF263238) : Colors.white,
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(18),
                   border: Border.all(color: borderColor.withValues(alpha: 0.8)),
                   boxShadow: [
                     BoxShadow(
@@ -1027,7 +1027,7 @@ class _PatientHomeTabState extends State<PatientHomeTab>
                   ],
                 ),
                 child: Center(
-                  child: GameHubIllustration(visual: visual, size: 56),
+                  child: GameHubIllustration(visual: visual, size: 70),
                 ),
               ),
               const SizedBox(width: 14),

@@ -74,6 +74,7 @@ class PhcRepository extends ChangeNotifier {
     id: FirebaseAuth.instance.currentUser?.uid ?? '',
     name: 'ASHA Worker',
     phone: '',
+    email: FirebaseAuth.instance.currentUser?.email ?? '',
     villageCluster: '',
     facilityCode: 'PHC-JHT-108',
     isApproved: false,
@@ -134,6 +135,7 @@ class PhcRepository extends ChangeNotifier {
               id: authUser?.uid ?? _currentAsha.id,
               name: ashaName.trim(),
               phone: profile['phone']?.toString() ?? '',
+              email: authUser?.email ?? profile['email']?.toString() ?? _currentAsha.email,
               villageCluster: profile['village']?.toString() ?? '',
             );
           }
@@ -818,6 +820,7 @@ class PhcRepository extends ChangeNotifier {
       id: authUser?.uid ?? 'ASHA_${DateTime.now().millisecondsSinceEpoch}',
       name: ashaName,
       phone: phone,
+      email: authUser?.email ?? '',
       villageCluster: village,
       facilityCode: code.trim().toUpperCase(),
       isApproved: false, // Needs doctor's approval
@@ -893,7 +896,8 @@ class PhcRepository extends ChangeNotifier {
       await FirebaseFirestore.instance
           .collection('phc_patients')
           .doc(newPatient.id)
-          .set(newPatient.toJson());
+          .set(newPatient.toJson())
+          .timeout(const Duration(seconds: 2));
     } catch (_) {}
 
     notifyListeners();
@@ -951,11 +955,13 @@ class PhcRepository extends ChangeNotifier {
       await FirebaseFirestore.instance
           .collection('phc_patients')
           .doc(patient.id)
-          .set(patient.toJson(), SetOptions(merge: true));
+          .set(patient.toJson(), SetOptions(merge: true))
+          .timeout(const Duration(seconds: 2));
       await FirebaseFirestore.instance
           .collection('phc_visits')
           .doc(visit.id)
-          .set(visit.toJson());
+          .set(visit.toJson())
+          .timeout(const Duration(seconds: 2));
     } catch (_) {}
 
     notifyListeners();

@@ -33,13 +33,13 @@ class GameHubTab extends StatelessWidget {
     final userLang = context.watch<AppProvider>().userLanguage;
     final isRegional = AppTranslations.normalizeLangCode(userLang) != 'en';
 
-    // Responsive aspect ratio: clean, spacious cards with larger icons
-    double gridRatio = 1.0;
+    // Generous responsive aspect ratio: prevents any overflow while allowing larger icons
+    double gridRatio = 0.76;
     if (isRegional || textScale > 1.05) {
-      gridRatio = 0.94;
+      gridRatio = 0.72;
     }
     if (screenW < 360) {
-      gridRatio = 0.88;
+      gridRatio = 0.68;
     }
 
     return SafeArea(
@@ -226,12 +226,12 @@ class GameHubTab extends StatelessWidget {
               children: [
                 // Enriched illustration container with larger icon
                 Container(
-                  width: 56,
-                  height: 56,
-                  padding: const EdgeInsets.all(3),
+                  width: 74,
+                  height: 74,
+                  padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
                     color: isDark ? const Color(0xFF263238) : Colors.white,
-                    borderRadius: BorderRadius.circular(15),
+                    borderRadius: BorderRadius.circular(18),
                     border: Border.all(
                       color: borderColor.withValues(alpha: 0.8),
                       width: 1.2,
@@ -239,7 +239,7 @@ class GameHubTab extends StatelessWidget {
                     boxShadow: [
                       BoxShadow(
                         color: accentColor.withValues(alpha: isDark ? 0.2 : 0.08),
-                        blurRadius: 6,
+                        blurRadius: 8,
                         offset: const Offset(0, 2),
                       ),
                     ],
@@ -247,7 +247,7 @@ class GameHubTab extends StatelessWidget {
                   child: Center(
                     child: GameHubIllustration(
                       visual: visual,
-                      size: 46,
+                      size: 60,
                     ),
                   ),
                 ),

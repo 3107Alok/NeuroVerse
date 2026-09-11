@@ -1,5 +1,8 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../../../providers/app_provider.dart';
+import '../../../../core/services/voice_service.dart';
 import '../../../../core/localization/app_translations.dart';
 
 class GameResultsScreen extends StatefulWidget {
@@ -9,6 +12,10 @@ class GameResultsScreen extends StatefulWidget {
   final Widget nextLevelWidget;
   final int? currentLevel;
   final int? nextLevel;
+  final String? gameId;
+  final String? audioKey;
+  final String? patientId;
+  final String? patientName;
 
   const GameResultsScreen({
     super.key,
@@ -18,6 +25,10 @@ class GameResultsScreen extends StatefulWidget {
     required this.nextLevelWidget,
     this.currentLevel,
     this.nextLevel,
+    this.gameId,
+    this.audioKey,
+    this.patientId,
+    this.patientName,
   });
 
   @override
@@ -91,6 +102,57 @@ class _GameResultsScreenState extends State<GameResultsScreen> with TickerProvid
         _confettiController.forward(from: 0.0);
       }
     });
+
+    // Speak victory announcement with pre-recorded neural voice
+    Future.delayed(const Duration(milliseconds: 500), () {
+      if (mounted) {
+        _speakResultVoice();
+      }
+    });
+  }
+
+  void _speakResultVoice() {
+    try {
+      AppProvider? appProvider;
+      VoiceService? voice;
+      try {
+        appProvider = context.read<AppProvider>();
+      } catch (_) {}
+      try {
+        voice = context.read<VoiceService>();
+      } catch (_) {}
+
+      if (voice == null) return;
+
+      final lang = appProvider?.voiceLanguage ?? appProvider?.userLanguage ?? 'hi';
+      final cleanLang = AppTranslations.normalizeLangCode(lang);
+
+      String audioKey = widget.audioKey ?? '';
+      if (audioKey.isEmpty && widget.gameId != null) {
+        final gId = widget.gameId!.toLowerCase();
+        if (gId.contains('match')) {
+          audioKey = 'match_win';
+        } else if (gId.contains('pattern')) {
+          audioKey = 'pattern_win';
+        } else if (gId.contains('face')) {
+          audioKey = 'face_win';
+        } else {
+          audioKey = 'talk_praise';
+        }
+      }
+      if (audioKey.isEmpty) {
+        audioKey = 'match_win';
+      }
+
+      final fallbackText = AppTranslations.get(cleanLang, 'great_work');
+      voice.speakKey(
+        audioKey,
+        lang: lang,
+        fallbackText: fallbackText,
+      );
+    } catch (e) {
+      debugPrint("GameResultsScreen: Error playing victory voice: $e");
+    }
   }
 
   void _initConfettiParticles() {
@@ -272,11 +334,36 @@ class _GameResultsScreenState extends State<GameResultsScreen> with TickerProvid
 
                             const SizedBox(height: 16),
 
-                            // Title & Subtitle
-                            Text(
-                              context.tr('great_work'),
-                              style: theme.textTheme.displayLarge?.copyWith(fontSize: 26, fontWeight: FontWeight.bold),
-                              textAlign: TextAlign.center,
+                            // Title & Subtitle with Audio Replay Button
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    context.tr('great_work'),
+                                    style: theme.textTheme.displayLarge?.copyWith(fontSize: 26, fontWeight: FontWeight.bold),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                InkWell(
+                                  onTap: _speakResultVoice,
+                                  borderRadius: BorderRadius.circular(20),
+                                  child: Container(
+                                    padding: const EdgeInsets.all(7),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF00796B).withValues(alpha: isDark ? 0.25 : 0.12),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(
+                                      Icons.volume_up_rounded,
+                                      color: Color(0xFF00796B),
+                                      size: 20,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                             const SizedBox(height: 6),
                             Text(
@@ -287,55 +374,101 @@ class _GameResultsScreenState extends State<GameResultsScreen> with TickerProvid
                               ),
                               textAlign: TextAlign.center,
                             ),
-
-                            const SizedBox(height: 20),
-
-                            // Adaptive Q-Learning Level Transition Card
-                            if (isLevelUp || isCalibrated) ...[
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                                decoration: BoxDecoration(
-                                  color: isLevelUp 
-                                    ? (isDark ? Colors.green.shade900.withValues(alpha: 0.3) : Colors.green.shade50)
-                                    : (isDark ? Colors.blue.shade900.withValues(alpha: 0.3) : Colors.blue.shade50),
-                                  borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(
-                                    color: isLevelUp ? Colors.green.shade300 : Colors.blue.shade300,
-                                    width: 1.5,
+                            if (widget.patientName != null) ...[
+                              const SizedBox(height: 8),
+                              Center(
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF00796B).withValues(alpha: isDark ? 0.25 : 0.10),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(
+                                      color: const Color(0xFF00796B).withValues(alpha: 0.25),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(Icons.person_outline_rounded, size: 14, color: Color(0xFF00796B)),
+                                      const SizedBox(width: 5),
+                                      Text(
+                                        '${widget.patientName} · ${widget.patientId ?? ""}',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.bold,
+                                          color: Color(0xFF00796B),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
+                              ),
+                            ],
+
+                            const SizedBox(height: 16),
+
+                            // Level Up / Level Down Banner
+                            if (widget.nextLevel != null && widget.currentLevel != null) ...[
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: isLevelUp
+                                        ? [const Color(0xFF16A34A), const Color(0xFF15803D)]
+                                        : isCalibrated
+                                            ? [const Color(0xFFDC2626), const Color(0xFFB91C1C)]
+                                            : [const Color(0xFF2563EB), const Color(0xFF1D4ED8)],
+                                    begin: Alignment.centerLeft,
+                                    end: Alignment.centerRight,
+                                  ),
+                                  borderRadius: BorderRadius.circular(20),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: (isLevelUp
+                                              ? Colors.green
+                                              : isCalibrated
+                                                  ? Colors.red
+                                                  : Colors.blue)
+                                          .withValues(alpha: 0.35),
+                                      blurRadius: 16,
+                                      offset: const Offset(0, 6),
+                                    ),
+                                  ],
+                                ),
                                 child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    Icon(
-                                      isLevelUp ? Icons.arrow_upward_rounded : Icons.tune_rounded,
-                                      color: isLevelUp ? Colors.green.shade700 : Colors.blue.shade700,
-                                      size: 28,
+                                    Text(
+                                      isLevelUp ? '⬆' : isCalibrated ? '⬇' : '➡',
+                                      style: const TextStyle(fontSize: 28),
                                     ),
                                     const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            isLevelUp ? context.tr('level_advanced') : context.tr('difficulty_calibrated'),
-                                            style: TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 14,
-                                              color: isLevelUp ? Colors.green.shade800 : Colors.blue.shade800,
-                                            ),
+                                    Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          isLevelUp
+                                              ? 'Level Up!'
+                                              : isCalibrated
+                                                  ? 'Level Down'
+                                                  : 'Same Level',
+                                          style: const TextStyle(
+                                            fontSize: 22,
+                                            fontWeight: FontWeight.w900,
+                                            color: Colors.white,
+                                            letterSpacing: 0.5,
                                           ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            isLevelUp 
-                                              ? context.tr('level_advanced_desc')
-                                              : context.tr('difficulty_calibrated_desc'),
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              color: isDark ? Colors.white70 : Colors.grey.shade700,
-                                            ),
+                                        ),
+                                        Text(
+                                          'Level ${widget.currentLevel} \u2192 Level ${widget.nextLevel}',
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            color: Colors.white70,
+                                            fontWeight: FontWeight.w600,
                                           ),
-                                        ],
-                                      ),
+                                        ),
+                                      ],
                                     ),
                                   ],
                                 ),

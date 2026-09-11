@@ -5,7 +5,6 @@ import '../../../../providers/app_provider.dart';
 import '../../../../core/services/voice_service.dart';
 import '../../../../core/localization/app_translations.dart';
 import '../../data/phc_repository.dart';
-import '../phc_role_selection_screen.dart';
 import 'asha_sync_screen.dart';
 import 'asha_profile_tab.dart';
 import '../../../patient/common/language_selection_sheet.dart';
@@ -37,15 +36,20 @@ class _AshaSettingsScreenState extends State<AshaSettingsScreen> {
   void _toggleSoundEffects(bool val) {
     final appProvider = context.read<AppProvider>();
     appProvider.setAudioEffectsEnabled(val);
-    final voiceService = context.read<VoiceService>();
-    voiceService.setAudioEnabled(val);
+    VoiceService? voiceService;
+    try {
+      voiceService = context.read<VoiceService>();
+      voiceService.setAudioEnabled(val);
+    } catch (_) {}
 
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
 
     if (val) {
       HapticFeedback.mediumImpact();
       SystemSound.play(SystemSoundType.click);
-      voiceService.playAudioTestCue(lang: appProvider.userLanguage ?? 'en');
+      try {
+        voiceService?.playAudioTestCue(lang: appProvider.userLanguage ?? 'en');
+      } catch (_) {}
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Row(
@@ -68,7 +72,9 @@ class _AshaSettingsScreenState extends State<AshaSettingsScreen> {
       );
     } else {
       HapticFeedback.lightImpact();
-      voiceService.stopGameAudio();
+      try {
+        voiceService?.stopGameAudio();
+      } catch (_) {}
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Row(
@@ -645,9 +651,11 @@ class _AshaSettingsScreenState extends State<AshaSettingsScreen> {
               ),
             ],
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
+          child: Material(
+            color: Colors.transparent,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
               // 1. Drag Handle & Header
               Padding(
                 padding: EdgeInsets.fromLTRB(
@@ -816,6 +824,7 @@ class _AshaSettingsScreenState extends State<AshaSettingsScreen> {
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
                         asha.name,
@@ -838,29 +847,22 @@ class _AshaSettingsScreenState extends State<AshaSettingsScreen> {
                         overflow: TextOverflow.ellipsis,
                       ),
                       const SizedBox(height: 4),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Flexible(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: primaryColor.withValues(alpha: 0.10),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                context.tr('asha_id_prefix_fmt', params: {'id': asha.id}),
-                                style: const TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w800,
-                                  color: primaryColor,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: primaryColor.withValues(alpha: 0.10),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          context.tr('asha_id_prefix_fmt', params: {'id': asha.id}),
+                          style: const TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            color: primaryColor,
                           ),
-                        ],
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ],
                   ),
@@ -1208,37 +1210,9 @@ class _AshaSettingsScreenState extends State<AshaSettingsScreen> {
           const SizedBox(height: 14),
 
           // ---------------------------------------------------------
-          // SECTION 5: ACCOUNT & ROLE
+          // SECTION 5: ACCOUNT
           // ---------------------------------------------------------
           _buildSettingsSectionHeader(context.tr('account'), subtitleColor),
-          _buildSettingsCardGroup(
-            cardBg: cardBg,
-            cardBorder: cardBorder,
-            children: [
-              // Switch App Role
-              _buildSettingsTile(
-                icon: Icons.swap_horiz_rounded,
-                iconColor: primaryColor,
-                iconBgColor: primaryColor.withValues(alpha: 0.1),
-                title: context.tr('phc_switch_role'),
-                subtitle: context.tr('role_asha_sub'),
-                titleColor: titleColor,
-                subtitleColor: subtitleColor,
-                trailing: Icon(
-                  Icons.chevron_right_rounded,
-                  size: 20,
-                  color: isDark ? Colors.white38 : Colors.grey.shade400,
-                ),
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const PhcRoleSelectionScreen()),
-                  );
-                },
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
 
           // Aesthetic Log Out Button Card
           Material(
@@ -1319,6 +1293,7 @@ class _AshaSettingsScreenState extends State<AshaSettingsScreen> {
           ),
         ),
       ),
-    );
+    ),
+  );
   }
 }

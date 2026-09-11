@@ -98,6 +98,31 @@ class HiveService {
     }
   }
 
+  /// Saves difficulty for a specific elder/patient (e.g. screened by ASHA in PHC Network)
+  Future<void> saveGameDifficultyForPatient(String patientId, String gameId, int difficulty) async {
+    if (!Hive.isBoxOpen(profileBoxName)) return;
+    final box = Hive.box(profileBoxName);
+    final now = DateTime.now();
+    await box.put('diff_patient_${patientId}_${gameId}_${now.year}_${now.month}_${now.day}', difficulty);
+    await box.put('latest_diff_patient_${patientId}_$gameId', difficulty);
+  }
+
+  /// Gets difficulty for a specific elder/patient in PHC Network
+  int getGameDifficultyForPatient(String patientId, String gameId) {
+    if (!Hive.isBoxOpen(profileBoxName)) return 1;
+    final box = Hive.box(profileBoxName);
+    final now = DateTime.now();
+    final todayDiff = box.get('diff_patient_${patientId}_${gameId}_${now.year}_${now.month}_${now.day}');
+    if (todayDiff != null && todayDiff is int) {
+      return todayDiff;
+    }
+    final latestDiff = box.get('latest_diff_patient_${patientId}_$gameId');
+    if (latestDiff != null && latestDiff is int) {
+      return latestDiff;
+    }
+    return 1;
+  }
+
   int getGameDifficulty(String gameId) {
     final now = DateTime.now();
     // Check if user played any sessions today

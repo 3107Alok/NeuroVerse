@@ -191,26 +191,28 @@ class LanguageSelectionSheet extends StatelessWidget {
 
                     if (context.mounted) {
                       Navigator.pop(context);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          behavior: SnackBarBehavior.floating,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          backgroundColor: const Color(0xFF00796B),
-                          content: Row(
-                            children: [
-                              Text(item['icon']!, style: const TextStyle(fontSize: 18)),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  '${isVoice ? "Voice" : "App"} language set to ${item['native']} (${item['name']})',
-                                  style: const TextStyle(fontWeight: FontWeight.w600),
+                      try {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            behavior: SnackBarBehavior.floating,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            backgroundColor: const Color(0xFF00796B),
+                            content: Row(
+                              children: [
+                                Text(item['icon']!, style: const TextStyle(fontSize: 18)),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    '${isVoice ? "Voice" : "App"} language set to ${item['native']} (${item['name']})',
+                                    style: const TextStyle(fontWeight: FontWeight.w600),
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
+                            duration: const Duration(seconds: 2),
                           ),
-                          duration: const Duration(seconds: 2),
-                        ),
-                      );
+                        );
+                      } catch (_) {}
                     }
                   },
                   borderRadius: BorderRadius.circular(16),

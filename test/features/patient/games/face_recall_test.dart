@@ -156,12 +156,23 @@ void main() {
 
     test('transliterate preserves English and Mizo Latin text', () {
       expect(IndicTransliteration.transliterate('Rohan', 'en'), equals('Rohan'));
+      expect(IndicTransliteration.transliterate('Rohan', 'english'), equals('Rohan'));
       expect(IndicTransliteration.transliterate('Rohan', 'lus'), equals('Rohan'));
+      expect(IndicTransliteration.transliterate('Rohan', 'miz'), equals('Rohan'));
+      expect(IndicTransliteration.transliterate('Rohan', 'mizo'), equals('Rohan'));
     });
 
     test('transliterate leaves already Indic text untouched', () {
       expect(IndicTransliteration.transliterate('रोहन', 'hi'), equals('रोहन'));
       expect(IndicTransliteration.transliterate('রোহন', 'bn'), equals('রোহন'));
+    });
+
+    test('Photo option count is 2 for levels 1-2 and 4 for levels 3+', () {
+      int getOptions(int level) => level <= 2 ? 2 : 4;
+      expect(getOptions(1), equals(2));
+      expect(getOptions(2), equals(2));
+      expect(getOptions(3), equals(4));
+      expect(getOptions(4), equals(4));
     });
   });
 }

@@ -39,6 +39,7 @@ class _PatternPathScreenState extends State<PatternPathScreen> {
   int _hintTile = -1;
   final Stopwatch _stopwatch = Stopwatch();
   VoiceService? _voiceService;
+  bool _navigatedToResults = false;
 
   @override
   void initState() {
@@ -108,15 +109,11 @@ class _PatternPathScreenState extends State<PatternPathScreen> {
     final text = cleanLang == 'en'
         ? "Watch the pattern closely and repeat the sequence in order!"
         : AppTranslations.get(cleanLang, 'desc_pattern_path');
-    if (!isInitial) {
-      context.read<VoiceService>().speak(text, lang: lang);
-    } else {
-      context.read<VoiceService>().speakKey(
-        'pattern_watch',
-        lang: lang,
-        fallbackText: text,
-      );
-    }
+    context.read<VoiceService>().speakKey(
+      'pattern_watch',
+      lang: lang,
+      fallbackText: text,
+    );
   }
 
   Future<void> _playSequence() async {
@@ -255,7 +252,6 @@ class _PatternPathScreenState extends State<PatternPathScreen> {
     final hiveService = context.read<app_hive.HiveService>();
     final adaptiveService = context.read<AdaptiveIntelligenceService>();
     final syncService = context.read<SyncService>();
-    final voiceService = context.read<VoiceService>();
     final appProvider = context.read<AppProvider>();
 
     await hiveService.saveGameSession(session);
@@ -268,11 +264,8 @@ class _PatternPathScreenState extends State<PatternPathScreen> {
       }
     });
 
-    final voiceLang = appProvider.voiceLanguage ?? appProvider.userLanguage ?? 'hi';
-    voiceService.speakKey('pattern_win', lang: voiceLang, fallbackText: "Excellent! You remembered the pattern.");
-
     if (mounted) {
-      _voiceService?.stopSpeaking();
+      _navigatedToResults = true;
       appProvider.loadProgress();
       
       final double accuracyScore = accuracyInt / 100.0;
@@ -286,6 +279,8 @@ class _PatternPathScreenState extends State<PatternPathScreen> {
             currentLevel: _currentDifficulty,
             nextLevel: nextDifficulty,
             nextLevelWidget: PatternPathScreen(difficulty: nextDifficulty),
+            gameId: 'pattern_path',
+            audioKey: 'pattern_win',
           ),
         ),
       );
@@ -294,7 +289,9 @@ class _PatternPathScreenState extends State<PatternPathScreen> {
   
   @override
   void dispose() {
-    _voiceService?.stopSpeaking();
+    if (!_navigatedToResults) {
+      _voiceService?.stopSpeaking();
+    }
     _stopwatch.stop();
     super.dispose();
   }

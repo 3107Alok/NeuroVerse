@@ -14,10 +14,21 @@ import '../common/game_results_screen.dart';
 import '../common/ner_illustrations.dart';
 import '../../../../providers/app_provider.dart';
 import '../../../../core/localization/app_translations.dart';
+import '../../../phc_network/data/phc_repository.dart';
 
 class MemoryMatchScreen extends StatefulWidget {
   final int difficulty;
-  const MemoryMatchScreen({super.key, this.difficulty = 1});
+  final String? patientId;
+  final String? patientName;
+  final void Function(int score, int durationSeconds, double accuracy)? onGameCompleted;
+
+  const MemoryMatchScreen({
+    super.key,
+    this.difficulty = 1,
+    this.patientId,
+    this.patientName,
+    this.onGameCompleted,
+  });
 
   @override
   State<MemoryMatchScreen> createState() => _MemoryMatchScreenState();
@@ -144,15 +155,11 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
     final text = cleanLang == 'en'
         ? "Find all the matching pairs! Tap two cards to match them."
         : AppTranslations.get(cleanLang, 'desc_memory_match');
-    if (!isInitial) {
-      context.read<VoiceService>().speak(text, lang: lang);
-    } else {
-      context.read<VoiceService>().speakKey(
-        'match_find',
-        lang: lang,
-        fallbackText: text,
-      );
-    }
+    context.read<VoiceService>().speakKey(
+      'match_find',
+      lang: lang,
+      fallbackText: text,
+    );
   }
 
   void _onCardTap(int index) {
@@ -276,7 +283,7 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
     // Accuracy * difficulty factor - penalty for time and mistakes
     final double cogScore = (accuracy * _currentDifficulty) - (completionTime * 0.1) - (_mistakes * 5);
     
-    final String currentUserId = FirebaseAuth.instance.currentUser?.uid ?? 'guest_user';
+    final String currentUserId = widget.patientId ?? (FirebaseAuth.instance.currentUser?.uid ?? 'guest_user');
     
     final session = GameSession(
       id: const Uuid().v4(),
@@ -298,7 +305,6 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
     final hiveService = context.read<app_hive.HiveService>();
     final adaptiveService = context.read<AdaptiveIntelligenceService>();
     final syncService = context.read<SyncService>();
-    final voiceService = context.read<VoiceService>();
     final appProvider = context.read<AppProvider>();
 
     // 2. Hive -> Save Immediately
@@ -310,27 +316,35 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
     // Save Q-Table and Latest Difficulty to Hive
     final qLearningService = adaptiveService.qLearningService;
     await hiveService.saveQTable(qLearningService.qTable);
-    await hiveService.saveGameDifficulty('memory_match', nextDifficulty);
+    if (widget.patientId != null) {
+      await hiveService.saveGameDifficultyForPatient(widget.patientId!, 'memory_match', nextDifficulty);
+      final int scoreOutOf10 = ((accuracyInt / 10).round()).clamp(1, 10);
+      await PhcRepository().recordScreeningResult(
+        patientId: widget.patientId!,
+        score: scoreOutOf10,
+        durationSeconds: completionTime,
+      );
+      widget.onGameCompleted?.call(scoreOutOf10, completionTime, accuracy);
+    } else {
+      await hiveService.saveGameDifficulty('memory_match', nextDifficulty);
+      // Trigger UI Update for Progress and Dashboard for registered patient accounts
+      if (mounted) {
+        appProvider.loadProgress();
+      }
+    }
     
-    // 5. Trigger Sync
+    // 5. Trigger Auto Sync to Cloud immediately after session
     syncService.syncLocalDataToCloud().then((success) {
       if (mounted) {
         appProvider.setSyncStatus(success);
       }
     });
-
-    // Trigger UI Update for Progress and Dashboard
-    if (mounted) {
-      appProvider.loadProgress();
+    if (widget.patientId != null) {
+      PhcRepository().syncAllOfflineWithCloud();
     }
-
-    // Voice Feedback
-    final voiceLang = appProvider.voiceLanguage ?? appProvider.userLanguage ?? 'hi';
-    voiceService.speakKey('match_win', lang: voiceLang, fallbackText: "Great Job! You matched all the pairs.");
 
     // UI Feedback
     if (mounted) {
-      _voiceService?.stopSpeaking();
       final double accuracyScore = accuracyInt / 100.0;
       
       // Push new Game Results Screen
@@ -342,7 +356,16 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
             accuracy: accuracyScore,
             currentLevel: _currentDifficulty,
             nextLevel: nextDifficulty,
-            nextLevelWidget: MemoryMatchScreen(difficulty: nextDifficulty),
+            nextLevelWidget: MemoryMatchScreen(
+              difficulty: nextDifficulty,
+              patientId: widget.patientId,
+              patientName: widget.patientName,
+              onGameCompleted: widget.onGameCompleted,
+            ),
+            gameId: 'memory_match',
+            audioKey: 'match_win',
+            patientId: widget.patientId,
+            patientName: widget.patientName,
           ),
         ),
       );

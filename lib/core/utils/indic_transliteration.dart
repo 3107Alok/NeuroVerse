@@ -27,7 +27,12 @@ class IndicTransliteration {
     final lang = targetLang.toLowerCase().trim();
 
     // English and Mizo officially use Latin/Roman script
-    if (lang == 'en' || lang == 'lus' || lang == 'miz') {
+    if (lang == 'en' ||
+        lang == 'english' ||
+        lang.startsWith('en') ||
+        lang == 'lus' ||
+        lang == 'miz' ||
+        lang.contains('mizo')) {
       return trimmed;
     }
 
