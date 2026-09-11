@@ -11,6 +11,9 @@ import '../caregiver/overview/caregiver_main_screen.dart';
 import '../admin/dashboard/admin_main_screen.dart';
 import '../auth/auth_screen.dart';
 import '../role_selection/role_selection_screen.dart';
+import '../phc_network/presentation/asha/asha_dashboard_screen.dart';
+import '../phc_network/presentation/doctor/doctor_dashboard_screen.dart';
+import '../phc_network/data/phc_repository.dart';
 import 'dart:math';
 import 'setup_profile_screen.dart';
 import 'caregiver_setup_profile_screen.dart';
@@ -260,6 +263,138 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
         }
         return;
       }
+
+      // Case D: Role is ASHA Worker
+      if (firestoreRole == 'asha') {
+        String ashaName = '';
+        if (firestoreName != null && firestoreName.trim().isNotEmpty) {
+          ashaName = firestoreName.trim();
+        } else if (data['name'] != null && data['name'].toString().trim().isNotEmpty) {
+          ashaName = data['name'].toString().trim();
+        } else if (user.displayName != null && user.displayName!.trim().isNotEmpty) {
+          ashaName = user.displayName!.trim();
+        } else if (hive.getUserProfile()?['name'] != null && hive.getUserProfile()!['name'].toString().trim().isNotEmpty) {
+          ashaName = hive.getUserProfile()!['name'].toString().trim();
+        } else if (user.email != null && user.email!.contains('@')) {
+          final uname = user.email!.split('@').first;
+          ashaName = uname.isNotEmpty ? (uname[0].toUpperCase() + uname.substring(1)) : 'ASHA Worker';
+        } else {
+          ashaName = 'ASHA Worker';
+        }
+
+        final village = data['village']?.toString() ?? 'Bihpuria Gaon';
+        final facilityCode = data['facilityCode']?.toString() ?? 'PHC-JHT-108';
+        final ashaLang = data['language']?.toString() ?? 'English';
+        final int ashaAge = int.tryParse(data['age']?.toString() ?? '32') ?? 32;
+        final String ashaPhone = data['phone']?.toString() ?? user.phoneNumber ?? '+91 98640-33129';
+
+        PhcRepository().updateAshaProfile(
+          name: ashaName,
+          phone: ashaPhone,
+          age: ashaAge,
+          villageCluster: village,
+        );
+
+        appProvider.setRole('asha');
+        appProvider.setUserProfile(
+          ashaName,
+          data['age']?.toString() ?? '32',
+          data['gender']?.toString() ?? 'Female',
+          ashaLang,
+        );
+
+        await hive.saveUserProfile({
+          'uid': user.uid,
+          'role': 'asha',
+          'name': ashaName,
+          'email': user.email ?? '',
+          'phone': ashaPhone,
+          'age': ashaAge.toString(),
+          'gender': data['gender']?.toString() ?? 'Female',
+          'village': village,
+          'facilityCode': facilityCode,
+          'language': ashaLang,
+        });
+
+        if (mounted) {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (context) => const AshaDashboardScreen()),
+          );
+        }
+        return;
+      }
+
+      // Case E: Role is Medical Officer / Doctor
+      if (firestoreRole == 'doctor') {
+        String docName = '';
+        if (firestoreName != null && firestoreName.trim().isNotEmpty) {
+          docName = firestoreName.trim();
+        } else if (data['doctorName'] != null && data['doctorName'].toString().trim().isNotEmpty) {
+          docName = data['doctorName'].toString().trim();
+        } else if (data['name'] != null && data['name'].toString().trim().isNotEmpty) {
+          docName = data['name'].toString().trim();
+        } else if (user.displayName != null && user.displayName!.trim().isNotEmpty) {
+          docName = user.displayName!.trim();
+        } else if (hive.getUserProfile()?['doctorName'] != null && hive.getUserProfile()!['doctorName'].toString().trim().isNotEmpty) {
+          docName = hive.getUserProfile()!['doctorName'].toString().trim();
+        } else if (hive.getUserProfile()?['name'] != null && hive.getUserProfile()!['name'].toString().trim().isNotEmpty) {
+          docName = hive.getUserProfile()!['name'].toString().trim();
+        } else if (user.email != null && user.email!.contains('@')) {
+          final uname = user.email!.split('@').first;
+          docName = uname.isNotEmpty ? (uname[0].toUpperCase() + uname.substring(1)) : 'Medical Officer';
+        } else {
+          docName = 'Medical Officer';
+        }
+
+        if (!docName.toLowerCase().startsWith('dr.')) {
+          docName = 'Dr. $docName';
+        }
+
+        final hospitalName = data['hospitalName']?.toString() ?? 'Jorhat Rural Primary Health Centre';
+        final facilityCode = data['facilityCode']?.toString() ?? 'PHC-JHT-108';
+        final docLang = data['language']?.toString() ?? 'English';
+        final doctorRegNo = data['doctorRegNo']?.toString() ?? 'NMC-AS-2018-9410';
+        final docPhone = data['phone']?.toString() ?? user.phoneNumber ?? '+91 94350-12847';
+        final docEmail = user.email ?? data['email']?.toString() ?? 'cmo.jorhat@assamhealth.gov.in';
+        final designation = data['designation']?.toString() ?? 'Medical Officer In-Charge';
+
+        await PhcRepository().updateDoctorProfile(
+          name: docName,
+          doctorRegNo: doctorRegNo,
+          phone: docPhone,
+          email: docEmail,
+          designation: designation,
+        );
+
+        appProvider.setRole('doctor');
+        appProvider.setUserProfile(
+          docName,
+          data['age']?.toString() ?? '45',
+          data['gender']?.toString() ?? 'Male',
+          docLang,
+        );
+
+        await hive.saveUserProfile({
+          'uid': user.uid,
+          'role': 'doctor',
+          'name': docName,
+          'doctorName': docName,
+          'doctorRegNo': doctorRegNo,
+          'phone': docPhone,
+          'email': docEmail,
+          'designation': designation,
+          'hospitalName': hospitalName,
+          'facilityCode': facilityCode,
+          'language': docLang,
+        });
+
+        if (mounted) {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (context) => const DoctorDashboardScreen()),
+          );
+        }
+        return;
+      }
     }
 
     // 2. Offline Fallback: Only trust local Hive profile if it strictly belongs to THIS user.uid
@@ -280,6 +415,10 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
           Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (context) => const CaregiverMainScreen()));
         } else if (role == 'admin') {
           Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (context) => const AdminMainScreen()));
+        } else if (role == 'asha') {
+          Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (context) => const AshaDashboardScreen()));
+        } else if (role == 'doctor') {
+          Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (context) => const DoctorDashboardScreen()));
         } else {
           Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (context) => const PatientMainScreen()));
         }

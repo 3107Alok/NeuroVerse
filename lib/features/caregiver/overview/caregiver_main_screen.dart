@@ -19,6 +19,8 @@ import 'package:uuid/uuid.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import '../../../../core/models/reminder_model.dart';
 import '../../../../core/services/reminder_service.dart';
+import '../../role_selection/role_selection_screen.dart';
+import '../../phc_network/presentation/phc_role_selection_screen.dart';
 
 class CaregiverMainScreen extends StatefulWidget {
   final List<String>? initialPatients;
@@ -5076,12 +5078,67 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                             ),
                             const SizedBox(height: 12),
 
+                            // Section: PHC & COMMUNITY NETWORK
+                            _buildSettingsSectionHeader('COMMUNITY HEALTH NETWORK', subtitleColor),
+                            _buildSettingsCardGroup(
+                              cardBg: cardBg,
+                              cardBorder: cardBorder,
+                              children: [
+                                _buildSettingsTile(
+                                  icon: Icons.local_hospital_rounded,
+                                  iconColor: const Color(0xFF00796B),
+                                  iconBgColor: const Color(0xFF00796B).withValues(alpha: 0.1),
+                                  title: 'PHC & Community Network',
+                                  subtitle: 'ASHA frontline screening & Doctor OPD mode',
+                                  titleColor: titleColor,
+                                  subtitleColor: subtitleColor,
+                                  trailing: const Icon(
+                                    Icons.chevron_right_rounded,
+                                    size: 20,
+                                    color: Color(0xFF00796B),
+                                  ),
+                                  onTap: () {
+                                    Navigator.pop(ctx);
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(builder: (_) => const PhcRoleSelectionScreen()),
+                                    );
+                                  },
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+
                             // Section 4: ACCOUNT
                             _buildSettingsSectionHeader('ACCOUNT', subtitleColor),
                             _buildSettingsCardGroup(
                               cardBg: isDark ? const Color(0xFF241616) : const Color(0xFFFFF7F7),
                               cardBorder: isDark ? const Color(0xFF422222) : const Color(0xFFFED7D7),
                               children: [
+                                // Switch Role
+                                _buildSettingsTile(
+                                  icon: Icons.swap_horiz_rounded,
+                                  iconColor: const Color(0xFF00796B),
+                                  iconBgColor: const Color(0xFF00796B).withValues(alpha: 0.1),
+                                  title: 'Switch App Role',
+                                  subtitle: 'Switch between Patient, Caregiver, ASHA, Doctor',
+                                  titleColor: titleColor,
+                                  subtitleColor: subtitleColor,
+                                  trailing: const Icon(
+                                    Icons.chevron_right_rounded,
+                                    size: 20,
+                                    color: Color(0xFF00796B),
+                                  ),
+                                  onTap: () {
+                                    Navigator.pop(ctx);
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(builder: (_) => const RoleSelectionScreen()),
+                                    );
+                                  },
+                                ),
+                                Divider(height: 1, thickness: 1, color: dividerColor),
+
                                 // 7. Logout
                                 _buildSettingsTile(
                                   icon: Icons.logout_rounded,

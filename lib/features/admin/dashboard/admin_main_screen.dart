@@ -6,7 +6,6 @@ import 'package:google_sign_in/google_sign_in.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../data/local/hive_service.dart';
 import '../../auth/auth_screen.dart';
-import '../../../../core/services/notification_service.dart';
 import '../../../../providers/app_provider.dart';
 
 class AdminMainScreen extends StatefulWidget {
