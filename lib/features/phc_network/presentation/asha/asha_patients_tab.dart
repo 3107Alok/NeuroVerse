@@ -93,6 +93,22 @@ class _AshaPatientsTabState extends State<AshaPatientsTab> {
                     ),
                   ),
                 ),
+                // Decorative botanical leaf accent from Patient UI
+                Positioned(
+                  right: 125,
+                  bottom: -8,
+                  child: IgnorePointer(
+                    child: Opacity(
+                      opacity: isDark ? 0.25 : 0.45,
+                      child: Image.asset(
+                        'assets/images/greeting_botanical_accent.png',
+                        height: 82,
+                        fit: BoxFit.contain,
+                        errorBuilder: (c, e, s) => const SizedBox(),
+                      ),
+                    ),
+                  ),
+                ),
                 // Smooth gradient overlay ensuring high contrast & readability across languages
                 Positioned.fill(
                   child: Container(
@@ -466,13 +482,33 @@ class _AshaPatientsTabState extends State<AshaPatientsTab> {
           Expanded(
             child: filtered.isEmpty
                 ? _buildEmptyState()
-                : ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 92),
-                    physics: const BouncingScrollPhysics(),
-                    itemCount: filtered.length,
-                    itemBuilder: (context, index) {
-                      final patient = filtered[index];
-                      return _buildPatientListItem(patient);
+                : LayoutBuilder(
+                    builder: (context, constraints) {
+                      final isWide = constraints.maxWidth >= 650;
+                      if (isWide) {
+                        return GridView.builder(
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 92),
+                          physics: const BouncingScrollPhysics(),
+                          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            crossAxisSpacing: 12,
+                            mainAxisSpacing: 12,
+                            mainAxisExtent: 105,
+                          ),
+                          itemCount: filtered.length,
+                          itemBuilder: (context, index) {
+                            return _buildPatientListItem(filtered[index]);
+                          },
+                        );
+                      }
+                      return ListView.builder(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 92),
+                        physics: const BouncingScrollPhysics(),
+                        itemCount: filtered.length,
+                        itemBuilder: (context, index) {
+                          return _buildPatientListItem(filtered[index]);
+                        },
+                      );
                     },
                   ),
           ),

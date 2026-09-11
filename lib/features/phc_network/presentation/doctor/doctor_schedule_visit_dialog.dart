@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../data/phc_repository.dart';
+import 'doctor_healthcare_decor_painter.dart';
 
 class DoctorScheduleVisitDialog extends StatefulWidget {
   const DoctorScheduleVisitDialog({super.key});
@@ -58,9 +59,9 @@ class _DoctorScheduleVisitDialogState extends State<DoctorScheduleVisitDialog> {
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: const ColorScheme.light(
-              primary: AppColors.primary,
+              primary: Color(0xFF00796B),
               onPrimary: Colors.white,
-              onSurface: AppColors.primaryDark,
+              onSurface: Color(0xFF004D40),
             ),
           ),
           child: child!,
@@ -77,308 +78,617 @@ class _DoctorScheduleVisitDialogState extends State<DoctorScheduleVisitDialog> {
     final repo = PhcRepository();
     final approvedAshas = repo.approvedAshaWorkers;
     final villages = repo.availableVillages;
-    final activeVillageName = _isCustomVillage ? _customVillageController.text.trim() : _selectedVillage;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final activeVillageName = _isCustomVillage
+        ? _customVillageController.text.trim()
+        : _selectedVillage;
     final villagePatients = repo.getPatientsByVillage(activeVillageName);
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 480),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(22),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Header
-              Row(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      clipBehavior: Clip.antiAlias,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 500, maxHeight: 720),
+        color: isDark ? const Color(0xFF1B2826) : Colors.white,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // 1. Illustrated Assam Leaves Header
+            Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [Color(0xFF004D40), Color(0xFF00695C)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+              ),
+              child: Stack(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(12),
+                  Positioned.fill(
+                    child: CustomPaint(
+                      painter: DoctorHealthcareDecorPainter(
+                        isDark: false,
+                        leafColor: Colors.white.withValues(alpha: 0.15),
+                        crossColor: Colors.white.withValues(alpha: 0.12),
+                        pulseColor: Colors.white.withValues(alpha: 0.22),
+                      ),
                     ),
-                    child: const Icon(Icons.calendar_month_rounded, color: AppColors.primary, size: 24),
                   ),
-                  const SizedBox(width: 12),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                    child: Row(
                       children: [
-                        Text(
-                          'Schedule Field Drive',
-                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
+                          ),
+                          child: const Icon(Icons.calendar_month_rounded, color: Colors.white, size: 24),
                         ),
-                        Text(
-                          'Assign Village & Distribute Patients',
-                          style: TextStyle(fontSize: 12, color: Colors.grey),
+                        const SizedBox(width: 12),
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Schedule Field Drive',
+                                style: TextStyle(
+                                  fontSize: 17.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                  letterSpacing: -0.2,
+                                ),
+                              ),
+                              SizedBox(height: 2),
+                              Text(
+                                'Assign Village & Distribute Elderly Care',
+                                style: TextStyle(fontSize: 11.5, color: Colors.white70),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close_rounded, size: 22, color: Colors.white70),
+                          onPressed: () => Navigator.pop(context),
                         ),
                       ],
                     ),
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.close, size: 20),
-                    onPressed: () => Navigator.pop(context),
-                  ),
                 ],
               ),
-              const SizedBox(height: 18),
+            ),
 
-              // 1. Village Selector / Input
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    '1. SELECT VILLAGE CLUSTER',
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey, letterSpacing: 0.5),
-                  ),
-                  if (villages.isNotEmpty)
-                    GestureDetector(
-                      onTap: () => setState(() => _isCustomVillage = !_isCustomVillage),
-                      child: Text(
-                        _isCustomVillage ? 'Choose Existing' : '+ Enter New',
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primary),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              if (_isCustomVillage || villages.isEmpty) ...[
-                TextField(
-                  controller: _customVillageController,
-                  decoration: InputDecoration(
-                    hintText: 'Enter village cluster name...',
-                    prefixIcon: const Icon(Icons.location_city_rounded, size: 20, color: AppColors.primary),
-                    filled: true,
-                    fillColor: Colors.grey.shade50,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: Colors.grey.shade300)),
-                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: Colors.grey.shade300)),
-                  ),
-                ),
-              ] else ...[
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade50,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Colors.grey.shade300),
-                  ),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      value: villages.contains(_selectedVillage) ? _selectedVillage : villages.first,
-                      isExpanded: true,
-                      icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.primary),
-                      items: villages.map((v) {
-                        final count = repo.getPatientsByVillage(v).length;
-                        return DropdownMenuItem(
-                          value: v,
-                          child: Text(
-                            '$v ($count Elders)',
-                            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
-                          ),
-                        );
-                      }).toList(),
-                      onChanged: (val) {
-                        if (val != null) setState(() => _selectedVillage = val);
-                      },
-                    ),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 16),
-
-              // 2. Drive Date Picker
-              const Text('2. SCHEDULE DRIVE DATE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey, letterSpacing: 0.5)),
-              const SizedBox(height: 6),
-              InkWell(
-                onTap: _pickDate,
-                borderRadius: BorderRadius.circular(14),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade50,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Colors.grey.shade300),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.event_available_rounded, color: AppColors.primary, size: 20),
-                      const SizedBox(width: 10),
-                      Text(
-                        '${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year}',
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                      ),
-                      const Spacer(),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: AppColors.primary.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Text('Change Date', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primary)),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // 3. Assign ASHA Workers (Multiple checkboxes)
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text('3. ASSIGN ASHA WORKERS', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey, letterSpacing: 0.5)),
-                  Text(
-                    '${_selectedAshaIds.length} Selected',
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primary),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              if (approvedAshas.isEmpty)
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.orange.shade50,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Colors.orange.shade200),
-                  ),
-                  child: const Row(
-                    children: [
-                      Icon(Icons.info_outline, color: Colors.orange, size: 20),
-                      SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          'No approved ASHA workers yet. Approve pending ASHA workers in Care Team tab first.',
-                          style: TextStyle(fontSize: 11.5, color: Colors.black87),
-                        ),
-                      ),
-                    ],
-                  ),
-                )
-              else
-                Container(
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade50,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Colors.grey.shade300),
-                  ),
-                  child: Column(
-                    children: approvedAshas.map((asha) {
-                      final isChecked = _selectedAshaIds.contains(asha.id);
-                      return CheckboxListTile(
-                        dense: true,
-                        activeColor: AppColors.primary,
-                        title: Text(asha.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
-                        subtitle: Text('${asha.villageCluster.isNotEmpty ? asha.villageCluster : "Assigned"} • ${asha.phone}', style: const TextStyle(fontSize: 11, color: Colors.grey)),
-                        value: isChecked,
-                        onChanged: (val) {
-                          setState(() {
-                            if (val == true) {
-                              _selectedAshaIds.add(asha.id);
-                            } else {
-                              if (_selectedAshaIds.length > 1) {
-                                _selectedAshaIds.remove(asha.id);
-                              }
-                            }
-                          });
-                        },
-                      );
-                    }).toList(),
-                  ),
-                ),
-              const SizedBox(height: 14),
-
-              // 4. Divide Patients Switch (User's specific requirement!)
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.teal.shade50.withValues(alpha: 0.6),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Colors.teal.shade200),
-                ),
+            // 2. Scrollable Body
+            Flexible(
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    // Step 1: Village Cluster
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF00796B).withValues(alpha: isDark ? 0.3 : 0.12),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(Icons.location_on_rounded, size: 12, color: Color(0xFF00796B)),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              '1. TARGET VILLAGE CLUSTER',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: isDark ? const Color(0xFF80CBC4) : const Color(0xFF00796B),
+                                letterSpacing: 0.6,
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (villages.isNotEmpty)
+                          InkWell(
+                            onTap: () => setState(() => _isCustomVillage = !_isCustomVillage),
+                            borderRadius: BorderRadius.circular(8),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF00796B).withValues(alpha: isDark ? 0.2 : 0.08),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                _isCustomVillage ? 'Choose Existing' : '+ Enter New',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: isDark ? const Color(0xFF80CBC4) : const Color(0xFF00796B),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    if (_isCustomVillage || villages.isEmpty) ...[
+                      TextField(
+                        controller: _customVillageController,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: isDark ? Colors.white : const Color(0xFF0F172A),
+                        ),
+                        decoration: InputDecoration(
+                          hintText: 'Enter village cluster name...',
+                          hintStyle: TextStyle(
+                            color: isDark ? Colors.white38 : Colors.grey.shade400,
+                            fontSize: 13,
+                          ),
+                          prefixIcon: const Icon(Icons.location_city_rounded, size: 20, color: Color(0xFF00796B)),
+                          filled: true,
+                          fillColor: isDark ? const Color(0xFF141F1D) : const Color(0xFFF8FAFC),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide(color: isDark ? const Color(0xFF2E403D) : const Color(0xFFE2E8F0)),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide(color: isDark ? const Color(0xFF2E403D) : const Color(0xFFE2E8F0)),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: const BorderSide(color: Color(0xFF00796B), width: 1.8),
+                          ),
+                        ),
+                      ),
+                    ] else ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: isDark ? const Color(0xFF141F1D) : const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: isDark ? const Color(0xFF2E403D) : const Color(0xFFE2E8F0)),
+                        ),
+                        child: DropdownButtonHideUnderline(
+                          child: DropdownButton<String>(
+                            value: villages.contains(_selectedVillage) ? _selectedVillage : villages.first,
+                            isExpanded: true,
+                            dropdownColor: isDark ? const Color(0xFF1E2827) : Colors.white,
+                            icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFF00796B)),
+                            items: villages.map((v) {
+                              final count = repo.getPatientsByVillage(v).length;
+                              return DropdownMenuItem(
+                                value: v,
+                                child: Text(
+                                  '$v ($count Elders)',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 13.5,
+                                    color: isDark ? Colors.white : const Color(0xFF0F172A),
+                                  ),
+                                ),
+                              );
+                            }).toList(),
+                            onChanged: (val) {
+                              if (val != null) setState(() => _selectedVillage = val);
+                            },
+                          ),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+
+                    // Step 2: Drive Date Picker
                     Row(
                       children: [
-                        const Icon(Icons.splitscreen_rounded, color: Color(0xFF004D40), size: 20),
-                        const SizedBox(width: 8),
-                        const Expanded(
-                          child: Text(
-                            'Divide Patients Equally (50-50 Split)',
-                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF004D40)),
+                        Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF00796B).withValues(alpha: isDark ? 0.3 : 0.12),
+                            shape: BoxShape.circle,
                           ),
+                          child: const Icon(Icons.event_note_rounded, size: 12, color: Color(0xFF00796B)),
                         ),
-                        Switch.adaptive(
-                          value: _dividePatientsEqually,
-                          activeThumbColor: AppColors.primary,
-                          onChanged: (val) => setState(() => _dividePatientsEqually = val),
+                        const SizedBox(width: 6),
+                        Text(
+                          '2. SCHEDULE DRIVE DATE',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: isDark ? const Color(0xFF80CBC4) : const Color(0xFF00796B),
+                            letterSpacing: 0.6,
+                          ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _selectedAshaIds.length > 1 && _dividePatientsEqually
-                          ? 'Total ${villagePatients.length} elders in $activeVillageName will be distributed equally among ${_selectedAshaIds.length} selected ASHA workers.'
-                          : 'All assigned patients in $activeVillageName will report under the selected field worker.',
-                      style: const TextStyle(fontSize: 11, color: Colors.black87),
+                    const SizedBox(height: 8),
+                    InkWell(
+                      onTap: _pickDate,
+                      borderRadius: BorderRadius.circular(14),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: isDark ? const Color(0xFF141F1D) : const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: isDark ? const Color(0xFF2E403D) : const Color(0xFFE2E8F0)),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF00796B).withValues(alpha: isDark ? 0.3 : 0.12),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Icon(Icons.event_available_rounded, color: Color(0xFF00796B), size: 18),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year}',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14,
+                                      color: isDark ? Colors.white : const Color(0xFF0F172A),
+                                    ),
+                                  ),
+                                  Text(
+                                    'Next Field Screening Session',
+                                    style: TextStyle(fontSize: 11, color: isDark ? Colors.white60 : const Color(0xFF64748B)),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF00796B).withValues(alpha: isDark ? 0.3 : 0.12),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Text(
+                                'Change Date',
+                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF00796B)),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Step 3: Assign ASHA Workers
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF00796B).withValues(alpha: isDark ? 0.3 : 0.12),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(Icons.group_add_rounded, size: 12, color: Color(0xFF00796B)),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              '3. ASSIGN ASHA WORKERS',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: isDark ? const Color(0xFF80CBC4) : const Color(0xFF00796B),
+                                letterSpacing: 0.6,
+                              ),
+                            ),
+                          ],
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF00796B).withValues(alpha: isDark ? 0.3 : 0.12),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            '${_selectedAshaIds.length} Selected',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: isDark ? const Color(0xFF80CBC4) : const Color(0xFF00796B),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    if (approvedAshas.isEmpty)
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: isDark ? const Color(0xFF281C10) : Colors.orange.shade50,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: isDark ? const Color(0xFF78350F) : Colors.orange.shade200),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(Icons.info_outline_rounded, color: Colors.orange.shade800, size: 18),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'No approved ASHA workers found. Approve pending ASHA workers in Care Team tab first.',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: isDark ? Colors.orange.shade200 : Colors.black87,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    else
+                      Container(
+                        decoration: BoxDecoration(
+                          color: isDark ? const Color(0xFF141F1D) : const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: isDark ? const Color(0xFF2E403D) : const Color(0xFFE2E8F0)),
+                        ),
+                        child: Column(
+                          children: approvedAshas.map((asha) {
+                            final isChecked = _selectedAshaIds.contains(asha.id);
+                            return InkWell(
+                              onTap: () {
+                                setState(() {
+                                  if (isChecked) {
+                                    if (_selectedAshaIds.length > 1) {
+                                      _selectedAshaIds.remove(asha.id);
+                                    }
+                                  } else {
+                                    _selectedAshaIds.add(asha.id);
+                                  }
+                                });
+                              },
+                              borderRadius: BorderRadius.circular(14),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                                decoration: BoxDecoration(
+                                  color: isChecked
+                                      ? const Color(0xFF00796B).withValues(alpha: isDark ? 0.2 : 0.08)
+                                      : Colors.transparent,
+                                  border: Border(
+                                    bottom: BorderSide(
+                                      color: isDark ? const Color(0xFF263835) : const Color(0xFFEEF2F6),
+                                      width: 0.8,
+                                    ),
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      isChecked ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+                                      color: isChecked
+                                          ? const Color(0xFF00796B)
+                                          : (isDark ? Colors.white38 : Colors.grey.shade400),
+                                      size: 20,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Container(
+                                      padding: const EdgeInsets.all(6),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF00796B).withValues(alpha: isDark ? 0.25 : 0.1),
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: const Icon(Icons.person_rounded, size: 14, color: Color(0xFF00796B)),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            asha.name,
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 13.5,
+                                              color: isDark ? Colors.white : const Color(0xFF0F172A),
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                          Text(
+                                            '${asha.villageCluster.isNotEmpty ? asha.villageCluster : "Assigned"} • ${asha.phone}',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              color: isDark ? Colors.white60 : const Color(0xFF64748B),
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                    const SizedBox(height: 16),
+
+                    // Step 4: Equal Patient Distribution Card
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: isDark ? const Color(0xFF142420) : const Color(0xFFE8F5E9),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: isDark ? const Color(0xFF264039) : const Color(0xFFA5D6A7),
+                          width: 1.1,
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(6),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF00796B).withValues(alpha: isDark ? 0.35 : 0.15),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: const Icon(Icons.splitscreen_rounded, color: Color(0xFF00796B), size: 18),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  'Divide Patients Equally (Split)',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.bold,
+                                    color: isDark ? Colors.white : const Color(0xFF004D40),
+                                  ),
+                                ),
+                              ),
+                              Switch.adaptive(
+                                value: _dividePatientsEqually,
+                                activeThumbColor: const Color(0xFF00796B),
+                                onChanged: (val) => setState(() => _dividePatientsEqually = val),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            _selectedAshaIds.length > 1 && _dividePatientsEqually
+                                ? 'Total ${villagePatients.length} elders in $activeVillageName will be distributed equally among ${_selectedAshaIds.length} selected ASHA workers.'
+                                : 'All assigned patients in $activeVillageName will report under the selected field worker.',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: isDark ? const Color(0xFF80CBC4) : const Color(0xFF2E7D32),
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
+            ),
 
-              // Confirm Button
-              ElevatedButton.icon(
-                onPressed: () {
-                  final targetVillage = _isCustomVillage
-                      ? _customVillageController.text.trim()
-                      : _selectedVillage.trim();
-
-                  if (targetVillage.isEmpty) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Please enter or select a village!')),
-                    );
-                    return;
-                  }
-
-                  if (_selectedAshaIds.isEmpty) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Please select at least 1 ASHA worker!')),
-                    );
-                    return;
-                  }
-
-                  repo.scheduleVillageDrive(
-                    village: targetVillage,
-                    date: _selectedDate,
-                    ashaIds: _selectedAshaIds.toList(),
-                    divideEqually: _dividePatientsEqually,
-                  );
-
-                  Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      backgroundColor: AppColors.primary,
-                      content: Text('Drive scheduled for $targetVillage on ${_selectedDate.day}/${_selectedDate.month}! Patients assigned.'),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.assignment_turned_in_rounded, size: 18),
-                label: const Text('Confirm & Assign Field Drive', style: TextStyle(fontWeight: FontWeight.bold)),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            // 3. Confirm Button Bottom Bar
+            Container(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF172220) : Colors.white,
+                border: Border(
+                  top: BorderSide(
+                    color: isDark ? const Color(0xFF2E403D) : const Color(0xFFE2ECE8),
+                  ),
                 ),
               ),
-            ],
-          ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.pop(context),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: isDark ? Colors.white70 : const Color(0xFF475569),
+                        side: BorderSide(
+                          color: isDark ? const Color(0xFF2E403D) : const Color(0xFFCBD5E1),
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                      child: const Text('Cancel', style: TextStyle(fontWeight: FontWeight.w600)),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 2,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF00796B), Color(0xFF004D40)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(14),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF00796B).withValues(alpha: 0.35),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: ElevatedButton.icon(
+                        onPressed: () {
+                          final targetVillage = _isCustomVillage
+                              ? _customVillageController.text.trim()
+                              : _selectedVillage.trim();
+
+                          if (targetVillage.isEmpty) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Please enter or select a village!')),
+                            );
+                            return;
+                          }
+
+                          if (_selectedAshaIds.isEmpty) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Please select at least 1 ASHA worker!')),
+                            );
+                            return;
+                          }
+
+                          repo.scheduleVillageDrive(
+                            village: targetVillage,
+                            date: _selectedDate,
+                            ashaIds: _selectedAshaIds.toList(),
+                            divideEqually: _dividePatientsEqually,
+                          );
+
+                          Navigator.pop(context);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              backgroundColor: AppColors.primary,
+                              content: Text('Drive scheduled for $targetVillage on ${_selectedDate.day}/${_selectedDate.month}! Patients assigned. 🩺'),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.assignment_turned_in_rounded, size: 18, color: Colors.white),
+                        label: const Text(
+                          'Confirm & Assign Field Drive',
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.white),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.transparent,
+                          shadowColor: Colors.transparent,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

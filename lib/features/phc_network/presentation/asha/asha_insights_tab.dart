@@ -82,6 +82,23 @@ class _AshaInsightsTabState extends State<AshaInsightsTab> {
                     ),
                   ),
 
+                  // Decorative botanical leaf accent from Patient UI
+                  Positioned(
+                    right: 165,
+                    bottom: -8,
+                    child: IgnorePointer(
+                      child: Opacity(
+                        opacity: isDark ? 0.22 : 0.40,
+                        child: Image.asset(
+                          'assets/images/greeting_botanical_accent.png',
+                          height: 82,
+                          fit: BoxFit.contain,
+                          errorBuilder: (c, e, s) => const SizedBox(),
+                        ),
+                      ),
+                    ),
+                  ),
+
                   // Handwritten accent text on top right: "Small Data Big Impact ♡"
                   Positioned(
                     right: 18,
