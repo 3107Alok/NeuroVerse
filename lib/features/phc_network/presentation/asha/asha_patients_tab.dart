@@ -58,14 +58,123 @@ class _AshaPatientsTabState extends State<AshaPatientsTab> {
       backgroundColor: theme.scaffoldBackgroundColor,
       body: Column(
         children: [
-          // Top Village Selector with Total Patient Count Card (Caregiver Style)
+          // Integrated Top Hero Header with Subtle Countryside Background
           Container(
-            color: theme.cardColor,
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: isDark
+                    ? [const Color(0xFF142421), const Color(0xFF101C1A)]
+                    : [const Color(0xFFEDF7F2), const Color(0xFFE2F3EB)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: const BorderRadius.only(
+                bottomLeft: Radius.circular(26),
+                bottomRight: Radius.circular(26),
+              ),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Stack(
               children: [
-                // Village Selector Card
+                // Subtle countryside illustration integrated as right-side backdrop
+                Positioned(
+                  right: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: 170,
+                  child: Opacity(
+                    opacity: isDark ? 0.40 : 0.82,
+                    child: Image.asset(
+                      'assets/images/care_team_banner_art.png',
+                      fit: BoxFit.cover,
+                      alignment: Alignment.centerLeft,
+                      errorBuilder: (context, error, stackTrace) => const SizedBox(),
+                    ),
+                  ),
+                ),
+                // Smooth gradient overlay ensuring high contrast & readability across languages
+                Positioned.fill(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: isDark
+                            ? [
+                                const Color(0xFF142421),
+                                const Color(0xFF142421).withValues(alpha: 0.94),
+                                const Color(0xFF142421).withValues(alpha: 0.15),
+                              ]
+                            : [
+                                const Color(0xFFEDF7F2),
+                                const Color(0xFFEDF7F2).withValues(alpha: 0.93),
+                                const Color(0xFFEDF7F2).withValues(alpha: 0.05),
+                              ],
+                        stops: const [0.0, 0.58, 1.0],
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
+                      ),
+                    ),
+                  ),
+                ),
+                // Hero Content
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Cute 3-leaf sprout accent icon
+                      Container(
+                        padding: const EdgeInsets.all(4.5),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF00796B).withValues(alpha: isDark ? 0.25 : 0.12),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.eco_rounded,
+                          size: 15,
+                          color: Color(0xFF00796B),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        context.tr('tab_care_team'),
+                        style: TextStyle(
+                          fontSize: 23,
+                          fontWeight: FontWeight.w800,
+                          color: isDark ? Colors.white : const Color(0xFF0F3D37),
+                          letterSpacing: -0.3,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: MediaQuery.of(context).size.width * 0.56,
+                        ),
+                        child: Text(
+                          'Track and support the elders in your village community.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            height: 1.35,
+                            fontWeight: FontWeight.w500,
+                            color: isDark ? Colors.white70 : const Color(0xFF4A6B65),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+
+          // Village Selector and Search Section
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              children: [
+                // CURRENT VISITING VILLAGE Card
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
                   decoration: BoxDecoration(
@@ -87,16 +196,17 @@ class _AshaPatientsTabState extends State<AshaPatientsTab> {
                   ),
                   child: Row(
                     children: [
+                      // Location Pin Icon Badge
                       Container(
-                        width: 42,
-                        height: 42,
+                        width: 44,
+                        height: 44,
                         decoration: BoxDecoration(
                           gradient: const LinearGradient(
-                            colors: [Color(0xFF00897B), Color(0xFF004D40)],
+                            colors: [Color(0xFF00796B), Color(0xFF004D40)],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
-                          borderRadius: BorderRadius.circular(13),
+                          borderRadius: BorderRadius.circular(14),
                           boxShadow: [
                             BoxShadow(
                               color: const Color(0xFF00796B).withValues(alpha: 0.3),
@@ -106,7 +216,7 @@ class _AshaPatientsTabState extends State<AshaPatientsTab> {
                           ],
                         ),
                         child: const Center(
-                          child: Icon(Icons.location_on_rounded, color: Colors.white, size: 20),
+                          child: Icon(Icons.location_on_rounded, color: Colors.white, size: 21),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -118,7 +228,7 @@ class _AshaPatientsTabState extends State<AshaPatientsTab> {
                             Text(
                               context.tr('asha_current_village').toUpperCase(),
                               style: TextStyle(
-                                fontSize: 10,
+                                fontSize: 9.5,
                                 fontWeight: FontWeight.w800,
                                 color: isDark ? const Color(0xFF80CBC4) : const Color(0xFF00796B),
                                 letterSpacing: 0.8,
@@ -147,42 +257,49 @@ class _AshaPatientsTabState extends State<AshaPatientsTab> {
                                   color: isDark ? Colors.white : const Color(0xFF1B3B36),
                                 ),
                                 selectedItemBuilder: (BuildContext ctx) {
-                      return villageOptions.map<Widget>((String v) {
-                        final count = repo.getPatientsByVillage(v).length;
-                        return Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                ctx.localizeVillage(v),
-                                style: TextStyle(
-                                  fontSize: 14.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: isDark ? Colors.white : const Color(0xFF1B3B36),
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF00796B).withValues(alpha: isDark ? 0.25 : 0.12),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Text(
-                                '$count ${ctx.tr('elders_count_suffix')}',
-                                style: const TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF00796B),
-                                ),
-                              ),
-                            ),
-                          ],
-                        );
-                      }).toList();
-                    },
-                    items: villageOptions.map((v) {
+                                  return villageOptions.map<Widget>((String v) {
+                                    final count = repo.getPatientsByVillage(v).length;
+                                    return Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            ctx.localizeVillage(v),
+                                            style: TextStyle(
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w700,
+                                              color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFF00796B).withValues(alpha: isDark ? 0.25 : 0.12),
+                                            borderRadius: BorderRadius.circular(8),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const Icon(Icons.auto_awesome_rounded, size: 12, color: Color(0xFFF59E0B)),
+                                              const SizedBox(width: 4),
+                                              Text(
+                                                '$count ${ctx.tr('elders_count_suffix')}',
+                                                style: const TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: Color(0xFF00796B),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    );
+                                  }).toList();
+                                },
+                                items: villageOptions.map((v) {
                                   final count = repo.getPatientsByVillage(v).length;
                                   return DropdownMenuItem(
                                     value: v,
@@ -201,18 +318,25 @@ class _AshaPatientsTabState extends State<AshaPatientsTab> {
                                           ),
                                         ),
                                         Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                           decoration: BoxDecoration(
                                             color: const Color(0xFF00796B).withValues(alpha: isDark ? 0.25 : 0.12),
                                             borderRadius: BorderRadius.circular(8),
                                           ),
-                                          child: Text(
-                                            '$count ${context.tr('elders_count_suffix')}',
-                                            style: const TextStyle(
-                                              fontSize: 10.5,
-                                              fontWeight: FontWeight.bold,
-                                              color: Color(0xFF00796B),
-                                            ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const Icon(Icons.auto_awesome_rounded, size: 12, color: Color(0xFFF59E0B)),
+                                              const SizedBox(width: 4),
+                                              Text(
+                                                '$count ${context.tr('elders_count_suffix')}',
+                                                style: const TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: Color(0xFF00796B),
+                                                ),
+                                              ),
+                                            ],
                                           ),
                                         ),
                                       ],
@@ -230,9 +354,9 @@ class _AshaPatientsTabState extends State<AshaPatientsTab> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
 
-                // Search Field
+                // Search Field with Filter icon
                 Container(
                   decoration: BoxDecoration(
                     color: isDark ? const Color(0xFF1E2827) : Colors.white,
@@ -264,19 +388,10 @@ class _AshaPatientsTabState extends State<AshaPatientsTab> {
                         fontSize: 13,
                         color: isDark ? Colors.white38 : Colors.grey.shade400,
                       ),
-                      prefixIcon: Container(
-                        padding: const EdgeInsets.all(10),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF00796B).withValues(alpha: isDark ? 0.22 : 0.12),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.search_rounded,
-                            size: 18,
-                            color: Color(0xFF00796B),
-                          ),
-                        ),
+                      prefixIcon: const Icon(
+                        Icons.search_rounded,
+                        size: 21,
+                        color: Color(0xFF00796B),
                       ),
                       suffixIcon: _searchQuery.isNotEmpty
                           ? IconButton(
@@ -286,7 +401,11 @@ class _AshaPatientsTabState extends State<AshaPatientsTab> {
                                 setState(() => _searchQuery = '');
                               },
                             )
-                          : null,
+                          : const Icon(
+                              Icons.tune_rounded,
+                              size: 20,
+                              color: Color(0xFF00796B),
+                            ),
                       filled: false,
                       border: InputBorder.none,
                       enabledBorder: InputBorder.none,
@@ -305,17 +424,27 @@ class _AshaPatientsTabState extends State<AshaPatientsTab> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  context.tr('registered_elders_count', params: {'count': filtered.length.toString()}).toUpperCase(),
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w800,
-                    color: isDark ? Colors.white60 : const Color(0xFF00796B),
-                    letterSpacing: 0.6,
-                  ),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.groups_rounded,
+                      size: 20,
+                      color: Color(0xFF00796B),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      context.tr('registered_elders_count', params: {'count': filtered.length.toString()}).toUpperCase(),
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                        color: isDark ? Colors.white70 : const Color(0xFF00796B),
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                  ],
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
                     color: const Color(0xFF00796B).withValues(alpha: isDark ? 0.25 : 0.12),
                     borderRadius: BorderRadius.circular(8),
@@ -338,7 +467,7 @@ class _AshaPatientsTabState extends State<AshaPatientsTab> {
             child: filtered.isEmpty
                 ? _buildEmptyState()
                 : ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 92),
                     physics: const BouncingScrollPhysics(),
                     itemCount: filtered.length,
                     itemBuilder: (context, index) {
@@ -352,11 +481,11 @@ class _AshaPatientsTabState extends State<AshaPatientsTab> {
       floatingActionButton: Container(
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [Color(0xFF00897B), Color(0xFF004D40)],
+            colors: [Color(0xFF00796B), Color(0xFF004D40)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(24),
           boxShadow: [
             BoxShadow(
               color: const Color(0xFF00796B).withValues(alpha: 0.35),
@@ -377,7 +506,7 @@ class _AshaPatientsTabState extends State<AshaPatientsTab> {
           backgroundColor: Colors.transparent,
           foregroundColor: Colors.white,
           elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
           icon: const Icon(Icons.person_add_rounded, size: 20),
           label: Text(
             context.tr('add_elder_patient'),
@@ -519,15 +648,27 @@ class _AshaPatientsTabState extends State<AshaPatientsTab> {
                         ],
                       ),
                       const SizedBox(height: 3),
-                      Text(
-                        '${p.houseNo} • ${p.village.isNotEmpty ? "${context.localizeVillage(p.village)} • " : ""}${context.tr('guardian_prefix')}: ${p.guardianName.isNotEmpty ? p.guardianName : context.tr('status_pending')}',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          color: isDark ? Colors.white60 : const Color(0xFF64748B),
-                          fontWeight: FontWeight.w500,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.home_outlined,
+                            size: 14,
+                            color: isDark ? Colors.white54 : const Color(0xFF64748B),
+                          ),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              '${p.houseNo} • ${p.village.isNotEmpty ? "${context.localizeVillage(p.village)} • " : ""}${context.tr('guardian_prefix')}: ${p.guardianName.isNotEmpty ? p.guardianName : context.tr('status_pending')}',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: isDark ? Colors.white60 : const Color(0xFF64748B),
+                                fontWeight: FontWeight.w500,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 6),
                       Row(
