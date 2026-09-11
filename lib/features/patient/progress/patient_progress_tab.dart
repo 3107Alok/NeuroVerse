@@ -271,11 +271,18 @@ class PatientProgressTab extends StatelessWidget {
 
     String displayDate;
     if (isToday) {
-      displayDate = context.tr('today_date_fmt', params: {'date': DateFormat('MMM d').format(firstDate)});
+      displayDate = context.tr('today_date_fmt', params: {
+        'date': context.formatDate(firstDate,
+            includeWeekday: false, includeYear: false)
+      });
     } else if (isYesterday) {
-      displayDate = context.tr('yesterday_date_fmt', params: {'date': DateFormat('MMM d').format(firstDate)});
+      displayDate = context.tr('yesterday_date_fmt', params: {
+        'date': context.formatDate(firstDate,
+            includeWeekday: false, includeYear: false)
+      });
     } else {
-      displayDate = DateFormat('EEE, MMM d, yyyy').format(firstDate);
+      displayDate = context.formatDate(firstDate,
+          includeWeekday: true, includeYear: true);
     }
 
     // Group by game for this day
@@ -309,7 +316,7 @@ class PatientProgressTab extends StatelessWidget {
         child: Theme(
           data: theme.copyWith(dividerColor: Colors.transparent),
           child: ExpansionTile(
-            initiallyExpanded: isToday,
+            initiallyExpanded: false,
           tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           leading: Container(
             padding: const EdgeInsets.all(8),
@@ -337,7 +344,12 @@ class PatientProgressTab extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
-                  '${daySessions.length} ${daySessions.length == 1 ? "Play" : "Plays"}',
+                  context.tr(
+                    daySessions.length == 1
+                        ? 'day_play_single_fmt'
+                        : 'day_plays_count_fmt',
+                    params: {'count': daySessions.length.toString()},
+                  ),
                   style: const TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.bold,
@@ -360,7 +372,7 @@ class PatientProgressTab extends StatelessWidget {
                   final maxLevel = gSessions.map((s) => s.difficultyLevel).reduce((a, b) => a > b ? a : b);
                   final bestAcc = gSessions.map((s) => s.accuracyPercentage).reduce((a, b) => a > b ? a : b);
 
-                  String gName = 'Game';
+                  String gName = context.tr('game');
                   IconData gIcon = Icons.sports_esports_rounded;
                   Color gColor = const Color(0xFFD97706);
                   if (gId.contains('memory_match')) {
@@ -371,9 +383,9 @@ class PatientProgressTab extends StatelessWidget {
                     gName = context.tr('pattern_path');
                     gIcon = Icons.route_rounded;
                     gColor = const Color(0xFF16A34A);
-                  } else if (gId.contains('focus')) {
-                    gName = context.tr('focus_finder');
-                    gIcon = Icons.center_focus_strong_rounded;
+                  } else if (gId.contains('face') || gId.contains('focus')) {
+                    gName = context.tr('face_recall');
+                    gIcon = Icons.people_alt_rounded;
                     gColor = const Color(0xFFD97706);
                   } else if (gId.contains('recall')) {
                     gName = context.tr('memory_recall');
@@ -433,7 +445,8 @@ class PatientProgressTab extends StatelessWidget {
                               Icon(Icons.star_rounded, size: 15, color: gColor),
                               const SizedBox(width: 3),
                               Text(
-                                'Lvl $maxLevel',
+                                context.tr('level_fmt',
+                                    params: {'level': maxLevel.toString()}),
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.bold,
@@ -564,7 +577,7 @@ class PatientProgressTab extends StatelessWidget {
     double avgTime = sessions.map((s) => s.completionTimeSeconds).reduce((a, b) => a + b) / sessions.length;
     int maxLevel = sessions.map((s) => s.difficultyLevel).reduce((a, b) => a > b ? a : b);
 
-    String gameName = 'Game';
+    String gameName = context.tr('game');
     IconData gameIcon = Icons.sports_esports_rounded;
     Color color = const Color(0xFFD97706);
 
@@ -576,9 +589,9 @@ class PatientProgressTab extends StatelessWidget {
       gameName = context.tr('pattern_path');
       gameIcon = Icons.route_rounded;
       color = const Color(0xFF16A34A);
-    } else if (gameId.contains('focus')) {
-      gameName = context.tr('focus_finder');
-      gameIcon = Icons.center_focus_strong_rounded;
+    } else if (gameId.contains('face') || gameId.contains('focus')) {
+      gameName = context.tr('face_recall');
+      gameIcon = Icons.people_alt_rounded;
       color = const Color(0xFFD97706);
     } else if (gameId.contains('recall')) {
       gameName = context.tr('memory_recall');

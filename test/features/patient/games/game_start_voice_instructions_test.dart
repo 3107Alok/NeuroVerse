@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import 'package:neuroverse_app/core/services/voice_service.dart';
 import 'package:neuroverse_app/providers/app_provider.dart';
 import 'package:neuroverse_app/data/local/hive_service.dart';
-import 'package:neuroverse_app/features/patient/games/focus_finder/focus_finder_screen.dart';
 import 'package:neuroverse_app/features/patient/games/memory_recall/memory_recall_screen.dart';
 import 'package:neuroverse_app/features/patient/games/memory_match/memory_match_screen.dart';
 import 'package:neuroverse_app/features/patient/games/pattern_path/pattern_path_screen.dart';
@@ -13,7 +12,7 @@ class MockVoiceService extends VoiceService {
   final List<Map<String, dynamic>> spokenCalls = [];
 
   @override
-  Future<void> speakKey(String audioKey, {String lang = 'hi', String? fallbackText}) async {
+  Future<void> speakKey(String audioKey, {String lang = 'hi', String? fallbackText, bool wait = false}) async {
     spokenCalls.add({
       'audioKey': audioKey,
       'lang': lang,
@@ -22,9 +21,10 @@ class MockVoiceService extends VoiceService {
   }
 
   @override
-  Future<void> speak(String text) async {
+  Future<void> speak(String text, {String? lang, bool wait = false}) async {
     spokenCalls.add({
       'speakText': text,
+      'lang': lang,
     });
   }
 
@@ -67,48 +67,7 @@ void main() {
     );
   }
 
-  group('Game-Start Voice Instructions: Focus Finder & Memory Recall', () {
-    testWidgets('Focus Finder triggers initial voice instruction on game start (English)', (tester) async {
-      final mockVoice = MockVoiceService();
-
-      await tester.pumpWidget(
-        buildTestGame(
-          game: const FocusFinderScreen(difficulty: 1),
-          mockVoice: mockVoice,
-          language: 'en',
-        ),
-      );
-      await tester.pump(); // allow postFrameCallback to execute
-
-      expect(mockVoice.spokenCalls.length, 1);
-      final call = mockVoice.spokenCalls.first;
-      expect(call['audioKey'], 'focus_find');
-      expect(call['lang'], 'en');
-      expect(call['fallbackText'], 'Find the odd one out.');
-
-      // Verify game is rendered and fully functional
-      expect(find.text('Find the Odd One Out'), findsOneWidget);
-      expect(find.text('Spot the single unique symbol among the group'), findsOneWidget);
-    });
-
-    testWidgets('Focus Finder triggers localized voice instruction on game start (Hindi)', (tester) async {
-      final mockVoice = MockVoiceService();
-
-      await tester.pumpWidget(
-        buildTestGame(
-          game: const FocusFinderScreen(difficulty: 1),
-          mockVoice: mockVoice,
-          language: 'hi',
-        ),
-      );
-      await tester.pump();
-
-      expect(mockVoice.spokenCalls.length, 1);
-      final call = mockVoice.spokenCalls.first;
-      expect(call['audioKey'], 'focus_find');
-      expect(call['lang'], 'hi');
-      expect(call['fallbackText'], 'अलग चित्र खोजें');
-    });
+  group('Game-Start Voice Instructions: Memory Recall', () {
 
     testWidgets('Memory Recall triggers initial voice instruction on game start (English)', (tester) async {
       final mockVoice = MockVoiceService();
@@ -198,7 +157,7 @@ void main() {
       expect(mockVoice.spokenCalls.length, 1);
       final call = mockVoice.spokenCalls.first;
       expect(call['audioKey'], 'match_find');
-      expect(call['fallbackText'], 'Find all the matching pairs!');
+      expect(call['fallbackText'], startsWith('Find all the matching pairs!'));
     });
 
     testWidgets('Pattern Path triggers pattern_watch voice instruction', (tester) async {
@@ -216,7 +175,7 @@ void main() {
       expect(mockVoice.spokenCalls.length, 1);
       final call = mockVoice.spokenCalls.first;
       expect(call['audioKey'], 'pattern_watch');
-      expect(call['fallbackText'], 'Watch the pattern closely.');
+      expect(call['fallbackText'], startsWith('Watch the pattern closely'));
 
       // Drain sequence timer
       await tester.pump(const Duration(seconds: 4));

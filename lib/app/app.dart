@@ -16,7 +16,6 @@ class NeuroVerseApp extends StatelessWidget {
       builder: (context, appProvider, child) {
         final langCode = AppTranslations.normalizeLangCode(appProvider.userLanguage);
         return MaterialApp(
-          key: ValueKey('neuroverse_app_${appProvider.userLanguage}_${appProvider.isDarkMode}'),
           title: 'NeuroVerse',
           locale: Locale(langCode),
           theme: AppTheme.lightTheme,

@@ -11,7 +11,8 @@
         android:label="NeuroVerse"
         android:name="${applicationName}"
         android:icon="@mipmap/launcher_icon"
-        android:roundIcon="@mipmap/launcher_icon">
+        android:roundIcon="@mipmap/launcher_icon"
+        android:enableOnBackInvokedCallback="true">
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
@@ -44,8 +45,11 @@
             android:name="flutterEmbedding"
             android:value="2" />
     </application>
-    <!-- Required for text processing activities -->
+    <!-- Required for speech recognition on Android 11+ (API 30+) -->
     <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>

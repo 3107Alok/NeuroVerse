@@ -18,12 +18,12 @@ class MockVoiceService extends VoiceService {
   final List<String> spoken = [];
 
   @override
-  Future<void> speakKey(String audioKey, {String lang = 'hi', String? fallbackText}) async {
+  Future<void> speakKey(String audioKey, {String lang = 'hi', String? fallbackText, bool wait = false}) async {
     spoken.add(audioKey);
   }
 
   @override
-  Future<void> speak(String text) async {
+  Future<void> speak(String text, {String? lang, bool wait = false}) async {
     spoken.add(text);
   }
 
@@ -118,16 +118,15 @@ void main() {
     await tester.pump();
 
     // Verify Title & Memorize instruction
-    expect(find.text('Memory Recall'), findsOneWidget);
+    expect(find.text('Object Finder'), findsOneWidget);
     expect(find.text('Memorize these images:'), findsOneWidget);
 
     // Verify level indicator
     expect(find.text('Level 1'), findsOneWidget);
 
-    // Level 1 should display 3 target cards
-    // Verify that Image widgets are rendered
+    // Level 1 should display 1 target card as requested
     final imageWidgets = find.byType(Image);
-    expect(imageWidgets, findsNWidgets(3));
+    expect(imageWidgets, findsNWidgets(1));
 
     // Verify calm observation prompt and "I'm Ready" button
     expect(find.text('Take your time to observe the images'), findsOneWidget);
@@ -140,8 +139,8 @@ void main() {
     await tester.pumpWidget(buildTestGame(child: const MemoryRecallScreen(difficulty: 1)));
     await tester.pump();
 
-    // In memorize phase, 3 cards are shown
-    expect(find.byType(Image), findsNWidgets(3));
+    // In memorize phase, 1 card is shown for Level 1
+    expect(find.byType(Image), findsNWidgets(1));
 
     // Tap "I'm Ready" to transition to recall phase
     final readyBtn = find.widgetWithText(ElevatedButton, 'I’m Ready');
@@ -152,15 +151,18 @@ void main() {
     // Now in recall phase
     expect(find.text('Select the images you saw:'), findsOneWidget);
 
-    // GridView should now be visible with options (3 targets + 5 distractors = 8 options)
+    // GridView should now be visible with options
     expect(find.byType(GridView), findsOneWidget);
-    final optionCards = find.byType(GestureDetector);
+    final optionCards = find.descendant(
+      of: find.byType(GridView),
+      matching: find.byType(GestureDetector),
+    );
     expect(optionCards, findsWidgets);
 
     // Initially no checkmarks
     expect(find.byIcon(Icons.check_rounded), findsNothing);
 
-    // Tap the first card
+    // Tap the first card in the grid
     await tester.tap(optionCards.first);
     await tester.pump();
 
@@ -219,7 +221,7 @@ void main() {
     final targetAssetNames = targetImages
         .map((img) => (img.image as AssetImage).assetName)
         .toList();
-    expect(targetAssetNames.length, 3);
+    expect(targetAssetNames.length, 1);
 
     // Tap "I'm Ready" to enter recall phase
     final readyBtn = find.widgetWithText(ElevatedButton, 'I’m Ready');
@@ -262,7 +264,7 @@ void main() {
 
     final fakeHive = FakeHiveService();
     await tester.pumpWidget(buildTestGame(
-      child: const MemoryRecallScreen(difficulty: 1),
+      child: const MemoryRecallScreen(difficulty: 3),
       hiveService: fakeHive,
     ));
     await tester.pump();
@@ -342,7 +344,7 @@ void main() {
 
     final fakeHive = FakeHiveService();
     await tester.pumpWidget(buildTestGame(
-      child: const MemoryRecallScreen(difficulty: 1),
+      child: const MemoryRecallScreen(difficulty: 3),
       hiveService: fakeHive,
     ));
     await tester.pump();

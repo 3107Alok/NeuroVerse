@@ -6,7 +6,7 @@ import 'package:neuroverse_app/features/caregiver/overview/caregiver_main_screen
 void main() {
   final mockSessionsList = [
     {
-      'gameId': 'focus_finder',
+      'gameId': 'face_recall',
       'accuracyPercentage': 88,
       'difficultyLevel': 3,
       'completionTimeSeconds': 45,
@@ -237,7 +237,7 @@ void main() {
     testWidgets('Continuous 0 trend renders Stable text and chart line in Red', (tester) async {
       final continuousZeroSessions = [
         {
-          'gameId': 'focus_finder',
+          'gameId': 'face_recall',
           'accuracyPercentage': 0,
           'difficultyLevel': 1,
           'completionTimeSeconds': 30,
@@ -285,7 +285,7 @@ void main() {
     testWidgets('Continuous 100 trend renders Stable text and chart line in Green', (tester) async {
       final continuous100Sessions = [
         {
-          'gameId': 'focus_finder',
+          'gameId': 'face_recall',
           'accuracyPercentage': 100,
           'difficultyLevel': 3,
           'completionTimeSeconds': 40,

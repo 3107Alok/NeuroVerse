@@ -24,13 +24,13 @@
 ## ✨ Features
 
 ### 👴 Patient Dashboard
-- **Game Hub** — Four dedicated cognitive mini-games that scale in difficulty dynamically using an on-device Q-Learning engine (automatically lowering difficulty when patients struggle to eliminate frustration).
-- **100% Multilingual Parity (6 Languages)** — Complete support for English, Hindi, Bengali, Assamese, Manipuri, and Mizo with 224 keys and zero-restart reactive re-rendering.
-- **Dementia-Friendly Game Onboarding** — Clear, culturally-grounded North-East Indian visual cues and structured 3-step guides.
-- **In-Game Assistance (Hint Engine)** — Dementia-friendly hints across all games (distractor dimming, next-tile pathway glow, card peek, and letter clues) with hint usage analytics.
+- **Game Hub** — Four dedicated cognitive mini-games (**Card Match**, **Pattern Path**, **Object Finder**, **Face Recall**) that scale in difficulty dynamically using an on-device Q-Learning engine (automatically lowering difficulty when patients struggle to eliminate frustration).
+- **100% Multilingual Parity (6 Languages)** — Complete support for English, Hindi, Bengali, Assamese, Manipuri, and Mizo with 224+ keys and zero-restart reactive re-rendering.
+- **Dementia-Friendly Game Onboarding** — Clear, culturally-grounded North-East Indian visual cues and structured 3-step guides with studio-grade Indian neural voice narration.
+- **In-Game Assistance (Hint Engine)** — Dementia-friendly hints across all games (distractor dimming, next-tile pathway glow, card peek, and photo cues) with hint usage analytics.
 - **Celebration & Rewards** — Screen-wide 3D paper confetti celebration with performance breakdown (Accuracy, Difficulty Level, Hints Used, Time Duration).
 - **Progress Tab & Active Days Dialog** — Live performance analytics: streaks, accuracy trends, 14-day interactive activity calendar, and daily telemetry.
-- **Hybrid Edge-First Voice Assistant** — Pre-generated studio audio cues for zero-latency instructions, automatic multilingual keyword detection, and compassionate emotional triage for geriatric anxiety.
+- **Hybrid Edge-First Voice Assistant** — Hands-free continuous conversational loop (auto-listens after speech), instant microphone barge-in interruption, studio Indian neural voice audio across 6 languages, automatic multilingual keyword detection, and compassionate emotional triage for geriatric anxiety.
 - **Profile & Settings** — Personalized profiles with dark/light mode, independent App Display vs. Voice Assistant language selection, sound effects toggle, and cloud sync status.
 - **Reliable Daily Reminders & Quiet Hours Guard** — Programmatic suppression between 10:00 PM and 7:00 AM, exact Asia/Kolkata (IST +5:30) timezone scheduling:
   - 🌅 **9:00 AM Morning Reminder** — Encourages daily morning cognitive training.
@@ -75,16 +75,17 @@ NeuroVerse includes a custom **Reinforcement Learning engine** (`QLearningServic
 
 | Game | Cognitive Domain | North-East Theme | In-Game Hint System |
 |------|-----------------|------------------|---------------------|
-| **Memory Match** | Short-term memory, visual recognition | Kaziranga Rhino, Hornbill, Muga Silk, Bamboo | Peek Card Reveal |
-| **Pattern Path** | Sequential memory, attention span | Cherrapunji Living Root Bridges | Next-Tile Pathway Illumination |
-| **Focus Finder** | Sustained attention, visual discrimination | Tea Garden, Loktak Lake, Red Panda, Brahmaputra | Distractor Dimming (fades 60% clutter) |
-| **Memory Recall** | Visual working memory, image recall | Northeast Cultural & Heritage Image Cards | Card Highlight Prompt |
+| **Card Match** | Short-term memory, visual recognition | Kopou Orchid & Assam Tea Estates Edition | Peek Card Reveal |
+| **Pattern Path** | Sequential memory, attention span | Cherrapunji Living Root Bridges Trail | Next-Tile Pathway Illumination |
+| **Object Finder** | Visual working memory, object recall | Northeast Cultural & Heritage Image Cards | Card Highlight Prompt |
+| **Face Recall** | Facial recognition, biographical memory | Family & Heritage Album (Caregiver-uploaded) | Distractor Dimming & Replay Clue |
 
 All games feature:
-- Cultural theme badges & streamlined 3-step instructions
+- Cultural theme badges & streamlined 3-step instructions narrated in natural Indian voice
+- Full starting screen audio narration (`intro_*`) across all 6 languages with zero duplicacy
 - Accuracy, speed, and hint metrics logged directly to Firestore & Hive
 - Dynamic 3D confetti celebration on completion
-- Adaptive difficulty controlled by Q-Learning
+- Adaptive difficulty controlled by on-device Q-Learning
 
 ---
 
@@ -109,7 +110,7 @@ flowchart TD
     %% TIER 1: Presentation & Client Tier
     subgraph TIER1["📱 TIER 1: PRESENTATION & CLIENT TIER (Flutter 3.x)"]
         direction TB
-        UI_PATIENT["🎮 Patient Cognitive Suite\n• Memory Match • Pattern Path\n• Focus Finder • Memory Recall"]
+        UI_PATIENT["🎮 Patient Cognitive Suite\n• Card Match • Pattern Path\n• Object Finder • Face Recall"]
         UI_VOICE["🗣️ Voice AI Companion\n• Edge-TTS Audio Assets\n• Dynamic STT Keyword Triage"]
         UI_CG["📊 Caregiver Dashboard\n• 6-Char Connect Code Pairing\n• Live Compliance Heatmaps"]
         PROVIDER["⚡ Reactive State Hub (AppProvider)\n• Global State and Optimistic Cache\n• Senior Accessibility & Font Scaler"]
@@ -522,11 +523,11 @@ NeuroVerse/
         │   ├── home/                     # Bottom nav shell + Home dashboard tab
         │   ├── games/
         │   │   ├── game_hub/             # Game selection grid
-        │   │   ├── memory_match/         # Card-flip memory game
-        │   │   ├── pattern_path/         # Simon-Says sequence game
-        │   │   ├── focus_finder/         # Odd-one-out attention game
-        │   │   ├── memory_recall/        # Word memorization + recall game
-        │   │   └── common/               # Shared game widgets (timer, score bar)
+        │   │   ├── memory_match/         # Card-flip memory game (Card Match)
+        │   │   ├── pattern_path/         # Simon-Says sequence game (Pattern Path)
+        │   │   ├── face_recall/          # Caregiver family album recognition game (Face Recall)
+        │   │   ├── memory_recall/        # Heritage object memorization & recall game (Object Finder)
+        │   │   └── common/               # Shared game widgets (timer, score bar, intro screen)
         │   ├── progress/                 # Live analytics: streaks, accuracy, charts
         │   ├── profile/                  # Patient profile view & edit
         │   ├── settings/                 # Font size, dark mode, notifications

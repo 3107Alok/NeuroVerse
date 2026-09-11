@@ -33,13 +33,13 @@ class GameHubTab extends StatelessWidget {
     final userLang = context.watch<AppProvider>().userLanguage;
     final isRegional = AppTranslations.normalizeLangCode(userLang) != 'en';
 
-    // Responsive aspect ratio: compact card height with zero empty space below description
-    double gridRatio = 0.88;
+    // Responsive aspect ratio: clean, spacious cards with larger icons
+    double gridRatio = 1.0;
     if (isRegional || textScale > 1.05) {
-      gridRatio = 0.84;
+      gridRatio = 0.94;
     }
     if (screenW < 360) {
-      gridRatio -= 0.04;
+      gridRatio = 0.88;
     }
 
     return SafeArea(
@@ -224,26 +224,34 @@ class GameHubTab extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Sleek compact illustration container
+                // Enriched illustration container with larger icon
                 Container(
-                  width: 44,
-                  height: 44,
-                  padding: const EdgeInsets.all(2),
+                  width: 56,
+                  height: 56,
+                  padding: const EdgeInsets.all(3),
                   decoration: BoxDecoration(
                     color: isDark ? const Color(0xFF263238) : Colors.white,
-                    borderRadius: BorderRadius.circular(11),
+                    borderRadius: BorderRadius.circular(15),
                     border: Border.all(
                       color: borderColor.withValues(alpha: 0.8),
+                      width: 1.2,
                     ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: accentColor.withValues(alpha: isDark ? 0.2 : 0.08),
+                        blurRadius: 6,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
                   ),
                   child: Center(
                     child: GameHubIllustration(
                       visual: visual,
-                      size: 38,
+                      size: 46,
                     ),
                   ),
                 ),
-                const SizedBox(height: 5),
+                const SizedBox(height: 6),
 
                 // Category tag (First point only)
                 Text(
@@ -270,46 +278,43 @@ class GameHubTab extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 5),
 
-                // Level pill & arrow
+                // Clean stress-free action row (No numeric level shown)
                 Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                      decoration: BoxDecoration(
-                        color: accentColor.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(5),
+                    Text(
+                      context.tr('play_now'),
+                      style: TextStyle(
+                        fontSize: 11.0,
+                        fontWeight: FontWeight.w700,
+                        color: accentColor,
                       ),
-                      child: Text(
-                        context.tr('level_fmt', params: {'level': '$level'}),
-                        style: TextStyle(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.bold,
-                          color: accentColor,
+                    ),
+                    Container(
+                      width: 22,
+                      height: 22,
+                      decoration: BoxDecoration(
+                        color: accentColor,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: accentColor.withValues(alpha: 0.3),
+                            blurRadius: 4,
+                            offset: const Offset(0, 1),
+                          ),
+                        ],
+                      ),
+                      child: const Center(
+                        child: Icon(
+                          Icons.play_arrow_rounded,
+                          size: 15,
+                          color: Colors.white,
                         ),
                       ),
                     ),
-                    const Spacer(),
-                    Icon(
-                      Icons.arrow_forward_rounded,
-                      size: 13,
-                      color: accentColor,
-                    ),
                   ],
-                ),
-                const SizedBox(height: 4),
-
-                // Clean 3-line description showing complete text without ellipsis
-                Text(
-                  description,
-                  style: TextStyle(
-                    fontSize: 11.2,
-                    color: isDark ? Colors.white70 : const Color(0xFF5A6E68),
-                    height: 1.22,
-                  ),
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),

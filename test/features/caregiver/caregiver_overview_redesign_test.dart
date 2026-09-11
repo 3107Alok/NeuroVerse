@@ -48,7 +48,7 @@ void main() {
           home: Scaffold(
             body: Column(
               children: const [
-                GameHubIllustration(visual: GameHubVisual.focusFinder, size: 40),
+                GameHubIllustration(visual: GameHubVisual.faceRecall, size: 40),
                 GameHubIllustration(visual: GameHubVisual.memoryMatch, size: 40),
                 GameHubIllustration(visual: GameHubVisual.patternPath, size: 40),
                 GameHubIllustration(visual: GameHubVisual.memoryRecall, size: 40),
@@ -137,8 +137,8 @@ void main() {
     });
 
     testWidgets('Patient game visual colors match the Patient UI game hub specs', (tester) async {
-      // Focus Finder - Amber gold
-      const ffVisual = GameHubVisual.focusFinder;
+      // Face Recall - Amber gold
+      const frVisual = GameHubVisual.faceRecall;
       // Memory Match - Rose magenta
       const mmVisual = GameHubVisual.memoryMatch;
       // Pattern Path - Emerald green
@@ -151,7 +151,7 @@ void main() {
           home: Scaffold(
             body: Row(
               children: const [
-                GameHubIllustration(visual: ffVisual, size: 36),
+                GameHubIllustration(visual: frVisual, size: 36),
                 GameHubIllustration(visual: mmVisual, size: 36),
                 GameHubIllustration(visual: ppVisual, size: 36),
                 GameHubIllustration(visual: mrVisual, size: 36),

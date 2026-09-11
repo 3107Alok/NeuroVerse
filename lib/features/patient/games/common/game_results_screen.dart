@@ -327,8 +327,8 @@ class _GameResultsScreenState extends State<GameResultsScreen> with TickerProvid
                                           const SizedBox(height: 2),
                                           Text(
                                             isLevelUp 
-                                              ? context.tr('level_advanced_desc', params: {'level': '${widget.nextLevel}'})
-                                              : context.tr('difficulty_calibrated_desc', params: {'level': '${widget.nextLevel}'}),
+                                              ? context.tr('level_advanced_desc')
+                                              : context.tr('difficulty_calibrated_desc'),
                                             style: TextStyle(
                                               fontSize: 12,
                                               color: isDark ? Colors.white70 : Colors.grey.shade700,
@@ -343,7 +343,7 @@ class _GameResultsScreenState extends State<GameResultsScreen> with TickerProvid
                               const SizedBox(height: 14),
                             ],
 
-                            // Modern Clean Stats Card
+                            // Modern Clean Stats Card (Positive Reinforcement without numeric level pressure)
                             Container(
                               padding: const EdgeInsets.all(18),
                               decoration: BoxDecoration(
@@ -360,15 +360,6 @@ class _GameResultsScreenState extends State<GameResultsScreen> with TickerProvid
                               ),
                               child: Column(
                                 children: [
-                                  if (widget.currentLevel != null) ...[
-                                    _buildStatRow(
-                                      icon: Icons.military_tech_outlined,
-                                      iconColor: const Color(0xFF00796B),
-                                      label: context.tr('current_level'),
-                                      value: context.tr('level_fmt', params: {'level': '${widget.currentLevel}'}),
-                                    ),
-                                    const Divider(height: 22),
-                                  ],
                                   _buildStatRow(
                                     icon: Icons.track_changes_rounded,
                                     iconColor: _getAccuracyColor(_normalizedAccuracy),
@@ -383,16 +374,6 @@ class _GameResultsScreenState extends State<GameResultsScreen> with TickerProvid
                                     label: context.tr('performance'),
                                     value: _getPerformanceRating(context, _normalizedAccuracy),
                                   ),
-                                  if (widget.nextLevel != null) ...[
-                                    const Divider(height: 22),
-                                    _buildStatRow(
-                                      icon: Icons.next_plan_outlined,
-                                      iconColor: const Color(0xFF00796B),
-                                      label: context.tr('next_target'),
-                                      value: context.tr('level_fmt', params: {'level': '${widget.nextLevel}'}),
-                                      valueColor: const Color(0xFF00796B),
-                                    ),
-                                  ],
                                 ],
                               ),
                             ),

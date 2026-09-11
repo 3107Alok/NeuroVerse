@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -8,6 +9,7 @@ import '../../../../data/local/hive_service.dart' as app_hive;
 import '../games/common/game_intro_screen.dart';
 import '../games/common/ner_illustrations.dart';
 import '../games/memory_match/memory_match_screen.dart';
+import '../games/memory_recall/memory_recall_screen.dart';
 import '../games/face_recall/face_recall_screen.dart';
 import '../games/pattern_path/pattern_path_screen.dart';
 
@@ -18,10 +20,14 @@ class VoiceModeScreen extends StatefulWidget {
   State<VoiceModeScreen> createState() => _VoiceModeScreenState();
 }
 
-class _VoiceModeScreenState extends State<VoiceModeScreen> with SingleTickerProviderStateMixin {
+class _VoiceModeScreenState extends State<VoiceModeScreen>
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late AnimationController _controller;
   String _spokenText = '';
   bool _isListening = false;
+  bool _isAssistantSpeaking = false;
+  bool _isProcessing = false;
+  Timer? _autoListenTimer;
   VoiceService? _voiceService;
 
   @override
@@ -36,6 +42,7 @@ class _VoiceModeScreenState extends State<VoiceModeScreen> with SingleTickerProv
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1600),
@@ -46,31 +53,88 @@ class _VoiceModeScreenState extends State<VoiceModeScreen> with SingleTickerProv
     });
   }
 
-  void _startListening() {
-    if (_isListening) return;
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      if (!_isListening && !_isAssistantSpeaking) {
+        _startListening();
+      }
+    }
+  }
+
+  Future<void> _startListening() async {
+    _autoListenTimer?.cancel();
     final voiceService = context.read<VoiceService>();
+    if (_isListening || _isAssistantSpeaking || _isProcessing || voiceService.isSpeaking) return;
+    final appProvider = context.read<AppProvider>();
+    final targetLang = appProvider.voiceLanguage ?? appProvider.userLanguage ?? 'hi';
+
     setState(() {
       _isListening = true;
+      _isAssistantSpeaking = false;
       _spokenText = '...';
     });
     _controller.repeat(reverse: true);
 
-    voiceService.startListening((text) async {
+    final started = await voiceService.startListening(
+      (text) {
+        _processVoiceText(text);
+      },
+      onPartialResult: (partial) {
+        if (mounted && _isListening) {
+          setState(() {
+            _spokenText = '"$partial"';
+          });
+        }
+      },
+      lang: targetLang,
+    );
+
+    if (!started && mounted) {
+      setState(() {
+        _isListening = false;
+        _spokenText = context.tr('ready_to_listen');
+      });
+      _controller.stop();
+      _controller.reset();
+    }
+  }
+
+  Future<void> _processVoiceText(String text) async {
+    if (!mounted || _isProcessing) return;
+    _isProcessing = true;
+    try {
+      final voiceService = context.read<VoiceService>();
+
+      // 1. Cancel any auto-listen timer and explicitly stop the microphone
+      _autoListenTimer?.cancel();
+      await voiceService.stopListening();
       if (!mounted) return;
+
       setState(() {
         _spokenText = '"$text"';
+        _isListening = false;
+        _isAssistantSpeaking = false;
       });
+    _controller.stop();
+    _controller.reset();
 
-      // Stop listening while we process and respond
-      await voiceService.stopListening();
-
-      // Simulate AI processing delay
-      await Future.delayed(const Duration(seconds: 1));
-      if (!mounted) return;
+    // Brief processing delay
+    await Future.delayed(const Duration(milliseconds: 350));
+    if (!mounted) return;
 
       final appProvider = context.read<AppProvider>();
       final defaultVoiceLang = appProvider.voiceLanguage ?? appProvider.userLanguage ?? 'hi';
-      final lowerText = text.toLowerCase();
+      final cleanText = text
+          .replaceAll('“', '')
+          .replaceAll('”', '')
+          .replaceAll('"', '')
+          .replaceAll('?', '')
+          .replaceAll('।', '')
+          .replaceAll(',', '')
+          .replaceAll('!', '')
+          .trim();
+      final lowerText = cleanText.toLowerCase();
 
       // Smart Multi-lingual Auto-Detection
       String targetLang = defaultVoiceLang;
@@ -89,11 +153,13 @@ class _VoiceModeScreenState extends State<VoiceModeScreen> with SingleTickerProv
       } else if (lowerText.contains('नमस्ते') || lowerText.contains('डर') || lowerText.contains('घबराहट') || 
                  lowerText.contains('khelna') || lowerText.contains('khel') || lowerText.contains('mujhe') || 
                  lowerText.contains('karo') || lowerText.contains('hai') || lowerText.contains('kaise') || 
-                 lowerText.contains('darr') || lowerText.contains('udas') || lowerText.contains('shuru')) {
+                 lowerText.contains('darr') || lowerText.contains('udas') || lowerText.contains('shuru') ||
+                 lowerText.contains('चाय') || lowerText.contains('चुटकुला') || lowerText.contains('ऑब्जेक्ट') ||
+                 lowerText.contains('पैटर्न') || lowerText.contains('कार्ड') || lowerText.contains('खेल')) {
         targetLang = 'hi';
       } else if (lowerText.contains('hello') || lowerText.contains('hi') || lowerText.contains('anxious') || 
-                 lowerText.contains('nervous') || lowerText.contains('start') || lowerText.contains('focus') || 
-                 lowerText.contains('pattern') || lowerText.contains('memory')) {
+                 lowerText.contains('nervous') || lowerText.contains('start') || lowerText.contains('card') || 
+                 lowerText.contains('object') || lowerText.contains('pattern') || lowerText.contains('memory')) {
         if (defaultVoiceLang.toLowerCase().contains('en') || lowerText.contains('hello') || lowerText.contains('start')) {
           targetLang = 'en';
         }
@@ -110,65 +176,48 @@ class _VoiceModeScreenState extends State<VoiceModeScreen> with SingleTickerProv
       final isMni = tl.contains('mni') || tl.contains('manipuri') || tl.contains('মৈতৈলোন');
       final isMiz = tl.contains('miz') || tl.contains('lus') || tl.contains('mizo');
 
-      if (lowerText.contains('hello') || lowerText.contains('hi') || lowerText.contains('namaste') || 
-          lowerText.contains('নমস্কার') || lowerText.contains('নমস্কাৰ') || lowerText.contains('খুরুমজরি') || lowerText.contains('chibai')) {
-        audioKey = 'greeting';
-        if (isAs) {
-          response = "নমস্কাৰ, মই আপোনাক সহায় কৰিবলৈ ইয়াত আছোঁ, আপুনি আজি কেনে অনুভৱ কৰিছে?";
-        } else if (isMni) {
-          response = "খুরুমজরি, ঐহাক্না নখোয়বু মতেং পাংনবা মফমসিদা লৈরি, অদোম ঙসি করম্না তৌরি?";
-        } else if (isMiz) {
-          response = "Chibai, NeuroVerse ah kan lo lawm a che, engtin nge vawiin i awm?";
-        } else if (isBn) {
-          response = "নমস্কার, আমি আপনাকে সাহায্য করতে এখানে আছি, আপনি আজ কেমন বোধ করছেন?";
-        } else if (isHi) {
-          response = "नमस्ते, मैं आपकी मदद के लिए यहाँ हूँ, आप आज कैसा महसूस कर रहे हैं?";
-        } else {
-          response = "Hello and welcome to NeuroVerse, I am here to help you, how are you feeling today?";
-        }
-      } else if (lowerText.contains('nervous') || lowerText.contains('anxious') || lowerText.contains('sad') || 
-                 lowerText.contains('scared') || lowerText.contains('darr') || lowerText.contains('udas') || 
-                 lowerText.contains('ভয়') || lowerText.contains('অস্থিৰ') || lowerText.contains('lungngai')) {
-        audioKey = 'calm_anxiety';
-        if (isAs) {
-          response = "কোনো চিন্তা নকৰিব, কেতিয়াবা এনেকুৱা অস্থিৰ অনুভৱ হয়, এটা দীঘল আৰু শান্ত উশাহ লওক, সকলো ঠিকেই হ'ব।";
-        } else if (isMni) {
-          response = "ৱাখল ৱাবা তৌগনু, মতম মতমদা অসুম্না ফাওবা য়াঈ, নিংশিংনা শাংনা লুহৌবা লোউ, লোইনা ফগনি।";
-        } else if (isMiz) {
-          response = "Lungngai suh, a chang chuan hetiang hi a thleng thin, thawk la vak la, engkim a tha vek mai ang.";
-        } else if (isBn) {
-          response = "কোন চিন্তা করবেন না, মাঝে মাঝে এমন অস্বস্তি হয়, একটি দীর্ঘ শ্বাস নিন, সব ঠিক হয়ে যাবে।";
-        } else if (isHi) {
-          response = "कोई बात नहीं, कभी-कभी घबराहट होती है, एक लंबी और गहरी सांस लीजिए, सब ठीक हो जाएगा।";
-        } else {
-          response = "Don't worry, it is completely okay, take a deep gentle breath, everything will be fine.";
-        }
-      } else if (lowerText.contains('face') ||
+      // 1. Face Recall
+      if (lowerText.contains('face') ||
+          lowerText.contains('फेस') ||
           lowerText.contains('chehra') ||
+          lowerText.contains('चेहरा') ||
           lowerText.contains('family') ||
+          lowerText.contains('परिवार') ||
           lowerText.contains('photo') ||
+          lowerText.contains('फोटो') ||
+          lowerText.contains('तस्वीर') ||
+          lowerText.contains('पहचान') ||
+          lowerText.contains('pehechan') ||
           lowerText.contains('parivar') ||
           lowerText.contains('focus') ||
+          lowerText.contains('फोकस') ||
           lowerText.contains('fokus') ||
+          lowerText.contains('মাইখাঙ') ||
+          lowerText.contains('hmel') ||
           lowerText.contains('concentrate')) {
         audioKey = 'open_face_recall';
         if (isAs) {
-          response = "আপোনাৰ বাবে মুখ চিনি পোৱা খেল আৰম্ভ কৰিছোঁ, পৰিয়ালৰ ফটোবোৰ মনত পেলাওক!";
+          response = "মুখ চিনি পোৱা খেল আৰম্ভ কৰিছোঁ, চিনি পাওক!";
         } else if (isMni) {
-          response = "নখোয়গীদমক মাইখাঙ খঙদোকউ শান্নবা হৌরে, ইমুংগী ফোতোশিং নিংশিংউ!";
+          response = "মাইখাঙ খঙদোকউ হৌরে, খঙদোকউ!";
         } else if (isMiz) {
-          response = "Hmel Hriatrengna infiamna kan tan e, chhungkaw thlalakte hre reng rawh!";
+          response = "Hmel Hriatrengna kan tan e, hre reng rawh!";
         } else if (isBn) {
-          response = "আপনার জন্য ফেস রিকল খেলা শুরু করছি, পরিবারের ছবিগুলি স্মরণ করুন!";
+          response = "ফেস রিকল শুরু করছি, পরিবারকে চিনুন!";
         } else if (isHi) {
-          response = "आपके लिए चेहरा पहचानें गेम शुरू कर रही हूँ, परिवार की तस्वीरें पहचानिए!";
+          response = "चेहरा पहचानें शुरू कर रही हूँ, परिवार को पहचानिए!";
         } else {
-          response = "Opening Face Recall game for you, let's recognize your family and friends!";
+          response = "Starting Face Recall, let's recognize your family!";
         }
-        setState(() { _spokenText = response; _isListening = false; });
-        _controller.stop(); _controller.reset();
+        setState(() {
+          _spokenText = response;
+          _isListening = false;
+          _isAssistantSpeaking = true;
+        });
+        _controller.stop();
+        _controller.reset();
         await voiceService.speakKey(audioKey, lang: targetLang, fallbackText: response);
-        await Future.delayed(const Duration(seconds: 3));
+        await Future.delayed(const Duration(seconds: 2));
         if (mounted) {
           final hive = context.read<app_hive.HiveService>();
           final diff = hive.getGameDifficulty('face_recall');
@@ -186,25 +235,48 @@ class _VoiceModeScreenState extends State<VoiceModeScreen> with SingleTickerProv
           ));
         }
         return;
-      } else if (lowerText.contains('pattern')) {
+      }
+      // 2. Pattern Path
+      else if (lowerText.contains('pattern') ||
+               lowerText.contains('पैटर्न') ||
+               lowerText.contains('path') ||
+               lowerText.contains('पाथ') ||
+               lowerText.contains('rasta') ||
+               lowerText.contains('रास्ता') ||
+               lowerText.contains('रास्ते') ||
+               lowerText.contains('bridge') ||
+               lowerText.contains('pul') ||
+               lowerText.contains('पुल') ||
+               lowerText.contains('stone') ||
+               lowerText.contains('patthar') ||
+               lowerText.contains('पत्थर') ||
+               lowerText.contains('টাইল') ||
+               lowerText.contains('পেটাৰ্ন') ||
+               lowerText.contains('প্যাটার্ন') ||
+               lowerText.contains('লম্বী')) {
         audioKey = 'open_pattern';
         if (isAs) {
-          response = "পেটাৰ্ন পাথ গেম আৰম্ভ কৰিছোঁ, টাইলছবোৰ মনোযোগেৰে মনত ৰাখক!";
+          response = "পেটাৰ্ন পাথ আৰম্ভ কৰিছোঁ, পথ মনত ৰাখক!";
         } else if (isMni) {
-          response = "প্যাটার্ন পাথ শান্নবা হৌরে, বোতামশিং নীংথিনা নিংশিংউ!";
+          response = "প্যাটার্ন পাথ হৌরে, লম্বী নিংশিংউ!";
         } else if (isMiz) {
-          response = "Pattern Path game kan tan e, tile awmdan kha ngun takin vawng reng rawh!";
+          response = "Pattern Path kan tan e, vawng reng rawh!";
         } else if (isBn) {
-          response = "প্যাটার্ন পাথ গেম শুরু করছি, টাইলসগুলি মনোযোগ দিয়ে মনে রাখুন!";
+          response = "প্যাটার্ন পাথ শুরু করছি, পথ মনে রাখুন!";
         } else if (isHi) {
-          response = "पैटर्न पाथ गेम शुरू कर रही हूँ, टाइल्स को ध्यान से याद रखिए!";
+          response = "पैटर्न पाथ शुरू कर रही हूँ, रास्ता याद रखिए!";
         } else {
-          response = "Starting Pattern Path game, watch the tiles closely and remember the path!";
+          response = "Starting Pattern Path, remember the tiles!";
         }
-        setState(() { _spokenText = response; _isListening = false; });
-        _controller.stop(); _controller.reset();
+        setState(() {
+          _spokenText = response;
+          _isListening = false;
+          _isAssistantSpeaking = true;
+        });
+        _controller.stop();
+        _controller.reset();
         await voiceService.speakKey(audioKey, lang: targetLang, fallbackText: response);
-        await Future.delayed(const Duration(seconds: 3));
+        await Future.delayed(const Duration(seconds: 2));
         if (mounted) {
           final hive = context.read<app_hive.HiveService>();
           final diff = hive.getGameDifficulty('pattern_path');
@@ -222,30 +294,130 @@ class _VoiceModeScreenState extends State<VoiceModeScreen> with SingleTickerProv
           ));
         }
         return;
-      } else if (lowerText.contains('game') || lowerText.contains('play') || lowerText.contains('memory') || 
-                 lowerText.contains('khelna') || lowerText.contains('khel') || lowerText.contains('খেলা') || lowerText.contains('শান্নবা')) {
-        audioKey = 'open_memory';
+      }
+      // 3. Object Finder (Memory Recall)
+      else if (lowerText.contains('object') ||
+               lowerText.contains('finder') ||
+               lowerText.contains('ऑब्जेक्ट') ||
+               lowerText.contains('फाइंडर') ||
+               lowerText.contains('vastu') ||
+               lowerText.contains('वस्तु') ||
+               lowerText.contains('chij') ||
+               lowerText.contains('चीज') ||
+               lowerText.contains('चीज़') ||
+               lowerText.contains('chitra') ||
+               lowerText.contains('चित्र') ||
+               lowerText.contains('khoj') ||
+               lowerText.contains('खोज') ||
+               lowerText.contains('dhoond') ||
+               lowerText.contains('ढूंढ') ||
+               lowerText.contains('ढूँढ') ||
+               lowerText.contains('recall') ||
+               lowerText.contains('रिकॉल') ||
+               lowerText.contains('रिकोल') ||
+               lowerText.contains('অবজেক্ট') ||
+               lowerText.contains('ফাইন্ডার') ||
+               lowerText.contains('ফাইণ্ডাৰ') ||
+               lowerText.contains('পোৎশক') ||
+               lowerText.contains('thil')) {
+        audioKey = 'open_object_finder';
         if (isAs) {
-          response = "মেম'ৰি মেচ গেম আৰম্ভ কৰিছোঁ, আপোনাৰ বাবে শুভকামনা!";
+          response = "অবজেক্ট ফাইণ্ডাৰ আৰম্ভ কৰিছোঁ, মনত ৰাখক!";
         } else if (isMni) {
-          response = "মেমোরি ম্যাচ শান্নবা হৌরে, থোইদোক্না শান্নবীয়ু!";
+          response = "অবজেক্ট ফাইন্ডার হৌরে, নিংশিংউ!";
         } else if (isMiz) {
-          response = "Memory Match game kan tan e, theih tawp chhuah ang che!";
+          response = "Object Finder kan tan e, vawng reng rawh!";
         } else if (isBn) {
-          response = "মেমরি ম্যাচ গেম শুরু করছি, আপনার জন্য শুভকামনা!";
+          response = "অবজেক্ট ফাইন্ডার শুরু করছি, ছবি মনে রাখুন!";
         } else if (isHi) {
-          response = "मेमोरी मैच गेम शुरू कर रही हूँ, अपना सर्वश्रेष्ठ प्रयास कीजिए!";
+          response = "ऑब्जेक्ट फाइंडर शुरू कर रही हूँ, तस्वीरें याद रखिए!";
         } else {
-          response = "Starting Memory Match game for you, best of luck!";
+          response = "Starting Object Finder, memorize the objects!";
         }
-        setState(() { _spokenText = response; _isListening = false; });
-        _controller.stop(); _controller.reset();
+        setState(() {
+          _spokenText = response;
+          _isListening = false;
+          _isAssistantSpeaking = true;
+        });
+        _controller.stop();
+        _controller.reset();
         await voiceService.speakKey(audioKey, lang: targetLang, fallbackText: response);
-        await Future.delayed(const Duration(seconds: 3));
+        await Future.delayed(const Duration(seconds: 2));
+        if (mounted) {
+          final hive = context.read<app_hive.HiveService>();
+          final diff = hive.getGameDifficulty('memory_recall');
+          Navigator.of(context).pop();
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (context) => GameIntroScreen(
+                title: context.tr('memory_recall'),
+                description: context.tr('desc_memory_recall'),
+                challengeCount: (3 + (diff - 1) ~/ 2).clamp(3, 8),
+                icon: Icons.psychology_alt_rounded,
+                themeTag: context.tr('tag_heritage_echoes'),
+                visual: GameHubVisual.memoryRecall,
+                gameWidget: MemoryRecallScreen(difficulty: diff),
+              ),
+            ),
+          );
+        }
+        return;
+      }
+      // 4. Card Match (Memory Match) or Generic Game
+      else if (lowerText.contains('card') ||
+               lowerText.contains('कार्ड') ||
+               lowerText.contains('cards') ||
+               lowerText.contains('कार्ड्स') ||
+               lowerText.contains('pair') ||
+               lowerText.contains('jodi') ||
+               lowerText.contains('जोड़ी') ||
+               lowerText.contains('जोड़े') ||
+               lowerText.contains('tash') ||
+               lowerText.contains('ताश') ||
+               lowerText.contains('game') ||
+               lowerText.contains('गेम') ||
+               lowerText.contains('play') ||
+               lowerText.contains('memory match') ||
+               lowerText.contains('मेमोरी मैच') ||
+               lowerText.contains('khelna') ||
+               lowerText.contains('khel') ||
+               lowerText.contains('खेल') ||
+               lowerText.contains('खेलना') ||
+               lowerText.contains('खेलो') ||
+               lowerText.contains('খেল') ||
+               lowerText.contains('খেলা') ||
+               lowerText.contains('শান্নবা') ||
+               lowerText.contains('শান্নসি') ||
+               lowerText.contains('open') ||
+               lowerText.contains('खोल') ||
+               lowerText.contains('चालू')) {
+        audioKey = 'open_card_match';
+        if (isAs) {
+          response = "কাৰ্ড মেচ আৰম্ভ কৰিছোঁ, কাৰ্ডবোৰ মেলাওক!";
+        } else if (isMni) {
+          response = "কার্দ ম্যাচ হৌরে, চান্নহল্লু!";
+        } else if (isMiz) {
+          response = "Card Match kan tan e, a inmil zawng rawh!";
+        } else if (isBn) {
+          response = "কার্ড ম্যাচ শুরু করছি, জোড়া মেলান!";
+        } else if (isHi) {
+          response = "कार्ड मैच शुरू कर रही हूँ, कार्ड्स मिलाइए!";
+        } else {
+          response = "Starting Card Match, let's find the pairs!";
+        }
+        setState(() {
+          _spokenText = response;
+          _isListening = false;
+          _isAssistantSpeaking = true;
+        });
+        _controller.stop();
+        _controller.reset();
+        await voiceService.speakKey(audioKey, lang: targetLang, fallbackText: response);
+        await Future.delayed(const Duration(seconds: 2));
         if (mounted) {
           final hive = context.read<app_hive.HiveService>();
           final diff = hive.getGameDifficulty('memory_match');
-          Navigator.of(context).pop(); // Close the bottom sheet
+          Navigator.of(context).pop();
           Navigator.of(context).push(
             MaterialPageRoute(
               builder: (context) => GameIntroScreen(
@@ -260,58 +432,371 @@ class _VoiceModeScreenState extends State<VoiceModeScreen> with SingleTickerProv
             ),
           );
         }
-        return; // Early return to prevent second speak call
-      } else if (lowerText.contains('how are you') || lowerText.contains('kaise ho') || lowerText.contains('kemon') || lowerText.contains('kene')) {
+        return;
+      }
+      // 5. Jokes & Humor
+      else if (lowerText.contains('joke') ||
+               lowerText.contains('जोक') ||
+               lowerText.contains('chutkula') ||
+               lowerText.contains('चुटकुला') ||
+               lowerText.contains('चुटकुले') ||
+               lowerText.contains('hasao') ||
+               lowerText.contains('हंसाओ') ||
+               lowerText.contains('हँसाओ') ||
+               lowerText.contains('laugh') ||
+               lowerText.contains('hasi') ||
+               lowerText.contains('हंसी') ||
+               lowerText.contains('हँसी') ||
+               lowerText.contains('funny') ||
+               lowerText.contains('majak') ||
+               lowerText.contains('मजाक') ||
+               lowerText.contains('kautuk') ||
+               lowerText.contains('কৌতুক') ||
+               lowerText.contains('ধেমেলীয়া') ||
+               lowerText.contains('ফাগী') ||
+               lowerText.contains('fiamthu')) {
+        audioKey = 'talk_joke';
         if (isAs) {
-          response = "মই অতি ভাল আছোঁ! আপুনি আপোনাৰ মস্তিষ্কৰ ব্যায়াম কৰিবলৈ সাজু নে?";
+          response = "ডাক্তৰে ক'লে- আপোনাৰ মগজু বৰ চোকা, ব্যৱহাৰো কৰিব! হাহা, আহক খেলোঁ!";
         } else if (isMni) {
-          response = "ঐহাক য়াম্না ফরে! অদোম শান্নবা হৌনবা শেম-শারে?";
+          response = "ডাক্তরনা হায়রি- নহাক্কী ৱাখল য়াম্না ফৈ, শিজিন্নবিয়ু! হাহা, চৎসি শান্নসি!";
         } else if (isMiz) {
-          response = "Ka tha lutuk e! I thluak tihhriamna game tan i inpeih tawh em?";
+          response = "Doctor-in damlo hnenah, 'I thluak a tha lutuk, hmang ve thin rawh' a ti! Haha, khel ang le!";
         } else if (isBn) {
-          response = "আমি খুব ভালো আছি! আপনি কি আপনার মস্তিষ্কের ব্যায়াম করতে প্রস্তুত?";
+          response = "ডাক্তার বললেন- আপনার মাথা খুব ভালো, মাঝেমধ্যে ব্যবহার করবেন! হা হা, চলুন খেলি!";
         } else if (isHi) {
-          response = "मैं बिल्कुल ठीक हूँ! क्या आप अपने संज्ञानात्मक अभ्यासों के लिए तैयार हैं?";
+          response = "डॉक्टर ने कहा- आपका दिमाग बहुत तेज है, बस इस्तेमाल भी कीजिए! हाहा, चलिए खेलें!";
         } else {
-          response = "I am doing wonderful! Are you ready for your daily brain exercises?";
+          response = "Why did the computer sneeze? It caught a virus! Haha, let's play!";
         }
-      } else if (lowerText.contains('yes') || lowerText.contains('ready') || lowerText.contains('haan') || lowerText.contains('taiyar') || lowerText.contains('saju')) {
+      }
+      // 6. Tea, Snacks & Friendly Chit-Chat
+      else if (lowerText.contains('chai') ||
+               lowerText.contains('चाय') ||
+               lowerText.contains('tea') ||
+               lowerText.contains('chaha') ||
+               lowerText.contains('thingpui') ||
+               lowerText.contains('nasta') ||
+               lowerText.contains('nashta') ||
+               lowerText.contains('नाश्ता') ||
+               lowerText.contains('नास्ता') ||
+               lowerText.contains('breakfast') ||
+               lowerText.contains('peeli') ||
+               lowerText.contains('peli') ||
+               lowerText.contains('पी ली') ||
+               lowerText.contains('पीली') ||
+               lowerText.contains('पिया') ||
+               lowerText.contains('pi li') ||
+               lowerText.contains('pili') ||
+               lowerText.contains('pani') ||
+               lowerText.contains('पानी') ||
+               lowerText.contains('khana') ||
+               lowerText.contains('खाना') ||
+               lowerText.contains('চা') ||
+               lowerText.contains('চাহ')) {
+        audioKey = 'talk_tea';
         if (isAs) {
-          response = "বৰ ভাল! আহক আমি আৰম্ভ কৰোঁ।";
+          response = "গৰম চাহ আৰু শুৱলা কথা! আহক এটা খেল খেলোঁ?";
         } else if (isMni) {
-          response = "য়াম্না ফরে! চৎসি হৌসিগে।";
+          response = "অশেংবা চাহ অমসুং ৱারী! চৎসি অমা শান্নসি?";
         } else if (isMiz) {
-          response = "A tha lutuk! Kan tan dawn em ni le.";
+          response = "Thingpui sa tha tak! Game khel ang hmiang?";
         } else if (isBn) {
-          response = "খুব ভালো! চলুন শুরু করা যাক।";
+          response = "গরম চা আর মিষ্টি গল্প! চলুন এবার একটা খেলা হোক?";
         } else if (isHi) {
-          response = "बहुत बढ़िया! चलिए शुरू करते हैं।";
+          response = "अरे वाह, कड़क चाय! चलिए, अब एक खेल हो जाए?";
         } else {
-          response = "Awesome! Let's get started right away.";
+          response = "Hot tea sounds lovely! Shall we play a quick game?";
         }
-      } else {
-        response = isHi
-            ? "मुझे सुनाई दिया: $text। मैं आपकी मदद के लिए हमेशा यहाँ हूँ।"
-            : "I heard you say: $text. I am always here to support your cognitive health.";
+      }
+      // 7. Boredom & Companionship
+      else if (lowerText.contains('bore') ||
+               lowerText.contains('बोर') ||
+               lowerText.contains('boring') ||
+               lowerText.contains('mann nahi') ||
+               lowerText.contains('मन नहीं') ||
+               lowerText.contains('kuch nahi') ||
+               lowerText.contains('कुछ नहीं') ||
+               lowerText.contains('akela') ||
+               lowerText.contains('अकेला') ||
+               lowerText.contains('अकेली') ||
+               lowerText.contains('amoni') ||
+               lowerText.contains('আমনি') ||
+               lowerText.contains('ninawm') ||
+               lowerText.contains('thak') ||
+               lowerText.contains('थक')) {
+        audioKey = 'talk_bored';
+        if (isAs) {
+          response = "আমনি নাপাব, মই আছোঁ নহয়! আহক খেলোঁ!";
+        } else if (isMni) {
+          response = "ৱাগনু, ঐ লৈরিবা নত্রো! চৎসি শান্নসি!";
+        } else if (isMiz) {
+          response = "Ning suh, ka awm alawm! Game khel ang hmiang!";
+        } else if (isBn) {
+          response = "বোর হবেন না, আমি তো আছি! চলুন খেলা যাক!";
+        } else if (isHi) {
+          response = "अरे बोर मत होइए, मैं हूँ ना! चलिए एक गेम खेलते हैं!";
+        } else {
+          response = "Don't be bored, I'm right here! Let's play a fun game!";
+        }
+      }
+      // 8. Praise & Compliments
+      else if (lowerText.contains('shabaash') ||
+               lowerText.contains('shabash') ||
+               lowerText.contains('शाबाश') ||
+               lowerText.contains('tareef') ||
+               lowerText.contains('तारीफ') ||
+               lowerText.contains('praise') ||
+               lowerText.contains('nice') ||
+               lowerText.contains('sweet') ||
+               lowerText.contains('acche ho') ||
+               lowerText.contains('अच्छे हो') ||
+               lowerText.contains('acchi ho') ||
+               lowerText.contains('अच्छी हो') ||
+               lowerText.contains('badiya') ||
+               lowerText.contains('बढ़िया') ||
+               lowerText.contains('बढिया') ||
+               lowerText.contains('pyare') ||
+               lowerText.contains('प्यारे') ||
+               lowerText.contains('love') ||
+               lowerText.contains('good job') ||
+               lowerText.contains('ভাল') ||
+               lowerText.contains('মৰমলগা')) {
+        audioKey = 'talk_praise';
+        if (isAs) {
+          response = "আপুনি বৰ মৰমলগা মানুহ! সদায় এনেকৈয়ে হাঁহি থাকিব!";
+        } else if (isMni) {
+          response = "অদোম য়াম্না অফবা মীওইনি! মোমোনোকনা লৈবীয়ু!";
+        } else if (isMiz) {
+          response = "I va fel tak em! Hlim reng rawh aw!";
+        } else if (isBn) {
+          response = "আপনি খুব মিষ্টি মানুষ! সবসময় হাসিমুখে থাকুন!";
+        } else if (isHi) {
+          response = "अरे वाह, आप बहुत प्यारे हैं! हमेशा मुस्कुराते रहिए!";
+        } else {
+          response = "Aww, you're wonderful! Keep smiling always!";
+        }
+      }
+      // 9. Ready & Affirmations
+      else if (lowerText.contains('ready') ||
+               lowerText.contains('haan') ||
+               lowerText.contains('हाँ') ||
+               lowerText.contains('हां') ||
+               lowerText.contains('yes') ||
+               lowerText.contains('taiyar') ||
+               lowerText.contains('तैयार') ||
+               lowerText.contains('shuru') ||
+               lowerText.contains('शुरू') ||
+               lowerText.contains('शुरु') ||
+               lowerText.contains('saju') ||
+               lowerText.contains('start') ||
+               lowerText.contains('chalo') ||
+               lowerText.contains('चलो') ||
+               lowerText.contains('চলুন') ||
+               lowerText.contains('আৰম্ভ')) {
+        audioKey = 'ready';
+        if (isAs) {
+          response = "বৰ ভাল, আহক আৰম্ভ কৰোঁ!";
+        } else if (isMni) {
+          response = "য়াম্না ফরে, চৎসি হৌসিগে!";
+        } else if (isMiz) {
+          response = "A tha lutuk, kan tan e!";
+        } else if (isBn) {
+          response = "দারুণ, চলুন শুরু করা যাক!";
+        } else if (isHi) {
+          response = "बहुत बढ़िया, चलिए शुरू करते हैं!";
+        } else {
+          response = "Awesome, let's get started!";
+        }
+      }
+      // 10. How Are You
+      else if (lowerText.contains('how are you') ||
+               lowerText.contains('kaise ho') ||
+               lowerText.contains('कैसे हो') ||
+               lowerText.contains('kese ho') ||
+               lowerText.contains('कैसी हो') ||
+               lowerText.contains('आप कैसे') ||
+               lowerText.contains('आप कैसी') ||
+               lowerText.contains('हालचाल') ||
+               lowerText.contains('halchal') ||
+               lowerText.contains('kemon') ||
+               lowerText.contains('কেমন') ||
+               lowerText.contains('kene') ||
+               lowerText.contains('কেনে') ||
+               lowerText.contains('karamna') ||
+               lowerText.contains('করম্না') ||
+               lowerText.contains('engtin')) {
+        audioKey = 'how_are_you';
+        if (isAs) {
+          response = "মই বঢ়িয়া আছোঁ! আজি চাহ খালে নে?";
+        } else if (isMni) {
+          response = "ঐ য়াম্না ফরে! চাহ থকলব্রা?";
+        } else if (isMiz) {
+          response = "Ka tha lutuk e! Thingpui i in tawh em?";
+        } else if (isBn) {
+          response = "আমি খুব ভালো আছি! আজ চা খাওয়া হলো?";
+        } else if (isHi) {
+          response = "मैं बिल्कुल ठीक हूँ! आप बताइए, आज चाय पी ली?";
+        } else {
+          response = "I'm doing great! Did you have your tea today?";
+        }
+      }
+      // 11. Greetings
+      else if (lowerText.contains('hello') ||
+               lowerText.contains('हेलो') ||
+               lowerText.contains('hi') ||
+               lowerText.contains('हाय') ||
+               lowerText.contains('namaste') ||
+               lowerText.contains('नमस्ते') ||
+               lowerText.contains('namaskar') ||
+               lowerText.contains('नमस्कार') ||
+               lowerText.contains('pranam') ||
+               lowerText.contains('प्रणाम') ||
+               lowerText.contains('নমস্কার') ||
+               lowerText.contains('নমস্কাৰ') ||
+               lowerText.contains('খুরুমজরি') ||
+               lowerText.contains('chibai')) {
+        audioKey = 'greeting';
+        if (isAs) {
+          response = "নমস্কাৰ! আপুনি আজি কেনে অনুভৱ কৰিছে?";
+        } else if (isMni) {
+          response = "খুরুমজরি! অদোম ঙসি করম্না তৌরি?";
+        } else if (isMiz) {
+          response = "Chibai! Engtin nge vawiin i awm?";
+        } else if (isBn) {
+          response = "নমস্কার! আপনি আজ কেমন আছেন?";
+        } else if (isHi) {
+          response = "नमस्ते! आप आज कैसा महसूस कर रहे हैं?";
+        } else {
+          response = "Hello! How are you feeling today?";
+        }
+      }
+      // 12. Calm Anxiety
+      else if (lowerText.contains('nervous') ||
+               lowerText.contains('anxious') ||
+               lowerText.contains('sad') ||
+               lowerText.contains('scared') ||
+               lowerText.contains('darr') ||
+               lowerText.contains('डर') ||
+               lowerText.contains('udas') ||
+               lowerText.contains('उदास') ||
+               lowerText.contains('ghabrahat') ||
+               lowerText.contains('घबराहट') ||
+               lowerText.contains('घबरा') ||
+               lowerText.contains('tens') ||
+               lowerText.contains('tension') ||
+               lowerText.contains('टेंशन') ||
+               lowerText.contains('परेशान') ||
+               lowerText.contains('pareshan') ||
+               lowerText.contains('bechain') ||
+               lowerText.contains('बेचैन') ||
+               lowerText.contains('ভয়') ||
+               lowerText.contains('অস্থিৰ') ||
+               lowerText.contains('lungngai')) {
+        audioKey = 'calm_anxiety';
+        if (isAs) {
+          response = "শান্ত হওক, দীঘল উশাহ লওক, সকলো ঠিক আছে।";
+        } else if (isMni) {
+          response = "ৱাখল ৱাগনু, লুহৌবা লোউ, লোইনা ফগনি।";
+        } else if (isMiz) {
+          response = "Lungngai suh, thawk la vak la, a tha vek mai ang.";
+        } else if (isBn) {
+          response = "শান্ত হন, গভীর শ্বাস নিন, সব ঠিক আছে।";
+        } else if (isHi) {
+          response = "शांत हो जाइए, गहरी सांस लीजिए, सब ठीक है।";
+        } else {
+          response = "Take a gentle deep breath, everything will be fine.";
+        }
+      }
+      // 13. Default conversational feedback
+      else {
+        if (isAs) {
+          response = "মই শুনি আছোঁ! আপুনি মোৰ লগত চাহ, ধেমেলীয়া কথা বা খেলৰ বিষয়ে কথা পাতিব পাৰে।";
+        } else if (isMni) {
+          response = "ঐ তারি! অদোম ঐগা চাহ, ফাগী নত্রগা শান্নবগী মরমদা ৱারী শান্নবা য়াগনি।";
+        } else if (isMiz) {
+          response = "Ka lo ngaithla e! Fiamthu, thingpui, emaw game chungchang i sawi thei ang.";
+        } else if (isBn) {
+          response = "আমি শুনছি! আপনি আমার সাথে চা, কৌতুক বা যেকোনো খেলা নিয়ে কথা বলতে পারেন।";
+        } else if (isHi) {
+          response = "जी, मैं सुन रही हूँ! आप मुझसे चाय, चुटकुले या किसी खेल के बारे में बात कर सकते हैं।";
+        } else {
+          response = "I am right here with you! You can ask me for a joke, talk about tea, or play a fun game.";
+        }
       }
 
       setState(() {
         _spokenText = response;
         _isListening = false;
+        _isAssistantSpeaking = true;
+      });
+      _controller.repeat(reverse: true);
+
+      if (audioKey != null) {
+        await voiceService.speakKey(audioKey, lang: targetLang, fallbackText: response, wait: true);
+      } else {
+        await voiceService.speak(response, lang: targetLang, wait: true);
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _isAssistantSpeaking = false;
+        _isListening = false;
       });
       _controller.stop();
       _controller.reset();
 
-      if (audioKey != null) {
-        await voiceService.speakKey(audioKey, lang: targetLang, fallbackText: response);
-      } else {
-        await voiceService.speak(response);
+      // Immediately start listening the moment reply finishes (with clean 250ms silence buffer)
+      _autoListenTimer?.cancel();
+      _autoListenTimer = Timer(const Duration(milliseconds: 250), () {
+        if (mounted && !_isListening && !_isAssistantSpeaking && !_isProcessing && !voiceService.isSpeaking) {
+          _startListening();
+        }
+      });
+    } finally {
+      if (mounted) {
+        _isProcessing = false;
       }
-    });
+    }
+  }
+
+  Future<void> _handleMicTap() async {
+    final voiceService = context.read<VoiceService>();
+    _autoListenTimer?.cancel();
+
+    // 1. Barge-in / Interrupt: if assistant is speaking or processing, stop speaking immediately and listen!
+    if (_isAssistantSpeaking || _isProcessing || voiceService.isSpeaking) {
+      _isProcessing = false;
+      await voiceService.stopSpeaking();
+      if (!mounted) return;
+      setState(() {
+        _isAssistantSpeaking = false;
+      });
+      _startListening();
+      return;
+    }
+
+    // 2. If listening, tap stops/cancels listening
+    if (_isListening) {
+      await voiceService.stopListening();
+      if (!mounted) return;
+      setState(() {
+        _isListening = false;
+        _spokenText = context.tr('ready_to_listen');
+      });
+      _controller.stop();
+      _controller.reset();
+      return;
+    }
+
+    // 3. Otherwise start listening
+    _startListening();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _autoListenTimer?.cancel();
     _controller.dispose();
     _voiceService?.stopListening();
     _voiceService?.stopSpeaking();
@@ -425,7 +910,7 @@ class _VoiceModeScreenState extends State<VoiceModeScreen> with SingleTickerProv
                                     AnimatedBuilder(
                                       animation: _controller,
                                       builder: (context, _) => _AudioWaveform(
-                                        isListening: _isListening,
+                                        isListening: _isListening || _isAssistantSpeaking,
                                         animationValue: _controller.value,
                                         isSmall: isSmall,
                                       ),
@@ -534,8 +1019,20 @@ class _VoiceModeScreenState extends State<VoiceModeScreen> with SingleTickerProv
             ),
           ),
 
-          // Balanced 44px spacer keeping NeuroVerse branding strictly centered
-          const SizedBox(width: 44, height: 44),
+          // Help Guide (?) button with aesthetic dialog
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: buttonBg,
+              shape: BoxShape.circle,
+            ),
+            child: IconButton(
+              icon: Icon(Icons.help_outline_rounded, color: iconColor, size: 22),
+              tooltip: context.tr('voice_help_title'),
+              onPressed: () => _showVoiceHelpDialog(context, isDark),
+            ),
+          ),
         ],
       ),
     );
@@ -548,6 +1045,19 @@ class _VoiceModeScreenState extends State<VoiceModeScreen> with SingleTickerProv
     final pillBorder = isDark
         ? const Color(0xFF244438)
         : const Color(0xFFD0E8DB);
+
+    String statusTitle;
+    String statusSubtitle;
+    if (_isAssistantSpeaking) {
+      statusTitle = context.tr('speaking');
+      statusSubtitle = context.tr('tap_to_interrupt');
+    } else if (_isListening) {
+      statusTitle = context.tr('listening');
+      statusSubtitle = context.tr('speak_now_help');
+    } else {
+      statusTitle = context.tr('ready_to_listen');
+      statusSubtitle = context.tr('tap_mic_to_speak');
+    }
 
     return Container(
       padding: EdgeInsets.symmetric(
@@ -570,7 +1080,7 @@ class _VoiceModeScreenState extends State<VoiceModeScreen> with SingleTickerProv
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            _isListening ? context.tr('listening') : context.tr('ready_to_listen'),
+            statusTitle,
             style: TextStyle(
               fontSize: isSmall ? 16.5 : 18.5,
               fontWeight: FontWeight.bold,
@@ -580,7 +1090,7 @@ class _VoiceModeScreenState extends State<VoiceModeScreen> with SingleTickerProv
           ),
           const SizedBox(height: 2),
           Text(
-            _isListening ? context.tr('speak_now_help') : context.tr('tap_mic_to_speak'),
+            statusSubtitle,
             style: TextStyle(
               fontSize: isSmall ? 12 : 13,
               fontWeight: FontWeight.w500,
@@ -596,11 +1106,11 @@ class _VoiceModeScreenState extends State<VoiceModeScreen> with SingleTickerProv
     final coreSize = isSmall ? 104.0 : 138.0;
 
     return GestureDetector(
-      onTap: _startListening,
+      onTap: _handleMicTap,
       child: AnimatedBuilder(
         animation: _controller,
         builder: (context, child) {
-          final pulse = _isListening ? _controller.value : 0.0;
+          final pulse = (_isListening || _isAssistantSpeaking) ? _controller.value : 0.0;
           final outerSize = coreSize + (isSmall ? 48.0 : 84.0) + (pulse * (isSmall ? 18.0 : 26.0));
           final middleSize = coreSize + (isSmall ? 24.0 : 44.0) + (pulse * (isSmall ? 10.0 : 14.0));
 
@@ -781,6 +1291,353 @@ class _VoiceModeScreenState extends State<VoiceModeScreen> with SingleTickerProv
       ),
     );
   }
+
+  void _showVoiceHelpDialog(BuildContext context, bool isDark) {
+    final bgColor = isDark ? const Color(0xFF13221C) : Colors.white;
+    final cardBg = isDark ? const Color(0xFF1A2E26) : const Color(0xFFF3F8F5);
+    final cardBorder = isDark ? const Color(0xFF234438) : const Color(0xFFE0ECE5);
+    final primaryTextColor = isDark ? Colors.white : const Color(0xFF1A3029);
+    final secondaryTextColor = isDark ? Colors.white70 : const Color(0xFF4A6359);
+    const accentTeal = Color(0xFF00796B);
+
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      barrierColor: Colors.black.withValues(alpha: isDark ? 0.7 : 0.5),
+      builder: (dialogCtx) {
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 440),
+            decoration: BoxDecoration(
+              color: bgColor,
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(
+                color: isDark ? const Color(0xFF264C3E) : const Color(0xFFD6EAE0),
+                width: 1.5,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: isDark ? 0.5 : 0.15),
+                  blurRadius: 30,
+                  offset: const Offset(0, 10),
+                ),
+                BoxShadow(
+                  color: accentTeal.withValues(alpha: isDark ? 0.2 : 0.08),
+                  blurRadius: 20,
+                  spreadRadius: 2,
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(28),
+              child: Stack(
+                children: [
+                  SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Header Glowing Question Mark Icon
+                        Container(
+                          width: 56,
+                          height: 56,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: const LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                Color(0xFF26A69A),
+                                Color(0xFF00796B),
+                              ],
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: accentTeal.withValues(alpha: 0.4),
+                                blurRadius: 16,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: const Center(
+                            child: Icon(
+                              Icons.help_outline_rounded,
+                              color: Colors.white,
+                              size: 32,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+
+                        // Title
+                        Text(
+                          context.tr('voice_help_title'),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 19.5,
+                            fontWeight: FontWeight.w800,
+                            color: primaryTextColor,
+                            letterSpacing: -0.3,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+
+                        // Subtitle
+                        Text(
+                          context.tr('voice_help_subtitle'),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            color: secondaryTextColor,
+                            height: 1.3,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+
+                        // Section 1: Questions & Conversations (Speak & Hear Reply)
+                        _buildHelpSection(
+                          dialogCtx: dialogCtx,
+                          isDark: isDark,
+                          cardBg: cardBg,
+                          cardBorder: cardBorder,
+                          title: context.tr('voice_help_section_chat'),
+                          accentColor: const Color(0xFF0288D1),
+                          items: [
+                            _HelpItem(
+                              text: context.tr('voice_help_chat_tea'),
+                              icon: Icons.local_cafe_rounded,
+                            ),
+                            _HelpItem(
+                              text: context.tr('voice_help_chat_joke'),
+                              icon: Icons.sentiment_very_satisfied_rounded,
+                            ),
+                            _HelpItem(
+                              text: context.tr('voice_help_chat_feelings'),
+                              icon: Icons.favorite_rounded,
+                            ),
+                            _HelpItem(
+                              text: context.tr('voice_help_chat_anxiety'),
+                              icon: Icons.spa_rounded,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+
+                        // Section 2: Cognitive Games (Speak to Launch)
+                        _buildHelpSection(
+                          dialogCtx: dialogCtx,
+                          isDark: isDark,
+                          cardBg: cardBg,
+                          cardBorder: cardBorder,
+                          title: context.tr('voice_help_section_games'),
+                          accentColor: const Color(0xFF00897B),
+                          items: [
+                            _HelpItem(
+                              text: context.tr('voice_help_game_card_match'),
+                              icon: Icons.style_rounded,
+                            ),
+                            _HelpItem(
+                              text: context.tr('voice_help_game_pattern_path'),
+                              icon: Icons.alt_route_rounded,
+                            ),
+                            _HelpItem(
+                              text: context.tr('voice_help_game_object_finder'),
+                              icon: Icons.search_rounded,
+                            ),
+                            _HelpItem(
+                              text: context.tr('voice_help_game_face_recall'),
+                              icon: Icons.face_retouching_natural_rounded,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+
+                        // Tip banner
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                          decoration: BoxDecoration(
+                            color: isDark ? const Color(0xFF163328) : const Color(0xFFE8F5E9),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: isDark ? const Color(0xFF265440) : const Color(0xFFC8E6C9),
+                            ),
+                          ),
+                          child: Text(
+                            context.tr('voice_help_tip'),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: isDark ? const Color(0xFF81C784) : const Color(0xFF2E7D32),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+
+                        // Close button
+                        SizedBox(
+                          width: double.infinity,
+                          height: 44,
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF00796B),
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(22),
+                              ),
+                            ),
+                            onPressed: () => Navigator.of(dialogCtx).pop(),
+                            child: Text(
+                              context.tr('close'),
+                              style: const TextStyle(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.2,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // Top-Right Cross (X) Close Button
+                  Positioned(
+                    top: 14,
+                    right: 14,
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: isDark ? const Color(0xFF1E362D) : const Color(0xFFE8F1EC),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: isDark ? const Color(0xFF2E5244) : const Color(0xFFCCE0D5),
+                          width: 1.0,
+                        ),
+                      ),
+                      child: IconButton(
+                        key: const Key('voice_help_dialog_close_button'),
+                        padding: EdgeInsets.zero,
+                        icon: Icon(
+                          Icons.close_rounded,
+                          size: 20,
+                          color: isDark ? Colors.white70 : const Color(0xFF1B3B36),
+                        ),
+                        tooltip: context.tr('close'),
+                        onPressed: () => Navigator.of(dialogCtx).pop(),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildHelpSection({
+    required BuildContext dialogCtx,
+    required bool isDark,
+    required Color cardBg,
+    required Color cardBorder,
+    required String title,
+    required Color accentColor,
+    required List<_HelpItem> items,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 8),
+            child: Text(
+              title,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+                color: isDark ? Colors.white : const Color(0xFF1B3B36),
+              ),
+            ),
+          ),
+          ...items.map((item) {
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: () {
+                    Navigator.of(dialogCtx).pop();
+                    final cleanText = item.text
+                        .replaceAll('“', '')
+                        .replaceAll('”', '')
+                        .replaceAll('"', '')
+                        .trim();
+                    _spokenText = cleanText;
+                    _processVoiceText(cleanText);
+                  },
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF13221C) : Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: isDark ? const Color(0xFF2B4D3F) : const Color(0xFFCCE3D7),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: accentColor.withValues(alpha: isDark ? 0.22 : 0.12),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(item.icon, size: 15, color: accentColor),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            item.text,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                            ),
+                          ),
+                        ),
+                        Icon(
+                          Icons.arrow_forward_ios_rounded,
+                          size: 12,
+                          color: isDark ? Colors.white30 : const Color(0xFF90A4AE),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
 }
 
 /// Symmetrical animated audio waveform matching the reference design.
@@ -833,4 +1690,13 @@ class _AudioWaveform extends StatelessWidget {
       ),
     );
   }
+}
+
+class _HelpItem {
+  final String text;
+  final IconData icon;
+  const _HelpItem({
+    required this.text,
+    required this.icon,
+  });
 }

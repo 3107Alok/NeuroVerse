@@ -123,7 +123,7 @@ void main() {
           find.text('Your exercises will appear here as you play.'),
           findsNothing,
         );
-        expect(find.text('Memory Match'), findsOneWidget);
+        expect(find.text('Card Match'), findsOneWidget);
         expect(find.text('Plays: 1'), findsOneWidget);
         expect(find.text('Best: 85%'), findsOneWidget);
 
@@ -149,7 +149,7 @@ void main() {
             accuracy: 90,
           ),
           createSession(
-            gameId: 'focus_finder',
+            gameId: 'face_recall',
             timestamp: DateTime(2026, 9, 7, 13, 30),
             accuracy: 95,
           ),
@@ -163,15 +163,15 @@ void main() {
         );
         await tester.pump();
 
-        expect(find.text('Focus Finder'), findsOneWidget);
-        expect(find.text('Memory Match'), findsOneWidget);
+        expect(find.text('Face Recall'), findsOneWidget);
+        expect(find.text('Card Match'), findsOneWidget);
         expect(find.text('Pattern Path'), findsOneWidget);
 
-        final focusFinderPos = tester.getTopLeft(find.text('Focus Finder')).dy;
-        final memoryMatchPos = tester.getTopLeft(find.text('Memory Match')).dy;
+        final faceRecallPos = tester.getTopLeft(find.text('Face Recall')).dy;
+        final memoryMatchPos = tester.getTopLeft(find.text('Card Match')).dy;
         final patternPathPos = tester.getTopLeft(find.text('Pattern Path')).dy;
 
-        expect(focusFinderPos, lessThan(memoryMatchPos));
+        expect(faceRecallPos, lessThan(memoryMatchPos));
         expect(memoryMatchPos, lessThan(patternPathPos));
       },
     );
@@ -207,7 +207,7 @@ void main() {
         );
         await tester.pump();
 
-        expect(find.text('Memory Match'), findsOneWidget);
+        expect(find.text('Card Match'), findsOneWidget);
         expect(find.text('Plays: 3'), findsOneWidget);
         expect(find.text('Best: 95%'), findsOneWidget);
       },
@@ -225,7 +225,7 @@ void main() {
           accuracy: 88,
         ),
         createSession(
-          gameId: 'focus_finder',
+          gameId: 'face_recall',
           timestamp: DateTime(2026, 9, 6, 20, 0),
           accuracy: 92,
         ),
@@ -237,7 +237,7 @@ void main() {
       await tester.pump();
 
       expect(find.text('Memory Match'), findsNothing);
-      expect(find.text('Focus Finder'), findsNothing);
+      expect(find.text('Face Recall'), findsNothing);
       expect(
         find.text('Your exercises will appear here as you play.'),
         findsOneWidget,
@@ -256,7 +256,7 @@ void main() {
           accuracy: 80,
         ),
         createSession(
-          gameId: 'focus_finder',
+          gameId: 'face_recall',
           timestamp: DateTime(2026, 9, 7, 0, 15),
           accuracy: 88,
         ),
@@ -267,7 +267,7 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.text('Focus Finder'), findsOneWidget);
+      expect(find.text('Face Recall'), findsOneWidget);
       expect(find.text('Plays: 1'), findsOneWidget);
       expect(find.text('Best: 88%'), findsOneWidget);
       expect(find.text('Memory Match'), findsNothing);
@@ -324,7 +324,7 @@ void main() {
         appProvider.userLanguage = 'English';
         appProvider.gameHistory = [
           createSession(
-            gameId: 'focus_finder',
+            gameId: 'face_recall',
             timestamp: DateTime(2026, 9, 7, 10, 0),
             accuracy: 80,
           ),
@@ -338,7 +338,7 @@ void main() {
         );
         await tester.pump();
 
-        expect(find.text('Focus Finder'), findsOneWidget);
+        expect(find.text('Face Recall'), findsOneWidget);
 
         appProvider.gameHistory = [
           ...appProvider.gameHistory,
@@ -351,12 +351,12 @@ void main() {
         appProvider.notifyListeners();
         await tester.pump();
 
-        expect(find.text('Memory Match'), findsOneWidget);
-        expect(find.text('Focus Finder'), findsOneWidget);
+        expect(find.text('Card Match'), findsOneWidget);
+        expect(find.text('Face Recall'), findsOneWidget);
 
-        final memoryMatchPos = tester.getTopLeft(find.text('Memory Match')).dy;
-        final focusFinderPos = tester.getTopLeft(find.text('Focus Finder')).dy;
-        expect(memoryMatchPos, lessThan(focusFinderPos));
+        final memoryMatchPos = tester.getTopLeft(find.text('Card Match')).dy;
+        final faceRecallPos = tester.getTopLeft(find.text('Face Recall')).dy;
+        expect(memoryMatchPos, lessThan(faceRecallPos));
       },
     );
 

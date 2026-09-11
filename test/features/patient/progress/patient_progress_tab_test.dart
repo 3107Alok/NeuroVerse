@@ -100,9 +100,9 @@ void main() {
       expect(find.text('Daily Reset Active'), findsOneWidget);
 
       // Scroll down to reveal Game Performance Card
-      await tester.scrollUntilVisible(find.text('Game Performance'), 200);
+      await tester.scrollUntilVisible(find.text('Card Match'), 300);
       expect(find.text('Game Performance'), findsOneWidget);
-      expect(find.text('Memory Match'), findsWidgets);
+      expect(find.text('Card Match'), findsWidgets);
       expect(find.text('Best: Lvl 3'), findsOneWidget);
       expect(find.text('Avg Time'), findsOneWidget);
       expect(find.text('42.0s'), findsOneWidget);
@@ -170,7 +170,7 @@ void main() {
         ),
         GameSession(
           id: 'sess_2',
-          gameId: 'focus_finder',
+          gameId: 'face_recall',
           patientId: 'patient_1',
           timestamp: now,
           difficultyLevel: 3,
@@ -194,6 +194,50 @@ void main() {
 
       // Verify no overflow
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Renders fully localized Hindi daily tracking, date, plays badge, and game metrics when userLanguage is Hindi', (tester) async {
+      // Create a session for a fixed past date (e.g. Sep 8, 2026 - Tuesday)
+      final sessionDate = DateTime(2026, 9, 8, 10, 30);
+      final mockSession = GameSession(
+        id: 'sess_hi_1',
+        gameId: 'pattern_path',
+        patientId: 'patient_1',
+        timestamp: sessionDate,
+        difficultyLevel: 2,
+        score: 750,
+        accuracyPercentage: 85,
+        completionTimeSeconds: 30,
+        mistakes: 1,
+        hintsUsed: 0,
+        cognitiveScore: 80.0,
+      );
+
+      final appProvider = AppProvider();
+      appProvider.userLanguage = 'Hindi';
+      appProvider.gameHistory = [mockSession];
+
+      await tester.pumpWidget(createTestWidget(
+        child: const PatientProgressTab(),
+        appProvider: appProvider,
+      ));
+      await tester.pumpAndSettle();
+
+      // Check Hindi headers
+      expect(find.text('प्रगति विश्लेषण'), findsOneWidget);
+      expect(find.text('दैनिक लेवल ट्रैकिंग'), findsOneWidget);
+      expect(find.text('दैनिक रीसेट सक्रिय'), findsOneWidget);
+
+      // Check localized date format: Tuesday Sep 8, 2026 in Hindi is "मंगल, 8 सितं 2026"
+      expect(find.text('मंगल, 8 सितं 2026'), findsOneWidget);
+
+      // Check localized plays badge: "1 बार खेला"
+      expect(find.text('1 बार खेला'), findsOneWidget);
+
+      // Scroll to game performance
+      await tester.scrollUntilVisible(find.text('पैटर्न पाथ'), 300);
+      expect(find.text('खेल प्रदर्शन'), findsOneWidget);
+      expect(find.text('पैटर्न पाथ'), findsWidgets);
     });
   });
 }

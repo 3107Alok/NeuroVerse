@@ -54,6 +54,7 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
 
   late AnimationController _feedbackAnimController;
   late Animation<double> _scaleAnim;
+  VoiceService? _voiceService;
 
   @override
   void initState() {
@@ -72,7 +73,18 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    try {
+      _voiceService = context.read<VoiceService>();
+    } catch (_) {
+      _voiceService = null;
+    }
+  }
+
+  @override
   void dispose() {
+    _voiceService?.stopSpeaking();
     _stopwatch.stop();
     _feedbackAnimController.dispose();
     super.dispose();
@@ -82,7 +94,24 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
     final hive = context.read<app_hive.HiveService>();
     final currentUserId = FirebaseAuth.instance.currentUser?.uid;
 
-    // 1. One-time fetch from cloud Firestore if user is authenticated to ensure newest caregiver uploads
+    // 1. Read from local Hive cache first - if available, start game and voice instantly
+    final localMembers = hive
+        .getFamilyMembers()
+        .where((m) => !m.isDefaultAsset && !m.imageBase64.startsWith('assets/') && m.imageBase64.isNotEmpty)
+        .toList();
+
+    if (localMembers.length >= 2) {
+      if (mounted) {
+        setState(() {
+          _allMembers = localMembers;
+          _isLoading = false;
+        });
+        _startNewRound();
+        _stopwatch.start();
+      }
+    }
+
+    // 2. Fetch from cloud Firestore in background to update cache
     if (currentUserId != null) {
       try {
         final snap = await FirebaseFirestore.instance
@@ -95,42 +124,42 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
         if (snap.docs.isNotEmpty) {
           final cloudMembers = snap.docs
               .map((d) => FamilyMember.fromMap(d.data()))
+              .where((m) => !m.isDefaultAsset && !m.imageBase64.startsWith('assets/') && m.imageBase64.isNotEmpty)
               .toList();
           await hive.saveFamilyMembers(cloudMembers);
+          if (localMembers.length < 2 && cloudMembers.length >= 2 && mounted) {
+            setState(() {
+              _allMembers = cloudMembers;
+              _isLoading = false;
+            });
+            _startNewRound();
+            _stopwatch.start();
+            return;
+          }
         }
       } catch (e) {
         debugPrint("FaceRecall: Cloud family sync error (using local cache): $e");
       }
     }
 
-    // 2. Read from local Hive cache
-    List<FamilyMember> members = hive.getFamilyMembers();
-
-    // If caregiver hasn't uploaded at least 2 photos, do NOT fallback to random demo photos
-    if (members.length < 2) {
-      if (mounted) {
-        setState(() {
-          _allMembers = members;
-          _isLoading = false;
-        });
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _showNoPhotosDialog();
-        });
-      }
-      return;
-    }
-
-    if (mounted) {
+    if (localMembers.length < 2 && mounted && _allMembers.length < 2) {
       setState(() {
-        _allMembers = members;
+        _allMembers = [];
         _isLoading = false;
       });
-      _startNewRound();
-      _stopwatch.start();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _showNoPhotosDialog();
+      });
     }
   }
 
   void _showNoPhotosDialog() {
+    try {
+      final appProvider = context.read<AppProvider>();
+      final lang = appProvider.voiceLanguage ?? appProvider.userLanguage ?? 'hi';
+      context.read<VoiceService>().speak(context.tr('no_family_photos_desc'), lang: lang);
+    } catch (_) {}
+
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -250,11 +279,14 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
     });
   }
 
-  String _getTranslatedRelation(FamilyMember member) {
+  String _getTranslatedRelation(FamilyMember member, [String? targetLang]) {
     if (member.relationKey.isNotEmpty) {
-      final tr = context.tr(member.relationKey);
-      if (tr.isNotEmpty && tr != member.relationKey) {
-        return tr;
+      if (targetLang != null && targetLang.isNotEmpty) {
+        final tr = AppTranslations.get(targetLang, member.relationKey);
+        if (tr.isNotEmpty && tr != member.relationKey) return tr;
+      } else {
+        final tr = context.tr(member.relationKey);
+        if (tr.isNotEmpty && tr != member.relationKey) return tr;
       }
     }
     return member.relation;
@@ -262,9 +294,8 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
 
   String _getLocalizedName(FamilyMember member, [String? targetLang]) {
     final lang = targetLang ??
-        context.read<AppProvider>().voiceLanguage ??
         context.read<AppProvider>().userLanguage ??
-        'hi';
+        'en';
     return IndicTransliteration.transliterate(member.name, lang);
   }
 
@@ -285,9 +316,17 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
     if (!mounted || _targetMember == null) return;
     try {
       final appProvider = context.read<AppProvider>();
-      final lang = appProvider.voiceLanguage ?? appProvider.userLanguage ?? 'hi';
-      final prompt = _getCurrentPromptText();
-      context.read<VoiceService>().speak(prompt, lang: lang);
+      final voiceLang = appProvider.voiceLanguage ?? appProvider.userLanguage ?? 'hi';
+      final voiceRel = _getTranslatedRelation(_targetMember!, voiceLang);
+      final voiceName = _getLocalizedName(_targetMember!, voiceLang);
+      String voiceTemplate = AppTranslations.get(voiceLang, 'prompt_find_member');
+      if (voiceTemplate.isEmpty || voiceTemplate == 'prompt_find_member') {
+        voiceTemplate = 'Tap on the photo of your {relation} {name}';
+      }
+      final prompt = voiceTemplate
+          .replaceAll('{relation}', voiceRel)
+          .replaceAll('{name}', voiceName);
+      context.read<VoiceService>().speak(prompt, lang: voiceLang);
     } catch (e) {
       debugPrint("FaceRecall: Voice error: $e");
     }
@@ -315,8 +354,8 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
         _score += 100 + (_currentDifficulty * 20);
       });
 
-      // Spoken praise with localized name
-      String praiseTemplate = context.tr('voice_praise_correct');
+      // Spoken praise in Voice Language
+      String praiseTemplate = AppTranslations.get(lang, 'voice_praise_correct');
       if (praiseTemplate.isEmpty || praiseTemplate == 'voice_praise_correct') {
         praiseTemplate = 'Great job! This is {name}.';
       }
@@ -345,11 +384,11 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
         _wrongMemberId = member.id;
       });
 
-      // Gentle educational guidance with localized names
-      final tappedRel = _getTranslatedRelation(member);
+      // Gentle educational guidance in Voice Language
+      final tappedRel = _getTranslatedRelation(member, lang);
       final tappedName = _getLocalizedName(member, lang);
       final targetName = _targetMember != null ? _getLocalizedName(_targetMember!, lang) : '';
-      String guideTemplate = context.tr('voice_guidance_wrong');
+      String guideTemplate = AppTranslations.get(lang, 'voice_guidance_wrong');
       if (guideTemplate.isEmpty || guideTemplate == 'voice_guidance_wrong') {
         guideTemplate =
             'This is {name}, your {relation}. Look for {target}.';
@@ -462,6 +501,7 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
     });
 
     if (mounted) {
+      _voiceService?.stopSpeaking();
       context.read<AppProvider>().loadProgress();
       final double accuracyScore = accuracyInt / 100.0;
 
@@ -544,67 +584,85 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
     }
 
     if (_allMembers.length < 2) {
-      return Scaffold(
-        backgroundColor: isDark ? const Color(0xFF121212) : const Color(0xFFFBF9F5),
-        appBar: AppBar(
-          title: Text(
-            context.tr('face_recall'),
-            style: const TextStyle(fontWeight: FontWeight.bold),
+      return PopScope(
+        canPop: true,
+        onPopInvokedWithResult: (didPop, _) {
+          if (didPop) {
+            _voiceService?.stopSpeaking();
+          }
+        },
+        child: Scaffold(
+          backgroundColor: isDark ? const Color(0xFF121212) : const Color(0xFFFBF9F5),
+          appBar: AppBar(
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back_rounded),
+              onPressed: () {
+                _voiceService?.stopSpeaking();
+                Navigator.of(context).pop();
+              },
+            ),
+            title: Text(
+              context.tr('face_recall'),
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
           ),
-        ),
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(28.0),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFD97706).withValues(alpha: 0.12),
-                    shape: BoxShape.circle,
+          body: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(28.0),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFD97706).withValues(alpha: 0.12),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.photo_library_outlined,
+                      size: 64,
+                      color: Color(0xFFD97706),
+                    ),
                   ),
-                  child: const Icon(
-                    Icons.photo_library_outlined,
-                    size: 64,
-                    color: Color(0xFFD97706),
+                  const SizedBox(height: 24),
+                  Text(
+                    context.tr('no_family_photos_title'),
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    textAlign: TextAlign.center,
                   ),
-                ),
-                const SizedBox(height: 24),
-                Text(
-                  context.tr('no_family_photos_title'),
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
+                  const SizedBox(height: 12),
+                  Text(
+                    context.tr('no_family_photos_desc'),
+                    style: TextStyle(
+                      fontSize: 15,
+                      height: 1.4,
+                      color: isDark ? Colors.white70 : Colors.black87,
+                    ),
+                    textAlign: TextAlign.center,
                   ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  context.tr('no_family_photos_desc'),
-                  style: TextStyle(
-                    fontSize: 15,
-                    height: 1.4,
-                    color: isDark ? Colors.white70 : Colors.black87,
+                  const SizedBox(height: 32),
+                  ElevatedButton.icon(
+                    onPressed: () {
+                      _voiceService?.stopSpeaking();
+                      Navigator.of(context).pop();
+                    },
+                    icon: const Icon(Icons.arrow_back_rounded),
+                    label: Text(
+                      context.tr('back_to_home'),
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFD97706),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                    ),
                   ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 32),
-                ElevatedButton.icon(
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.arrow_back_rounded),
-                  label: Text(
-                    context.tr('back_to_home'),
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFD97706),
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -613,17 +671,31 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
 
     final promptText = _getCurrentPromptText();
 
-    return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF121212) : const Color(0xFFFBF9F5),
-      appBar: AppBar(
-        title: Text(
-          context.tr('face_recall'),
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
+    return PopScope(
+      canPop: true,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) {
+          _voiceService?.stopSpeaking();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: isDark ? const Color(0xFF121212) : const Color(0xFFFBF9F5),
+        appBar: AppBar(
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_rounded),
+            onPressed: () {
+              _voiceService?.stopSpeaking();
+              Navigator.of(context).pop();
+            },
+          ),
+          title: Text(
+            context.tr('face_recall'),
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
         actions: [
           // Hint Button
           Container(
-            margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+            margin: const EdgeInsets.only(right: 14, top: 8, bottom: 8),
             child: TextButton.icon(
               onPressed: _useHint,
               icon: const Icon(Icons.lightbulb_rounded, size: 18, color: Colors.amber),
@@ -635,7 +707,8 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
                 backgroundColor: isDark
                     ? Colors.amber.withValues(alpha: 0.15)
                     : Colors.amber.shade50,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               ),
             ),
           ),
@@ -644,19 +717,22 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
       body: SafeArea(
         child: Column(
           children: [
-            // Top Progress & Level Header
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFD97706).withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFFD97706).withValues(alpha: 0.4)),
-                    ),
-                    child: Text(
+            // Centered Level Badge just below top bar
+            Center(
+              child: Container(
+                margin: const EdgeInsets.only(top: 8, bottom: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFD97706).withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: const Color(0xFFD97706).withValues(alpha: 0.4)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.stars, size: 16, color: Color(0xFFD97706)),
+                    const SizedBox(width: 5),
+                    Text(
                       "${context.tr('level')} $_currentDifficulty",
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
@@ -664,9 +740,17 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
                         fontSize: 13,
                       ),
                     ),
-                  ),
-                  const Spacer(),
-                  // Round Dots
+                  ],
+                ),
+              ),
+            ),
+
+            // Round Dots progress indicator
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
                   Row(
                     children: List.generate(_totalRounds, (index) {
                       final isPast = index < _currentRound;
@@ -796,6 +880,7 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
           ],
         ),
       ),
+    ),
     );
   }
 

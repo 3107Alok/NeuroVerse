@@ -112,22 +112,22 @@ void main() {
 
       final mockSessions = [
         {
-          'gameId': 'focus_finder',
-          'gameCategory': 'Attention & Focus',
+          'gameId': 'face_recall',
+          'gameCategory': 'Memory & Recognition',
           'score': 40,
           'accuracyPercentage': 30,
           'timestamp': DateTime.now(),
         },
         {
-          'gameId': 'focus_finder',
-          'gameCategory': 'Attention & Focus',
+          'gameId': 'face_recall',
+          'gameCategory': 'Memory & Recognition',
           'score': 85,
           'accuracyPercentage': 40,
           'timestamp': DateTime.now().subtract(const Duration(hours: 1)),
         },
         {
-          'gameId': 'focus_finder',
-          'gameCategory': 'Attention & Focus',
+          'gameId': 'face_recall',
+          'gameCategory': 'Memory & Recognition',
           'score': 90,
           'accuracyPercentage': 35,
           'timestamp': DateTime.now().subtract(const Duration(hours: 2)),
@@ -147,7 +147,7 @@ void main() {
 
       final warningAlert = alerts.firstWhere((a) => a.severity == 'warning');
       expect(warningAlert.title, 'Unusual Performance Change: Rahul');
-      expect(warningAlert.message, 'Rahul had a low score in Focus Finder.');
+      expect(warningAlert.message, 'Rahul had a low score in Face Recall.');
 
       expect(capturedNotifications.length, 1);
       expect(capturedNotifications.first['title'], 'Patient Rahul needs attention');

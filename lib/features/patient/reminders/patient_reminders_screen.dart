@@ -420,13 +420,18 @@ class _PatientRemindersScreenState extends State<PatientRemindersScreen> {
       if (nextOccur.year == now.year &&
           nextOccur.month == now.month &&
           nextOccur.day == now.day) {
-        nextTimeText = 'Today at $timeStr';
+        nextTimeText = context.tr('today_at_fmt', params: {'time': timeStr});
       } else if (nextOccur.year == now.year &&
           nextOccur.month == now.month &&
           nextOccur.day == now.day + 1) {
-        nextTimeText = 'Tomorrow at $timeStr';
+        nextTimeText =
+            context.tr('tomorrow_at_fmt', params: {'time': timeStr});
       } else {
-        nextTimeText = '${DateFormat('MMM d').format(nextOccur)} at $timeStr';
+        nextTimeText = context.tr('date_at_time_fmt', params: {
+          'date': context.formatDate(nextOccur,
+              includeWeekday: false, includeYear: false),
+          'time': timeStr,
+        });
       }
     } else if (reminder.status == ReminderStatus.expired) {
       nextTimeText = context.tr('status_expired');
@@ -582,8 +587,14 @@ class _PatientRemindersScreenState extends State<PatientRemindersScreen> {
                 Expanded(
                   child: Text(
                     reminder.endDateTime != null
-                        ? 'Ends ${DateFormat('MMM d, yyyy').format(reminder.endDateTime!)}'
-                        : 'Started ${DateFormat('MMM d').format(reminder.startDateTime)}',
+                        ? context.tr('ends_date_fmt', params: {
+                            'date': context.formatDate(reminder.endDateTime!,
+                                includeWeekday: false, includeYear: true)
+                          })
+                        : context.tr('started_date_fmt', params: {
+                            'date': context.formatDate(reminder.startDateTime,
+                                includeWeekday: false, includeYear: false)
+                          }),
                     style: TextStyle(
                       fontSize: 12.5,
                       color: isDark ? Colors.white54 : const Color(0xFF64748B),

@@ -71,7 +71,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Khel chhunzawm rawh'), findsOneWidget);
+      expect(find.text('Level dawt leh'), findsOneWidget);
       expect(find.text('In lamah kir rawh'), findsOneWidget);
     });
   });

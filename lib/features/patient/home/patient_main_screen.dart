@@ -19,14 +19,12 @@ import 'package:google_sign_in/google_sign_in.dart';
 import '../../../../data/local/hive_service.dart';
 import '../../../../core/services/sync_service.dart';
 import '../../auth/auth_screen.dart';
-import '../../../../core/widgets/about_neuroverse_dialog.dart';
 import '../../../../core/localization/app_translations.dart';
 import '../common/language_selection_sheet.dart';
 import '../common/logout_confirm_dialog.dart';
 import '../reminders/patient_reminders_screen.dart';
 import '../../../../core/services/reminder_service.dart';
-import '../../role_selection/role_selection_screen.dart';
-import '../../phc_network/presentation/phc_role_selection_screen.dart';
+import '../../../../core/widgets/privacy_policy_dialog.dart';
 
 class PatientMainScreen extends StatefulWidget {
   const PatientMainScreen({super.key});
@@ -152,8 +150,6 @@ class PatientMainScreen extends StatefulWidget {
     } catch (_) {
       user = null;
     }
-
-    bool notifications = initialNotifications;
 
     showModalBottomSheet(
       context: context,
@@ -361,7 +357,7 @@ class PatientMainScreen extends StatefulWidget {
                                         Text(
                                           user?.email ?? 'Logged in patient',
                                           style: TextStyle(
-                                            fontSize: 12.5,
+                                            fontSize: (user?.email?.length ?? 0) > 24 ? 11.5 : 12.0,
                                             color: subtitleColor,
                                           ),
                                           maxLines: 1,
@@ -654,31 +650,7 @@ class PatientMainScreen extends StatefulWidget {
                               cardBg: cardBg,
                               cardBorder: cardBorder,
                               children: [
-                                // 5. Exercise Reminders
-                                buildSettingsTile(
-                                  icon: Icons.notifications_active_outlined,
-                                  iconColor: const Color(0xFF00796B),
-                                  iconBgColor: const Color(0xFF00796B).withValues(alpha: 0.1),
-                                  title: ctx.tr('daily_notifications'),
-                                  subtitle: ctx.tr('daily_notifications_sub'),
-                                  titleColor: titleColor,
-                                  subtitleColor: subtitleColor,
-                                  trailing: Switch.adaptive(
-                                    value: notifications,
-                                    activeThumbColor: const Color(0xFF00796B),
-                                    activeTrackColor: const Color(0xFF00796B).withValues(alpha: 0.5),
-                                    onChanged: (val) {
-                                      setSheetState(() => notifications = val);
-                                      onNotificationsChanged?.call(val);
-                                    },
-                                  ),
-                                  onTap: () {
-                                    setSheetState(() => notifications = !notifications);
-                                    onNotificationsChanged?.call(notifications);
-                                  },
-                                ),
-                                Divider(height: 1, thickness: 1, color: dividerColor),
-                                // 6. Reminders Screen Navigation
+                                // Reminders Screen Navigation
                                 buildSettingsTile(
                                   icon: Icons.alarm_rounded,
                                   iconColor: const Color(0xFF00796B),
@@ -723,7 +695,8 @@ class PatientMainScreen extends StatefulWidget {
                                     color: Colors.grey,
                                   ),
                                   onTap: () {
-                                    showAboutNeuroVerseDialog(ctx);
+                                    Navigator.pop(ctx);
+                                    showPrivacyPolicyDialog(context);
                                   },
                                 ),
                                 Divider(height: 1, thickness: 1, color: dividerColor),
@@ -750,67 +723,12 @@ class PatientMainScreen extends StatefulWidget {
                             ),
                             const SizedBox(height: 12),
 
-                            // Section: PHC & COMMUNITY NETWORK
-                            buildSettingsSectionHeader('COMMUNITY HEALTH NETWORK', subtitleColor),
-                            buildSettingsCardGroup(
-                              cardBg: cardBg,
-                              cardBorder: cardBorder,
-                              children: [
-                                buildSettingsTile(
-                                  icon: Icons.local_hospital_rounded,
-                                  iconColor: const Color(0xFF00796B),
-                                  iconBgColor: const Color(0xFF00796B).withValues(alpha: 0.1),
-                                  title: 'PHC Community Network',
-                                  subtitle: 'ASHA frontline screening & Doctor portal',
-                                  titleColor: titleColor,
-                                  subtitleColor: subtitleColor,
-                                  trailing: const Icon(
-                                    Icons.chevron_right_rounded,
-                                    size: 20,
-                                    color: Color(0xFF00796B),
-                                  ),
-                                  onTap: () {
-                                    Navigator.pop(ctx);
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(builder: (_) => const PhcRoleSelectionScreen()),
-                                    );
-                                  },
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-
                             // Section 4: ACCOUNT
                             buildSettingsSectionHeader(ctx.tr('account'), subtitleColor),
                             buildSettingsCardGroup(
                               cardBg: isDark ? const Color(0xFF241616) : const Color(0xFFFFF7F7),
                               cardBorder: isDark ? const Color(0xFF422222) : const Color(0xFFFED7D7),
                               children: [
-                                // Switch Role
-                                buildSettingsTile(
-                                  icon: Icons.swap_horiz_rounded,
-                                  iconColor: const Color(0xFF00796B),
-                                  iconBgColor: const Color(0xFF00796B).withValues(alpha: 0.1),
-                                  title: 'Switch App Role',
-                                  subtitle: 'Patient, Caregiver, ASHA, Doctor',
-                                  titleColor: titleColor,
-                                  subtitleColor: subtitleColor,
-                                  trailing: const Icon(
-                                    Icons.chevron_right_rounded,
-                                    size: 20,
-                                    color: Color(0xFF00796B),
-                                  ),
-                                  onTap: () {
-                                    Navigator.pop(ctx);
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(builder: (_) => const RoleSelectionScreen()),
-                                    );
-                                  },
-                                ),
-                                Divider(height: 1, thickness: 1, color: dividerColor),
-
                                 // Logout
                                 buildSettingsTile(
                                   icon: Icons.logout_rounded,
@@ -1005,10 +923,10 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
               await FirebaseAuth.instance.signOut();
               if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
+                  SnackBar(
                     backgroundColor: Colors.red,
-                    content: Text('Your account has been suspended by the administrator.'),
-                    duration: Duration(seconds: 5),
+                    content: Text(context.tr('account_suspended_msg')),
+                    duration: const Duration(seconds: 5),
                   ),
                 );
                 Navigator.of(context).pushAndRemoveUntil(
@@ -1221,7 +1139,7 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
                   maxLines: 1,
                 ),
                 Text(
-                  'Care Together. Grow Together.',
+                  context.tr('care_together_tagline'),
                   style: TextStyle(
                     fontSize: 9.6,
                     fontWeight: FontWeight.w500,
@@ -1615,7 +1533,7 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text('Declined invitation from $caregiverName.'),
+                              content: Text(context.tr('declined_invitation_from_fmt', params: {'name': caregiverName})),
                               backgroundColor: Colors.grey.shade800,
                             ),
                           );
@@ -1628,9 +1546,9 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
                           color: Colors.redAccent.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: const Text(
-                          'Decline',
-                          style: TextStyle(color: Colors.redAccent, fontSize: 11.5, fontWeight: FontWeight.bold),
+                        child: Text(
+                          context.tr('decline'),
+                          style: const TextStyle(color: Colors.redAccent, fontSize: 11.5, fontWeight: FontWeight.bold),
                         ),
                       ),
                     ),
@@ -1641,7 +1559,7 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text('Connected with $caregiverName! 🎉'),
+                              content: Text(context.tr('connected_with_caregiver_fmt', params: {'name': caregiverName})),
                               backgroundColor: const Color(0xFF00796B),
                             ),
                           );
@@ -1654,14 +1572,14 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
                           color: const Color(0xFF00796B),
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: const Row(
+                        child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.check_rounded, color: Colors.white, size: 14),
-                            SizedBox(width: 4),
+                            const Icon(Icons.check_rounded, color: Colors.white, size: 14),
+                            const SizedBox(width: 4),
                             Text(
-                              'Accept',
-                              style: TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.bold),
+                              context.tr('accept'),
+                              style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.bold),
                             ),
                           ],
                         ),
@@ -1731,7 +1649,7 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
         dt = DateTime.parse(appointmentDateTimeStr);
       } catch (_) {}
     }
-    final formattedDate = dt != null ? DateFormat('EEEE, MMMM d, yyyy').format(dt) : 'Upcoming';
+    final formattedDate = dt != null ? context.formatDate(dt, includeWeekday: true, includeYear: true) : context.tr('status_upcoming');
     final formattedTime = dt != null ? DateFormat('h:mm a').format(dt) : '';
 
     showDialog(
@@ -1778,7 +1696,7 @@ class _PatientMainScreenState extends State<PatientMainScreen> with TickerProvid
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Close', style: TextStyle(color: Color(0xFF00796B), fontWeight: FontWeight.bold)),
+            child: Text(context.tr('close'), style: const TextStyle(color: Color(0xFF00796B), fontWeight: FontWeight.bold)),
           ),
         ],
       ),

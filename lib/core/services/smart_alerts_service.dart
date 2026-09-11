@@ -50,7 +50,6 @@ class SmartAlertsService {
       final lower = gameId.toLowerCase().trim();
       if (lower == 'memory_match' || lower == 'memory match') return 'Memory Match';
       if (lower == 'face_recall' || lower == 'face recall') return 'Face Recall';
-      if (lower == 'focus_finder' || lower == 'focus finder') return 'Face Recall';
       if (lower == 'pattern_path' || lower == 'pattern path') return 'Pattern Path';
       if (lower == 'memory_recall' || lower == 'memory recall') return 'Memory Recall';
     }
@@ -195,9 +194,15 @@ class SmartAlertsService {
           patientId: patientId,
         ));
 
-        // Trigger Critical Notification (Throttle to once per hour)
-        if (_lastCriticalNotificationTime == null ||
-            DateTime.now().difference(_lastCriticalNotificationTime!).inHours >= 1) {
+        // Trigger Critical Notification (Throttle to once per hour & respect caregiver settings)
+        bool criticalAlertsEnabled = true;
+        try {
+          criticalAlertsEnabled = HiveService().getSetting<bool>('notif_critical_alerts', true);
+        } catch (_) {}
+
+        if (criticalAlertsEnabled &&
+            (_lastCriticalNotificationTime == null ||
+                DateTime.now().difference(_lastCriticalNotificationTime!).inHours >= 1)) {
           await _sendNotification(
             id: patientId.hashCode,
             title: '$patientTitle needs attention',

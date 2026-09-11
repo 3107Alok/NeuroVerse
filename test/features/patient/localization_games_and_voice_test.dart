@@ -10,7 +10,9 @@ import 'package:neuroverse_app/features/patient/voice/voice_mode_screen.dart';
 
 class FakeVoiceService extends VoiceService {
   @override
-  Future<void> startListening(Function(String) onResult) async {}
+  Future<bool> startListening(Function(String) onResult, {Function(String)? onPartialResult, String? lang}) async {
+    return true;
+  }
 
   @override
   Future<void> stopListening() async {}
@@ -19,10 +21,10 @@ class FakeVoiceService extends VoiceService {
   Future<void> stopSpeaking() async {}
 
   @override
-  Future<void> speak(String text) async {}
+  Future<void> speak(String text, {String? lang, bool wait = false}) async {}
 
   @override
-  Future<void> speakKey(String audioKey, {String lang = 'hi', String? fallbackText}) async {}
+  Future<void> speakKey(String audioKey, {String lang = 'hi', String? fallbackText, bool wait = false}) async {}
 }
 
 class FakeHiveService extends HiveService {
@@ -65,7 +67,7 @@ void main() {
       await tester.pump();
 
       // Verify Hindi title and description
-      expect(find.text('मेमोरी मैच'), findsWidgets);
+      expect(find.text('कार्ड मैच'), findsWidgets);
       expect(find.text('टाइल के पीछे छिपे चाय बागान व प्रकृति प्रतीकों के जोड़े मिलाएं।'), findsOneWidget);
 
       // Verify Hindi cultural theme badge
@@ -110,31 +112,31 @@ void main() {
       expect(find.text('একই ক্রমে পাথরগুলিতে ট্যাপ করুন।'), findsOneWidget);
     });
 
-    testWidgets('Focus Finder How-to-Play updates to Assamese when userLanguage is Assamese', (tester) async {
+    testWidgets('Face Recall How-to-Play updates to Assamese when userLanguage is Assamese', (tester) async {
       final appProvider = AppProvider();
       appProvider.userLanguage = 'Assamese';
 
       await tester.pumpWidget(createTestWidget(
         child: const GameIntroScreen(
-          title: 'Focus Finder',
-          description: 'Spot the unique wildlife symbol amidst the Kaziranga grassland.',
-          challengeCount: 1,
-          visual: GameHubVisual.focusFinder,
-          gameWidget: Text('Active Focus Finder Game Screen'),
+          title: 'Face Recall',
+          description: 'Recognize your family members and friends by listening to their name and relation.',
+          challengeCount: 5,
+          visual: GameHubVisual.faceRecall,
+          gameWidget: Text('Active Face Recall Game Screen'),
         ),
         appProvider: appProvider,
       ));
       await tester.pump();
 
       // Verify Assamese title, description, and badge
-      expect(find.text('ফকাচ ফাইণ্ডাৰ'), findsWidgets);
-      expect(find.text('কাজিৰঙাৰ ঘাঁহনিত থকা অনন্য বন্যপ্ৰাণীৰ চিহ্নটো বিচাৰি উলিয়াওক।'), findsOneWidget);
-      expect(find.text('🦏 কাজিৰঙা চাফাৰী ফ\'কাচ'), findsOneWidget);
+      expect(find.text('মুখ চিনি পাওক'), findsWidgets);
+      expect(find.text('নাম আৰু সম্পৰ্ক শুনি আপোনাৰ পৰিয়াল আৰু বন্ধুসকলৰ ছবি চিনাক্ত কৰক।'), findsOneWidget);
+      expect(find.text('👨‍👩‍👧 পাৰিবাৰিক এলবাম'), findsOneWidget);
 
       // Verify Assamese steps
-      expect(find.text('প্ৰকৃতিৰ বিভিন্ন চিহ্ন পৰ্দাত দেখা যাব।'), findsOneWidget);
-      expect(find.text('একমাত্র বেলেগ চিহ্নটো মনোযোগেৰে বিচাৰি উলিয়াওক।'), findsOneWidget);
-      expect(find.text('আগবাঢ়িবলৈ বেলেগ চিহ্নটোত টিপক।'), findsOneWidget);
+      expect(find.text('স্ক্ৰীণত দেখুওৱা বা কোৱা নাম আৰু সম্পৰ্ক শুনক।'), findsOneWidget);
+      expect(find.text('দেখুওৱা পৰিয়াল আৰু বন্ধুসকলৰ ছবিবোৰ মনোযোগেৰে চাওক।'), findsOneWidget);
+      expect(find.text('পইণ্ট পাবলৈ সঠিক ব্যক্তিৰ ফটোখনত স্পৰ্শ কৰক।'), findsOneWidget);
     });
 
     testWidgets('Memory Recall How-to-Play updates to Mizo when userLanguage is Mizo', (tester) async {
@@ -154,7 +156,7 @@ void main() {
       await tester.pump();
 
       // Verify Mizo title, description, and badge
-      expect(find.text('Memory Recall'), findsWidgets);
+      expect(find.text('Object Finder'), findsWidgets);
       expect(find.text('Chhim-chhak zia-rang lemte hre reng la, sawi chhuak rawh.'), findsOneWidget);
       expect(find.text('🏔️ North-East Ziarang Ri'), findsOneWidget);
 

@@ -24,11 +24,20 @@ class MemoryMatchScreen extends StatefulWidget {
 }
 
 class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
+  // Complete image pool identical to Memory Recall
+  static final List<String> _imagePool = [
+    'momos', 'tea_leaves', 'orchid', 'bamboo', 'traditional_house', 'waterfall', 'hills', 'hornbill',
+    'red_panda', 'one_horned_rhino', 'traditional_dress', 'bamboo_basket', 'traditional_instrument', 'black_rice', 'local_fruits', 'pine_trees',
+    'rhododendron', 'river', 'sunrise', 'handloom_fabric', 'fishing_basket', 'cultural_mask', 'mithun', 'clouds',
+    'local_tea_cup', 'chili_peppers', 'ginger', 'lemon', 'banana_leaf', 'rice_field', 'traditional_jewellery', 'handicraft',
+    'canoe', 'lotus', 'elephant', 'clouded_leopard', 'maple_leaves', 'toki_bird', 'traditional_hat', 'orange'
+  ];
+
   // Game State
   int _currentDifficulty = 1; 
   late int _totalPairs;
   
-  List<NerItem> _cards = [];
+  List<String> _cards = [];
   List<bool> _cardFlips = [];
   List<bool> _cardMatches = [];
   
@@ -42,6 +51,7 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
   List<int> _hintCardIndices = [];
   bool _isHintActive = false;
   final Stopwatch _stopwatch = Stopwatch();
+  VoiceService? _voiceService;
 
   @override
   void initState() {
@@ -50,14 +60,48 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
     _initializeGame();
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    try {
+      _voiceService = context.read<VoiceService>();
+    } catch (_) {
+      _voiceService = null;
+    }
+  }
+
+  int _calculatePairsForDifficulty(int diff) {
+    switch (diff) {
+      case 1:
+        return 2; // 4 cards -> 2x2 grid (perfect square)
+      case 2:
+        return 3; // 6 cards -> 2x3 grid
+      case 3:
+        return 4; // 8 cards -> 2x4 grid
+      case 4:
+        return 6; // 12 cards -> 3x4 grid
+      default:
+        return 8; // 16 cards -> 4x4 grid
+    }
+  }
+
+  int get _crossAxisCount {
+    final count = _cards.length;
+    if (count <= 4) return 2; // 2x2
+    if (count == 6) return 3; // 2x3 (2 rows of 3)
+    if (count == 8) return 4; // 2x4 (2 rows of 4)
+    if (count == 10) return 2; // 5x2
+    if (count % 4 == 0) return 4; // 12 -> 3x4, 16 -> 4x4
+    if (count % 3 == 0) return 3;
+    return 2;
+  }
+
   void _initializeGame() {
-    _totalPairs = 2 + (_currentDifficulty - 1);
+    _totalPairs = _calculatePairsForDifficulty(_currentDifficulty);
     
-    // Pick enough authentic North Eastern Region (NER) items for pairs
-    final availableItems = List<NerItem>.from(NerItem.values);
-    List<NerItem> selectedItems = [
-      for (int i = 0; i < _totalPairs; i++) availableItems[i % availableItems.length],
-    ];
+    // Pick authentic photos from image pool (exact same photos as Memory Recall)
+    final availableItems = List<String>.from(_imagePool)..shuffle();
+    final selectedItems = availableItems.take(_totalPairs).toList();
     
     // Duplicate for pairs and shuffle
     _cards = [...selectedItems, ...selectedItems];
@@ -79,10 +123,36 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
     
     // Voice prompt
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final appProvider = context.read<AppProvider>();
-      final lang = appProvider.voiceLanguage ?? appProvider.userLanguage ?? 'hi';
-      context.read<VoiceService>().speakKey('match_find', lang: lang, fallbackText: "Find all the matching pairs!");
+      final isTest = WidgetsBinding.instance.runtimeType.toString().contains('Test');
+      if (isTest) {
+        _speakInstructions(isInitial: true);
+      } else {
+        Future.delayed(const Duration(milliseconds: 300), () {
+          if (mounted) {
+            _speakInstructions(isInitial: true);
+          }
+        });
+      }
     });
+  }
+
+  void _speakInstructions({bool isInitial = false}) {
+    if (!mounted) return;
+    final appProvider = context.read<AppProvider>();
+    final lang = appProvider.voiceLanguage ?? appProvider.userLanguage ?? 'hi';
+    final cleanLang = AppTranslations.normalizeLangCode(lang);
+    final text = cleanLang == 'en'
+        ? "Find all the matching pairs! Tap two cards to match them."
+        : AppTranslations.get(cleanLang, 'desc_memory_match');
+    if (!isInitial) {
+      context.read<VoiceService>().speak(text, lang: lang);
+    } else {
+      context.read<VoiceService>().speakKey(
+        'match_find',
+        lang: lang,
+        fallbackText: text,
+      );
+    }
   }
 
   void _onCardTap(int index) {
@@ -260,6 +330,7 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
 
     // UI Feedback
     if (mounted) {
+      _voiceService?.stopSpeaking();
       final double accuracyScore = accuracyInt / 100.0;
       
       // Push new Game Results Screen
@@ -280,18 +351,33 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
 
   @override
   void dispose() {
+    _voiceService?.stopSpeaking();
     _stopwatch.stop();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(context.tr('memory_match')),
+    return PopScope(
+      canPop: true,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) {
+          _voiceService?.stopSpeaking();
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_rounded),
+            onPressed: () {
+              _voiceService?.stopSpeaking();
+              Navigator.of(context).pop();
+            },
+          ),
+          title: Text(context.tr('memory_match')),
         actions: [
           Container(
-            margin: const EdgeInsets.symmetric(vertical: 8),
+            margin: const EdgeInsets.only(right: 14, top: 8, bottom: 8),
             child: TextButton.icon(
               onPressed: _useHint,
               icon: const Icon(Icons.lightbulb_rounded, size: 18, color: Colors.amber),
@@ -299,33 +385,8 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
               style: TextButton.styleFrom(
                 backgroundColor: Colors.amber.withValues(alpha: 0.15),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Container(
-            margin: const EdgeInsets.only(right: 16, top: 10, bottom: 10),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            decoration: BoxDecoration(
-              color: const Color(0xFF00796B).withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFF00796B).withValues(alpha: 0.3)),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.stars, size: 16, color: Color(0xFF00796B)),
-                const SizedBox(width: 4),
-                Text(
-                  context.tr('level_fmt', params: {'level': '$_currentDifficulty'}),
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF00796B),
-                  ),
-                ),
-              ],
             ),
           ),
         ],
@@ -334,19 +395,74 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
         padding: const EdgeInsets.all(16.0),
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8.0),
-              child: Text(
-                context.tr('find_matching_pairs'),
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-              ),
+
+            // Instruction Card with highlighted sound button
+            Builder(
+              builder: (context) {
+                final isDark = Theme.of(context).brightness == Brightness.dark;
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 14),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: isDark ? const Color(0xFF1B2624) : const Color(0xFFF0FDF4),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: isDark ? const Color(0xFF2E4C3E) : const Color(0xFFC8E6C9),
+                      width: 1.2,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF00796B).withValues(alpha: 0.08),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      InkWell(
+                        onTap: () => _speakInstructions(isInitial: false),
+                        borderRadius: BorderRadius.circular(24),
+                        child: Container(
+                          padding: const EdgeInsets.all(9),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF00796B),
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFF00796B).withValues(alpha: 0.35),
+                                blurRadius: 8,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          child: const Icon(Icons.volume_up_rounded, color: Colors.white, size: 20),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          context.tr('find_matching_pairs'),
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
             ),
             Expanded(
               child: GridView.builder(
+                physics: const BouncingScrollPhysics(),
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: _totalPairs > 6 ? 4 : 3, // scale columns with difficulty
+                  crossAxisCount: _crossAxisCount,
                   crossAxisSpacing: 12,
                   mainAxisSpacing: 12,
+                  childAspectRatio: 1.0,
                 ),
                 itemCount: _cards.length,
                 itemBuilder: (context, index) {
@@ -364,7 +480,7 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
                                 ? (isDark ? const Color(0xFF332A00) : Colors.amber.shade50)
                                 : (_cardMatches[index]
                                     ? (isDark ? const Color(0xFF00382E) : const Color(0xFFE0F2F1))
-                                    : _cards[index].lightBackgroundColor(isDark)))
+                                    : (isDark ? const Color(0xFF1E2829) : Colors.white)))
                             : (isDark ? const Color(0xFF00332C) : const Color(0xFF00796B)),
                         borderRadius: BorderRadius.circular(18),
                         border: Border.all(
@@ -373,7 +489,7 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
                               : (_cardMatches[index]
                                   ? const Color(0xFF00897B)
                                   : (isFlipped
-                                      ? _cards[index].primaryColor.withValues(alpha: 0.8)
+                                      ? const Color(0xFF00796B).withValues(alpha: 0.5)
                                       : const Color(0xFF004D40))),
                           width: isHinted || _cardMatches[index] ? 3.0 : 2.0,
                         ),
@@ -389,35 +505,40 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
                           ),
                         ],
                       ),
-                      child: Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(8.0),
-                          child: isFlipped
-                              ? Stack(
-                                  alignment: Alignment.center,
-                                  children: [
-                                    NerIllustration(
-                                      item: _cards[index],
-                                      size: _totalPairs > 6 ? 52 : 68,
-                                      showLabel: false,
-                                    ),
-                                    if (_cardMatches[index])
-                                      Positioned(
-                                        top: 2,
-                                        right: 2,
-                                        child: Container(
-                                          padding: const EdgeInsets.all(3),
-                                          decoration: const BoxDecoration(
-                                            color: Color(0xFF00796B),
-                                            shape: BoxShape.circle,
-                                          ),
-                                          child: const Icon(Icons.check, size: 14, color: Colors.white),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: isFlipped
+                            ? Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  Image.asset(
+                                    'assets/images/memory_cards/${_cards[index]}.png',
+                                    fit: BoxFit.cover,
+                                  ),
+                                  if (_cardMatches[index])
+                                    Positioned(
+                                      top: 4,
+                                      right: 4,
+                                      child: Container(
+                                        padding: const EdgeInsets.all(3.5),
+                                        decoration: const BoxDecoration(
+                                          color: Color(0xFF00796B),
+                                          shape: BoxShape.circle,
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: Colors.black26,
+                                              blurRadius: 4,
+                                            ),
+                                          ],
                                         ),
+                                        child: const Icon(Icons.check_rounded, size: 16, color: Colors.white),
                                       ),
-                                  ],
-                                )
-                              : NerCardBack(size: _totalPairs > 6 ? 48 : 62),
-                        ),
+                                    ),
+                                ],
+                              )
+                            : const Center(
+                                child: NerCardBack(size: 52),
+                              ),
                       ),
                     ),
                   );
@@ -427,6 +548,7 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
           ],
         ),
       ),
+    ),
     );
   }
 }

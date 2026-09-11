@@ -6,11 +6,10 @@ import 'package:neuroverse_app/providers/app_provider.dart';
 import 'package:neuroverse_app/features/patient/games/common/ner_illustrations.dart';
 import 'package:neuroverse_app/features/patient/games/memory_match/memory_match_screen.dart';
 import 'package:neuroverse_app/features/patient/games/pattern_path/pattern_path_screen.dart';
-import 'package:neuroverse_app/features/patient/games/focus_finder/focus_finder_screen.dart';
 
 class FakeVoiceService extends VoiceService {
   @override
-  Future<void> speak(String text) async {}
+  Future<void> speak(String text, {String? lang, bool wait = false}) async {}
   @override
   Future<void> stopSpeaking() async {}
 }
@@ -47,8 +46,8 @@ void main() {
       await tester.tap(find.byType(NerCardBack).first);
       await tester.pump();
 
-      // Now 1 card is flipped showing a NerIllustration with label
-      expect(find.byType(NerIllustration), findsOneWidget);
+      // Now 1 card is flipped showing photographic memory card Image
+      expect(find.byType(Image), findsOneWidget);
       expect(find.byType(NerCardBack), findsNWidgets(3));
     });
   });
@@ -68,21 +67,6 @@ void main() {
 
       // Drain sequence playback timers
       await tester.pump(const Duration(seconds: 4));
-    });
-  });
-
-  group('Focus Finder NER UI Tests', () {
-    testWidgets('Renders majority and single target NER cards', (tester) async {
-      await tester.pumpWidget(buildTestableWidget(const FocusFinderScreen(difficulty: 1)));
-      await tester.pump();
-
-      // Header and banner are visible
-      expect(find.text("Focus Finder"), findsOneWidget);
-      expect(find.text("Find the Odd One Out"), findsOneWidget);
-      expect(find.text("Spot the single unique symbol among the group"), findsOneWidget);
-
-      // Grid of 3x3 = 9 tiles all render NerIllustration
-      expect(find.byType(NerIllustration), findsNWidgets(9));
     });
   });
 }

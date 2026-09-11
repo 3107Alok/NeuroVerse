@@ -39,7 +39,7 @@ class FakeHiveService extends HiveService {
 
 class FakeVoiceService extends VoiceService {
   @override
-  Future<void> speak(String text) async {}
+  Future<void> speak(String text, {String? lang, bool wait = false}) async {}
   @override
   Future<void> stopSpeaking() async {}
 }

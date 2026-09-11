@@ -19,9 +19,8 @@ import 'package:uuid/uuid.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import '../../../../core/models/reminder_model.dart';
 import '../../../../core/services/reminder_service.dart';
-import '../../role_selection/role_selection_screen.dart';
-import '../../phc_network/presentation/phc_role_selection_screen.dart';
 import 'family_album_manager_dialog.dart';
+import '../../../../core/widgets/privacy_policy_dialog.dart';
 
 class CaregiverMainScreen extends StatefulWidget {
   final List<String>? initialPatients;
@@ -538,9 +537,11 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                 child: Stack(
                   children: [
                     Positioned.fill(
-                      child: AnimatedNerLandscape(
-                        isDark: isDark,
-                        duration: const Duration(seconds: 14),
+                      child: RepaintBoundary(
+                        child: AnimatedNerLandscape(
+                          isDark: isDark,
+                          duration: const Duration(seconds: 14),
+                        ),
                       ),
                     ),
                     Padding(
@@ -3291,7 +3292,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
         Color cardBg;
         Color borderColor;
 
-        if (gameId == 'face_recall' || gameId == 'focus_finder') {
+        if (gameId == 'face_recall') {
           visual = GameHubVisual.faceRecall;
           fallbackIcon = Icons.family_restroom_rounded;
           gameTitle = 'Face Recall';
@@ -4808,7 +4809,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                                         Text(
                                           user?.email ?? 'Logged in caregiver',
                                           style: TextStyle(
-                                            fontSize: 12.5,
+                                            fontSize: 12,
                                             color: subtitleColor,
                                           ),
                                           maxLines: 1,
@@ -4947,32 +4948,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                               cardBg: cardBg,
                               cardBorder: cardBorder,
                               children: [
-                                // 2. Daily Summaries
-                                _buildSettingsTile(
-                                  icon: Icons.summarize_outlined,
-                                  iconColor: const Color(0xFF00796B),
-                                  iconBgColor: const Color(0xFF00796B).withValues(alpha: 0.1),
-                                  title: 'Daily Summaries',
-                                  subtitle: 'Receive end-of-day cognitive reports',
-                                  titleColor: titleColor,
-                                  subtitleColor: subtitleColor,
-                                  trailing: Switch.adaptive(
-                                    value: provider.dailySummaries,
-                                    activeThumbColor: const Color(0xFF00796B),
-                                    activeTrackColor: const Color(0xFF00796B).withValues(alpha: 0.5),
-                                    onChanged: (val) {
-                                      provider.setDailySummaries(val);
-                                      setSheetState(() {});
-                                    },
-                                  ),
-                                  onTap: () {
-                                    provider.setDailySummaries(!provider.dailySummaries);
-                                    setSheetState(() {});
-                                  },
-                                ),
-                                Divider(height: 1, thickness: 1, color: dividerColor),
-
-                                // 3. Critical Alerts
+                                // 1. Critical Alerts
                                 _buildSettingsTile(
                                   icon: Icons.notifications_active_outlined,
                                   iconColor: const Color(0xFF00796B),
@@ -4997,7 +4973,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                                 ),
                                 Divider(height: 1, thickness: 1, color: dividerColor),
 
-                                // 4. Inactivity Reminders
+                                // 2. Inactivity Reminders
                                 _buildSettingsTile(
                                   icon: Icons.alarm_on_rounded,
                                   iconColor: const Color(0xFF00796B),
@@ -5030,7 +5006,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                               cardBg: cardBg,
                               cardBorder: cardBorder,
                               children: [
-                                // 5. About NeuroVerse
+                                // About NeuroVerse
                                 _buildSettingsTile(
                                   icon: Icons.info_outline_rounded,
                                   iconColor: const Color(0xFF00796B),
@@ -5051,7 +5027,28 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                                 ),
                                 Divider(height: 1, thickness: 1, color: dividerColor),
 
-                                // 6. Version
+                                // Privacy Policy
+                                _buildSettingsTile(
+                                  icon: Icons.privacy_tip_outlined,
+                                  iconColor: const Color(0xFF00796B),
+                                  iconBgColor: const Color(0xFF00796B).withValues(alpha: 0.1),
+                                  title: 'Privacy Policy',
+                                  subtitle: 'Data protection, consent & clinical privacy',
+                                  titleColor: titleColor,
+                                  subtitleColor: subtitleColor,
+                                  trailing: Icon(
+                                    Icons.chevron_right_rounded,
+                                    size: 20,
+                                    color: isDark ? Colors.white38 : Colors.grey.shade400,
+                                  ),
+                                  onTap: () {
+                                    Navigator.pop(ctx);
+                                    showPrivacyPolicyDialog(context);
+                                  },
+                                ),
+                                Divider(height: 1, thickness: 1, color: dividerColor),
+
+                                // Version
                                 _buildSettingsTile(
                                   icon: Icons.verified_outlined,
                                   iconColor: const Color(0xFF64748B),
@@ -5079,66 +5076,12 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                             ),
                             const SizedBox(height: 12),
 
-                            // Section: PHC & COMMUNITY NETWORK
-                            _buildSettingsSectionHeader('COMMUNITY HEALTH NETWORK', subtitleColor),
-                            _buildSettingsCardGroup(
-                              cardBg: cardBg,
-                              cardBorder: cardBorder,
-                              children: [
-                                _buildSettingsTile(
-                                  icon: Icons.local_hospital_rounded,
-                                  iconColor: const Color(0xFF00796B),
-                                  iconBgColor: const Color(0xFF00796B).withValues(alpha: 0.1),
-                                  title: 'PHC & Community Network',
-                                  subtitle: 'ASHA frontline screening & Doctor OPD mode',
-                                  titleColor: titleColor,
-                                  subtitleColor: subtitleColor,
-                                  trailing: const Icon(
-                                    Icons.chevron_right_rounded,
-                                    size: 20,
-                                    color: Color(0xFF00796B),
-                                  ),
-                                  onTap: () {
-                                    Navigator.pop(ctx);
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(builder: (_) => const PhcRoleSelectionScreen()),
-                                    );
-                                  },
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-
                             // Section 4: ACCOUNT
                             _buildSettingsSectionHeader('ACCOUNT', subtitleColor),
                             _buildSettingsCardGroup(
                               cardBg: isDark ? const Color(0xFF241616) : const Color(0xFFFFF7F7),
                               cardBorder: isDark ? const Color(0xFF422222) : const Color(0xFFFED7D7),
                               children: [
-                                // Switch Role
-                                _buildSettingsTile(
-                                  icon: Icons.swap_horiz_rounded,
-                                  iconColor: const Color(0xFF00796B),
-                                  iconBgColor: const Color(0xFF00796B).withValues(alpha: 0.1),
-                                  title: 'Switch App Role',
-                                  subtitle: 'Switch between Patient, Caregiver, ASHA, Doctor',
-                                  titleColor: titleColor,
-                                  subtitleColor: subtitleColor,
-                                  trailing: const Icon(
-                                    Icons.chevron_right_rounded,
-                                    size: 20,
-                                    color: Color(0xFF00796B),
-                                  ),
-                                  onTap: () {
-                                    Navigator.pop(ctx);
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(builder: (_) => const RoleSelectionScreen()),
-                                    );
-                                  },
-                                ),
-                                Divider(height: 1, thickness: 1, color: dividerColor),
 
                                 // 7. Logout
                                 _buildSettingsTile(
@@ -6744,7 +6687,9 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                         Text(
                           user?.email ?? 'No email associated',
                           style: TextStyle(
-                            fontSize: isSmall ? 11.5 : 13,
+                            fontSize: isSmall
+                                ? ((user?.email?.length ?? 0) > 22 ? 10.5 : 11.5)
+                                : ((user?.email?.length ?? 0) > 22 ? 11.5 : 12.5),
                             color: subtitleColor,
                           ),
                           maxLines: 1,
@@ -7130,6 +7075,10 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
     Widget? trailing,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isEmail = label.toLowerCase().contains('email');
+    final double valueFontSize = isEmail
+        ? (value.length > 26 ? 11.5 : (value.length > 20 ? 12.5 : 13.5))
+        : 14.5;
     return Row(
       children: [
         Container(
@@ -7159,10 +7108,11 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                 child: Text(
                   value,
                   style: TextStyle(
-                    fontSize: 14.5,
+                    fontSize: valueFontSize,
                     fontWeight: FontWeight.bold,
                     color: isDark ? Colors.white : const Color(0xFF1B3B36),
                   ),
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.end,
                 ),
@@ -8974,7 +8924,7 @@ class _CaregiverSyncDialogState extends State<_CaregiverSyncDialog> with SingleT
                             Color iconBg;
                             Color iconBorder;
 
-                            if (gameId == 'face_recall' || gameId == 'focus_finder') {
+                            if (gameId == 'face_recall') {
                               visual = GameHubVisual.faceRecall;
                               fallbackIcon = Icons.family_restroom_rounded;
                               gameTitle = 'Face Recall';

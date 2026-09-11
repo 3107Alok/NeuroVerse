@@ -24,7 +24,7 @@ void main() {
       await tester.pump();
 
       // Check title & description
-      expect(find.text('Memory Match'), findsWidgets);
+      expect(find.text('Card Match'), findsWidgets);
       expect(find.text('Match pairs of nature & tea garden symbols hidden behind tiles.'), findsOneWidget);
 
       // Check thematic tag
@@ -74,29 +74,29 @@ void main() {
       expect(find.text('Tap the stepping stones in the same order.'), findsOneWidget);
     });
 
-    testWidgets('Focus Finder: renders Rhino focus visual and auto-resolved tag', (tester) async {
+    testWidgets('Face Recall: renders Family faces visual and auto-resolved tag', (tester) async {
       await tester.pumpWidget(createTestWidget(
         const GameIntroScreen(
-          title: 'Focus Finder',
-          description: 'Spot the unique wildlife symbol amidst the Kaziranga grassland.',
-          challengeCount: 1,
-          gameWidget: Text('Active Focus Finder Game Screen'),
+          title: 'Face Recall',
+          description: 'Recognize your family members and friends by listening to their name and relation.',
+          challengeCount: 5,
+          gameWidget: Text('Active Face Recall Game Screen'),
         ),
       ));
       await tester.pump();
 
       // Check title and resolved tag
-      expect(find.text('Focus Finder'), findsWidgets);
-      expect(find.text('🦏 Kaziranga Safari Focus'), findsOneWidget);
+      expect(find.text('Face Recall'), findsWidgets);
+      expect(find.text('👨‍👩‍👧 Family & Heritage Album'), findsOneWidget);
 
       // Check illustration
       final illustration = tester.widget<GameHubIllustration>(find.byType(GameHubIllustration));
-      expect(illustration.visual, equals(GameHubVisual.focusFinder));
+      expect(illustration.visual, equals(GameHubVisual.faceRecall));
 
       // Check steps
-      expect(find.text('A field of nature symbols will appear.'), findsOneWidget);
-      expect(find.text('Look closely to spot the single unique symbol.'), findsOneWidget);
-      expect(find.text('Tap the different symbol to proceed.'), findsOneWidget);
+      expect(find.text('Listen to the name and relation spoken aloud or shown on screen.'), findsOneWidget);
+      expect(find.text('Look carefully at the family & friend photos displayed.'), findsOneWidget);
+      expect(find.text('Tap the photo of the requested person to earn points.'), findsOneWidget);
     });
 
     testWidgets('Memory Recall: renders Mindful Jaapi visual and auto-resolved tag', (tester) async {
@@ -111,7 +111,7 @@ void main() {
       await tester.pump();
 
       // Check title and resolved tag
-      expect(find.text('Memory Recall'), findsWidgets);
+      expect(find.text('Object Finder'), findsWidgets);
       expect(find.text('🏔️ North-East Heritage Echoes'), findsOneWidget);
 
       // Check illustration

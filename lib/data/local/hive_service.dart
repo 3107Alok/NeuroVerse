@@ -157,16 +157,19 @@ class HiveService {
     final box = Hive.box(familyMembersBoxName);
     final raw = box.get('members_list');
     if (raw != null && raw is List && raw.isNotEmpty) {
-      return raw.map((item) => FamilyMember.fromMap(Map<String, dynamic>.from(item as Map))).toList();
+      return raw
+          .map((item) => FamilyMember.fromMap(Map<String, dynamic>.from(item as Map)))
+          .where((m) => !m.isDefaultAsset && !m.imageBase64.startsWith('assets/'))
+          .toList();
     }
-    return FamilyMember.getDefaultDemoMembers();
+    return [];
   }
 
   bool hasCustomFamilyMembers() {
     final box = Hive.box(familyMembersBoxName);
     final raw = box.get('members_list');
     if (raw != null && raw is List && raw.isNotEmpty) {
-      return raw.any((item) => !(item['isDefaultAsset'] as bool? ?? false));
+      return raw.any((item) => !(item['isDefaultAsset'] as bool? ?? false) && !(item['imageBase64'] as String? ?? '').startsWith('assets/'));
     }
     return false;
   }

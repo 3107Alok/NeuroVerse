@@ -155,7 +155,7 @@ class _PatientHomeTabState extends State<PatientHomeTab>
                 (s) => s.gameId == 'memory_match',
               );
               final frDone = todaySessions.any(
-                (s) => s.gameId == 'face_recall' || s.gameId == 'focus_finder',
+                (s) => s.gameId == 'face_recall',
               );
               final ppDone = todaySessions.any(
                 (s) => s.gameId == 'pattern_path',
@@ -820,7 +820,6 @@ class _PatientHomeTabState extends State<PatientHomeTab>
         );
 
       case 'face_recall':
-      case 'focus_finder':
         final frLevel = hiveService.getGameDifficulty('face_recall');
         return _buildTaskCard(
           context: context,
@@ -1012,16 +1011,23 @@ class _PatientHomeTabState extends State<PatientHomeTab>
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
-                width: 60,
-                height: 60,
+                width: 68,
+                height: 68,
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
                   color: isDark ? const Color(0xFF263238) : Colors.white,
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: borderColor.withValues(alpha: 0.8)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: accentColor.withValues(alpha: isDark ? 0.2 : 0.08),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
                 ),
                 child: Center(
-                  child: GameHubIllustration(visual: visual, size: 50),
+                  child: GameHubIllustration(visual: visual, size: 56),
                 ),
               ),
               const SizedBox(width: 14),
@@ -1029,45 +1035,17 @@ class _PatientHomeTabState extends State<PatientHomeTab>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            title,
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16.5,
-                              color: isDark
-                                  ? Colors.white
-                                  : const Color(0xFF1B3B36),
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: accentColor.withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            context.tr(
-                              'level_fmt',
-                              params: {'level': '$level'},
-                            ),
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.bold,
-                              color: accentColor,
-                            ),
-                          ),
-                        ),
-                      ],
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16.5,
+                        color: isDark
+                            ? Colors.white
+                            : const Color(0xFF1B3B36),
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 3),
                     Text(

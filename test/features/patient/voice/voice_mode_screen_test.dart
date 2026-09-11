@@ -5,16 +5,20 @@ import 'package:neuroverse_app/providers/app_provider.dart';
 import 'package:neuroverse_app/core/services/voice_service.dart';
 import 'package:neuroverse_app/data/local/hive_service.dart';
 import 'package:neuroverse_app/features/patient/voice/voice_mode_screen.dart';
+import 'package:neuroverse_app/features/patient/games/common/game_intro_screen.dart';
 
 class FakeVoiceService extends VoiceService {
   bool isListeningStarted = false;
   bool isListeningStopped = false;
   Function(String)? listeningCallback;
+  String? lastSpokenKey;
+  String? lastSpokenText;
 
   @override
-  Future<void> startListening(Function(String) onResult) async {
+  Future<bool> startListening(Function(String) onResult, {Function(String)? onPartialResult, String? lang}) async {
     isListeningStarted = true;
     listeningCallback = onResult;
+    return true;
   }
 
   @override
@@ -26,10 +30,15 @@ class FakeVoiceService extends VoiceService {
   Future<void> stopSpeaking() async {}
 
   @override
-  Future<void> speak(String text) async {}
+  Future<void> speak(String text, {String? lang, bool wait = false}) async {
+    lastSpokenText = text;
+  }
 
   @override
-  Future<void> speakKey(String audioKey, {String lang = 'hi', String? fallbackText}) async {}
+  Future<void> speakKey(String audioKey, {String lang = 'hi', String? fallbackText, bool wait = false}) async {
+    lastSpokenKey = audioKey;
+    lastSpokenText = fallbackText;
+  }
 }
 
 class FakeHiveService extends HiveService {
@@ -56,7 +65,7 @@ void main() {
   }
 
   group('VoiceModeScreen Redesign Tests', () {
-    testWidgets('Renders top bar with Close button, centered NeuroVerse branding, and no Help button', (tester) async {
+    testWidgets('Renders top bar with Close button, centered NeuroVerse branding, and Help button', (tester) async {
       final appProvider = AppProvider();
       final fakeVoice = FakeVoiceService();
 
@@ -70,8 +79,37 @@ void main() {
       // Check Close button is present
       expect(find.byIcon(Icons.close_rounded), findsOneWidget);
 
-      // Verify top-right Help (?) icon is completely removed
-      expect(find.byIcon(Icons.help_outline_rounded), findsNothing);
+      // Verify top-right Help (?) icon is present
+      expect(find.byIcon(Icons.help_outline_rounded), findsOneWidget);
+
+      // Tap Help icon to open Help dialog
+      await tester.tap(find.byIcon(Icons.help_outline_rounded));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+
+      // Verify dialog header and content are displayed
+      expect(find.text('Voice Assistant Guide'), findsOneWidget);
+      expect(find.text('Speak any phrase below to hear the assistant’s voice reply:'), findsOneWidget);
+      expect(find.text('💬 Daily Questions & Conversations (Speak & Hear Reply)'), findsOneWidget);
+      expect(find.text('🎮 Cognitive Games (Speak to Launch)'), findsOneWidget);
+      expect(find.text('“Start Card Match”'), findsOneWidget);
+
+      // Close dialog
+      await tester.ensureVisible(find.text('Close'));
+      await tester.pump();
+      await tester.tap(find.text('Close'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+
+      // Re-open dialog and verify top cross button closes it
+      await tester.tap(find.byIcon(Icons.help_outline_rounded));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.byKey(const Key('voice_help_dialog_close_button')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('voice_help_dialog_close_button')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('Voice Assistant Guide'), findsNothing);
 
       // Check NeuroVerse Branding, App Icon asset, & Tagline
       expect(find.byWidgetPredicate((w) => w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/images/app_icon.jpg'), findsOneWidget);
@@ -200,6 +238,75 @@ void main() {
 
       // Check for zero RenderFlex overflow
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Recognizes Devanagari conversational phrases and triggers corresponding audio keys', (tester) async {
+      final appProvider = AppProvider();
+      final fakeVoice = FakeVoiceService();
+
+      await tester.pumpWidget(createTestWidget(
+        child: const VoiceModeScreen(),
+        appProvider: appProvider,
+        voiceService: fakeVoice,
+      ));
+      await tester.pump();
+
+      expect(fakeVoice.listeningCallback, isNotNull);
+
+      // 1. "क्या आपने चाय पी ली?" triggers talk_tea
+      fakeVoice.listeningCallback!("क्या आपने चाय पी ली?");
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(fakeVoice.lastSpokenKey, equals('talk_tea'));
+      expect(fakeVoice.lastSpokenText, contains('कड़क चाय'));
+
+      // Wait for voice processing to complete
+      await tester.pump(const Duration(milliseconds: 500));
+
+      // 2. "मुझे एक चुटकुला सुनाओ" triggers talk_joke
+      fakeVoice.listeningCallback!("मुझे एक चुटकुला सुनाओ");
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(fakeVoice.lastSpokenKey, equals('talk_joke'));
+      expect(fakeVoice.lastSpokenText, contains('डॉक्टर ने कहा'));
+
+      // Wait for voice processing to complete
+      await tester.pump(const Duration(milliseconds: 500));
+
+      // 3. "आप कैसे हैं?" triggers how_are_you
+      fakeVoice.listeningCallback!("आप कैसे हैं?");
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(fakeVoice.lastSpokenKey, equals('how_are_you'));
+      expect(fakeVoice.lastSpokenText, contains('मैं बिल्कुल ठीक हूँ'));
+
+      // Wait for voice processing to complete
+      await tester.pump(const Duration(milliseconds: 500));
+
+      // 4. "मुझे घबराहट हो रही है" triggers calm_anxiety
+      fakeVoice.listeningCallback!("मुझे घबराहट हो रही है");
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(fakeVoice.lastSpokenKey, equals('calm_anxiety'));
+      expect(fakeVoice.lastSpokenText, contains('शांत हो जाइए'));
+    });
+
+    testWidgets('Recognizes game launch phrases and navigates to GameIntroScreen', (tester) async {
+      final appProvider = AppProvider();
+      final fakeVoice = FakeVoiceService();
+
+      await tester.pumpWidget(createTestWidget(
+        child: const VoiceModeScreen(),
+        appProvider: appProvider,
+        voiceService: fakeVoice,
+      ));
+      await tester.pump();
+
+      // "ऑब्जेक्ट फाइंडर ओपन करो" triggers open_object_finder
+      fakeVoice.listeningCallback!("ऑब्जेक्ट फाइंडर ओपन करो");
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(fakeVoice.lastSpokenKey, equals('open_object_finder'));
+      expect(fakeVoice.lastSpokenText, contains('ऑब्जेक्ट फाइंडर'));
+
+      // Pump 2.5s for game launch navigation
+      await tester.pump(const Duration(milliseconds: 2500));
+      expect(find.byType(GameIntroScreen), findsOneWidget);
     });
   });
 }

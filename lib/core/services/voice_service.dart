@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 import 'package:flutter/foundation.dart';
@@ -9,6 +10,12 @@ class VoiceService {
   final SpeechToText _speechToText = SpeechToText();
   final AudioPlayer _audioPlayer = AudioPlayer();
   bool _isSttInitialized = false;
+  bool _isSpeaking = false;
+  Completer<void>? _speechCompleter;
+
+  /// Returns true if assistant is currently speaking or playing audio.
+  bool get isSpeaking => _isSpeaking;
+
   /// Specifically controls in-game sound effects & game instructions.
   /// Conversational Voice Assistant (microphone & AI voice replies) remains active!
   bool isGameAudioEnabled = true;
@@ -47,15 +54,47 @@ class VoiceService {
     await _flutterTts.setVolume(1.0);
     await _flutterTts.setPitch(1.0);
 
-    _isSttInitialized = await _speechToText.initialize(
-      onError: (val) => debugPrint('STT Error: $val'),
-      onStatus: (val) => debugPrint('STT Status: $val'),
-    );
+    void onSpeechFinished() {
+      _isSpeaking = false;
+      if (_speechCompleter != null && !_speechCompleter!.isCompleted) {
+        _speechCompleter!.complete();
+      }
+    }
+
+    _flutterTts.setCompletionHandler(() => onSpeechFinished());
+    _flutterTts.setCancelHandler(() => onSpeechFinished());
+    _flutterTts.setErrorHandler((_) => onSpeechFinished());
+
+    _audioPlayer.onPlayerComplete.listen((_) => onSpeechFinished());
+
+    await initStt();
   }
+
+  /// Initializes or re-initializes Speech-To-Text (e.g., if permissions granted dynamically).
+  Future<bool> initStt() async {
+    try {
+      _isSttInitialized = await _speechToText.initialize(
+        onError: (val) => debugPrint('STT Error: $val'),
+        onStatus: (val) => debugPrint('STT Status: $val'),
+      );
+      return _isSttInitialized;
+    } catch (e) {
+      debugPrint('VoiceService initStt exception: $e');
+      _isSttInitialized = false;
+      return false;
+    }
+  }
+
+  bool get isSttInitialized => _isSttInitialized;
+  Future<bool> get hasSttPermission => _speechToText.hasPermission;
+  bool get isSttAvailable => _speechToText.isAvailable;
 
   /// Plays studio-grade pre-recorded Indian neural audio for the given key and language.
   /// Falls back to offline Flutter TTS if key is not found or dynamic text is provided.
-  Future<void> speakKey(String audioKey, {String lang = 'hi', String? fallbackText}) async {
+  Future<void> speakKey(String audioKey, {String lang = 'hi', String? fallbackText, bool wait = false}) async {
+    if (!isGameAudioEnabled && !audioKey.startsWith('open_')) {
+      return;
+    }
     // Normalize language code
     String cleanLang = lang.toLowerCase().trim();
     if (cleanLang.contains('hindi') || cleanLang == 'hi') {
@@ -72,12 +111,22 @@ class VoiceService {
       cleanLang = 'en';
     }
 
+    await _audioPlayer.stop();
+    try {
+      await _flutterTts.stop();
+    } catch (_) {}
+
+    _speechCompleter = Completer<void>();
+    _isSpeaking = true;
+
     final assetPath = 'audio/voice/$cleanLang/$audioKey.mp3';
     try {
       // Verify asset exists in bundle
       await rootBundle.load('assets/$assetPath');
-      await _audioPlayer.stop();
       await _audioPlayer.play(AssetSource(assetPath));
+      if (wait) {
+        await _speechCompleter?.future.timeout(const Duration(seconds: 20), onTimeout: () {});
+      }
       return;
     } catch (_) {
       // Try English fallback audio if target language not found
@@ -85,8 +134,10 @@ class VoiceService {
         try {
           final enPath = 'audio/voice/en/$audioKey.mp3';
           await rootBundle.load('assets/$enPath');
-          await _audioPlayer.stop();
           await _audioPlayer.play(AssetSource(enPath));
+          if (wait) {
+            await _speechCompleter?.future.timeout(const Duration(seconds: 20), onTimeout: () {});
+          }
           return;
         } catch (_) {}
       }
@@ -94,15 +145,23 @@ class VoiceService {
 
     // Dynamic text fallback with offline TTS
     if (fallbackText != null && fallbackText.isNotEmpty) {
-      await speak(fallbackText);
+      await speak(fallbackText, lang: cleanLang, wait: wait);
+    } else {
+      _isSpeaking = false;
+      if (_speechCompleter != null && !_speechCompleter!.isCompleted) {
+        _speechCompleter!.complete();
+      }
     }
   }
 
-  Future<void> speak(String text, {String? lang}) async {
+  Future<void> speak(String text, {String? lang, bool wait = false}) async {
     await _audioPlayer.stop();
     try {
       await _flutterTts.stop();
     } catch (_) {}
+
+    _speechCompleter = Completer<void>();
+    _isSpeaking = true;
     if (lang != null && lang.isNotEmpty) {
       String clean = lang.toLowerCase().trim();
       String ttsLang = 'hi-IN';
@@ -132,28 +191,116 @@ class VoiceService {
     }
     try {
       await _flutterTts.speak(text);
+      if (wait) {
+        await _speechCompleter?.future.timeout(const Duration(seconds: 20), onTimeout: () {});
+      }
     } catch (e) {
       debugPrint("VoiceService: TTS speak error: $e");
+      _isSpeaking = false;
+      if (_speechCompleter != null && !_speechCompleter!.isCompleted) {
+        _speechCompleter!.complete();
+      }
     }
   }
 
   Future<void> stopSpeaking() async {
+    _isSpeaking = false;
+    if (_speechCompleter != null && !_speechCompleter!.isCompleted) {
+      _speechCompleter!.complete();
+    }
     await _audioPlayer.stop();
     await _flutterTts.stop();
   }
 
-  Future<void> startListening(Function(String) onResult) async {
-    if (!_isSttInitialized) return;
-    await _speechToText.listen(
-      onResult: (result) {
-        if (result.finalResult) {
-          onResult(result.recognizedWords);
-        }
-      },
-    );
+  Future<bool> startListening(
+    Function(String) onResult, {
+    Function(String)? onPartialResult,
+    String? lang,
+  }) async {
+    // 1. Microphone must NEVER listen while assistant is actively speaking its reply!
+    if (_isSpeaking) {
+      debugPrint('VoiceService: Microphone blocked - Assistant is currently speaking its reply.');
+      return false;
+    }
+
+    // 2. Dynamic check: re-initialize if STT was not available or permission was granted after app start
+    if (!_isSttInitialized || !_speechToText.isAvailable) {
+      final ok = await initStt();
+      if (!ok) {
+        debugPrint('VoiceService: STT initialization failed or permission denied.');
+        return false;
+      }
+    }
+
+    // 2. Stop audio/speech playback
+    await _audioPlayer.stop();
+    await _flutterTts.stop();
+
+    // 3. Resolve target locale if supported
+    String? localeId;
+    if (lang != null && lang.isNotEmpty) {
+      final clean = lang.toLowerCase().trim();
+      if (clean.contains('hi') || clean.contains('hindi')) {
+        localeId = 'hi_IN';
+      } else if (clean.contains('en')) {
+        localeId = 'en_IN';
+      } else if (clean.contains('bn') || clean.contains('bengali')) {
+        localeId = 'bn_IN';
+      }
+    }
+
+    String lastWords = '';
+    Timer? silenceDebounceTimer;
+
+    void submitIfValid() {
+      silenceDebounceTimer?.cancel();
+      silenceDebounceTimer = null;
+      final recognized = lastWords.trim();
+      if (recognized.isNotEmpty) {
+        lastWords = '';
+        _speechToText.stop();
+        onResult(recognized);
+      }
+    }
+
+    try {
+      await _speechToText.listen(
+        onResult: (result) {
+          final words = result.recognizedWords.trim();
+          if (words.isNotEmpty) {
+            lastWords = words;
+            if (onPartialResult != null) {
+              onPartialResult(words);
+            }
+          }
+          if (result.finalResult) {
+            submitIfValid();
+          } else if (words.isNotEmpty) {
+            // Auto-submit recognized words after 1.8s pause for OEM engines that don't emit finalResult
+            silenceDebounceTimer?.cancel();
+            silenceDebounceTimer = Timer(const Duration(milliseconds: 1800), () {
+              submitIfValid();
+            });
+          }
+        },
+        listenOptions: SpeechListenOptions(
+          localeId: localeId,
+          listenMode: ListenMode.dictation,
+          pauseFor: const Duration(seconds: 3),
+          cancelOnError: true,
+          partialResults: true,
+        ),
+      );
+      return true;
+    } catch (e) {
+      debugPrint('VoiceService listen error: $e');
+      return false;
+    }
   }
 
   Future<void> stopListening() async {
-    await _speechToText.stop();
+    try {
+      await _speechToText.stop();
+    } catch (_) {}
   }
 }

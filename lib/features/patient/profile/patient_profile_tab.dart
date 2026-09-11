@@ -307,7 +307,7 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
                                     Text(
                                       user?.email ?? 'No email associated',
                                       style: TextStyle(
-                                        fontSize: 13,
+                                        fontSize: (user?.email?.length ?? 0) > 24 ? 11.5 : 12.5,
                                         color: isDark ? Colors.white70 : const Color(0xFF4A6B63),
                                       ),
                                       maxLines: 1,
@@ -977,6 +977,10 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
     Widget? trailing,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isEmail = label.toLowerCase().contains('email');
+    final double valueFontSize = isEmail
+        ? (value.length > 26 ? 11.5 : (value.length > 20 ? 12.5 : 13.5))
+        : 14.5;
     return Row(
       children: [
         Container(
@@ -988,25 +992,23 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
           child: Icon(icon, color: iconColor, size: 20),
         ),
         const SizedBox(width: 14),
-        Expanded(
-          flex: 2,
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 14,
-              color: isDark ? Colors.white70 : const Color(0xFF4A6B63),
-              fontWeight: FontWeight.w500,
-            ),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 14,
+            color: isDark ? Colors.white70 : const Color(0xFF4A6B63),
+            fontWeight: FontWeight.w500,
           ),
         ),
         const SizedBox(width: 8),
         Expanded(
-          flex: 3,
           child: Text(
             value,
             textAlign: TextAlign.end,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 14.5,
+              fontSize: valueFontSize,
               fontWeight: FontWeight.bold,
               color: valueColor ?? (isDark ? Colors.white : const Color(0xFF1B3B36)),
             ),

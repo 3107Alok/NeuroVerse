@@ -1039,7 +1039,6 @@ class NerCardBack extends StatelessWidget {
 enum GameHubVisual {
   memoryMatch,
   patternPath,
-  focusFinder,
   memoryRecall,
   faceRecall,
 }
@@ -1081,9 +1080,6 @@ class _GameHubPainter extends CustomPainter {
         break;
       case GameHubVisual.patternPath:
         _drawPatternPath(canvas, size);
-        break;
-      case GameHubVisual.focusFinder:
-        _drawFocusFinder(canvas, size);
         break;
       case GameHubVisual.memoryRecall:
         _drawMemoryRecall(canvas, size);
@@ -1340,116 +1336,6 @@ class _GameHubPainter extends CustomPainter {
     canvas.drawPath(bLeaf, Paint()..color = const Color(0xFF66BB6A));
   }
 
-  // 3. Focus Finder: Clear magnifying glass & target crosshairs focusing on Kaziranga Rhino
-  void _drawFocusFinder(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    // Background context: 2 faint, subtle unfocused shapes in the periphery
-    final faintPaint = Paint()..color = const Color(0xFFB0BEC5).withValues(alpha: 0.45);
-    canvas.drawCircle(Offset(w * 0.16, h * 0.26), w * 0.07, faintPaint);
-    canvas.drawCircle(Offset(w * 0.82, h * 0.74), w * 0.07, faintPaint);
-
-    // Large Magnifying Glass center & radius
-    final lensCenter = Offset(w * 0.42, h * 0.42);
-    final lensRadius = w * 0.30;
-
-    // Handle (Tilted diagonally down to bottom-right)
-    final handleStart = lensCenter + Offset(lensRadius * 0.70, lensRadius * 0.70);
-    final handleEnd = Offset(w * 0.88, h * 0.88);
-    canvas.drawLine(
-      handleStart,
-      handleEnd,
-      Paint()
-        ..color = const Color(0xFF5D4037)
-        ..strokeWidth = w * 0.12
-        ..strokeCap = StrokeCap.round,
-    );
-    // Handle golden ferrule collar
-    canvas.drawLine(
-      handleStart,
-      handleStart + Offset(w * 0.08, h * 0.08),
-      Paint()
-        ..color = const Color(0xFFFFB300)
-        ..strokeWidth = w * 0.13
-        ..strokeCap = StrokeCap.round,
-    );
-
-    // Glass shadow
-    canvas.drawCircle(
-      lensCenter.translate(w * 0.02, h * 0.03),
-      lensRadius,
-      Paint()..color = const Color(0x33000000),
-    );
-
-    // Glass lens background (Bright luminous amber-ivory)
-    canvas.drawCircle(
-      lensCenter,
-      lensRadius,
-      Paint()..color = const Color(0xFFFFFDE7),
-    );
-
-    // Crosshair / focus target rings
-    final crosshairPaint = Paint()
-      ..color = const Color(0xFFFF9800)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = w * 0.025;
-    canvas.drawCircle(lensCenter, lensRadius * 0.70, crosshairPaint);
-    // Target tick marks
-    canvas.drawLine(lensCenter - Offset(lensRadius * 0.85, 0), lensCenter - Offset(lensRadius * 0.50, 0), crosshairPaint);
-    canvas.drawLine(lensCenter + Offset(lensRadius * 0.50, 0), lensCenter + Offset(lensRadius * 0.85, 0), crosshairPaint);
-    canvas.drawLine(lensCenter - Offset(0, lensRadius * 0.85), lensCenter - Offset(0, lensRadius * 0.50), crosshairPaint);
-    canvas.drawLine(lensCenter + Offset(0, lensRadius * 0.50), lensCenter + Offset(0, lensRadius * 0.85), crosshairPaint);
-
-    // Focused Target Symbol inside: Kaziranga Rhino profile
-    final rhinoPath = Path()
-      ..moveTo(lensCenter.dx - w * 0.14, lensCenter.dy + h * 0.08)
-      ..lineTo(lensCenter.dx + w * 0.08, lensCenter.dy + h * 0.08)
-      ..lineTo(lensCenter.dx + w * 0.12, lensCenter.dy - h * 0.02)
-      ..lineTo(lensCenter.dx + w * 0.06, lensCenter.dy - h * 0.12)
-      ..lineTo(lensCenter.dx - w * 0.06, lensCenter.dy - h * 0.12)
-      ..lineTo(lensCenter.dx - w * 0.12, lensCenter.dy - h * 0.02)
-      ..close();
-    canvas.drawPath(rhinoPath, Paint()..color = const Color(0xFF37474F));
-
-    // Golden Horn
-    final horn = Path()
-      ..moveTo(lensCenter.dx + w * 0.07, lensCenter.dy - h * 0.04)
-      ..lineTo(lensCenter.dx + w * 0.16, lensCenter.dy - h * 0.14)
-      ..lineTo(lensCenter.dx + w * 0.05, lensCenter.dy - h * 0.09)
-      ..close();
-    canvas.drawPath(horn, Paint()..color = const Color(0xFFFFB300));
-
-    // Rhino Eye
-    canvas.drawCircle(lensCenter + Offset(-w * 0.02, -h * 0.04), w * 0.025, Paint()..color = Colors.white);
-    canvas.drawCircle(lensCenter + Offset(-w * 0.02, -h * 0.04), w * 0.012, Paint()..color = Colors.black);
-
-    // Outer Glass Rim (Bold warm amber-gold frame)
-    canvas.drawCircle(
-      lensCenter,
-      lensRadius,
-      Paint()
-        ..color = const Color(0xFFFF8F00)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = w * 0.055,
-    );
-
-    // Glass reflection glare (Curved arc in top-left)
-    final glarePath = Path()
-      ..addArc(
-        Rect.fromCircle(center: lensCenter, radius: lensRadius * 0.80),
-        -2.4,
-        1.1,
-      );
-    canvas.drawPath(
-      glarePath,
-      Paint()
-        ..color = Colors.white.withValues(alpha: 0.65)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = w * 0.04
-        ..strokeCap = StrokeCap.round,
-    );
-  }
 
   // 4. Memory Recall: Mindful head profile recalling a luminous Jaapi memory spark
   void _drawMemoryRecall(Canvas canvas, Size size) {
@@ -1632,10 +1518,12 @@ class _AnimatedNerLandscapeState extends State<AnimatedNerLandscape>
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, _) {
-        return CustomPaint(
-          painter: NerHeaderLandscapePainter(
-            isDark: widget.isDark,
-            progress: _controller.value,
+        return RepaintBoundary(
+          child: CustomPaint(
+            painter: NerHeaderLandscapePainter(
+              isDark: widget.isDark,
+              progress: _controller.value,
+            ),
           ),
         );
       },

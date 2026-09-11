@@ -8,7 +8,6 @@ import 'package:neuroverse_app/core/localization/app_translations.dart';
 import 'package:neuroverse_app/core/utils/indic_transliteration.dart';
 import 'package:neuroverse_app/features/patient/games/common/ner_illustrations.dart';
 import 'package:neuroverse_app/features/patient/games/common/game_intro_screen.dart';
-import 'package:neuroverse_app/features/patient/games/face_recall/face_recall_screen.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

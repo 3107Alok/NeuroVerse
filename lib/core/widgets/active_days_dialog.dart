@@ -162,7 +162,7 @@ void showActiveDaysDialog(BuildContext context, int streak, List<GameSession> hi
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    DateFormat('E').format(date).substring(0, 1),
+                    context.getWeekdayLetter(date),
                     style: TextStyle(fontSize: 10, color: Colors.grey.shade500, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 3),

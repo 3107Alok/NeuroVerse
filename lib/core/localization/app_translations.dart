@@ -135,7 +135,7 @@ class AppTranslations {
       'cognitive_games': 'Cognitive Games',
       'cognitive_games_sub':
           'Select an exercise to train memory, focus, and speed.',
-      'memory_match': 'Memory Match',
+      'memory_match': 'Card Match',
       'memory_match_sub': 'Match all pairs • Visual Memory',
       'pattern_path': 'Pattern Path',
       'pattern_path_sub': 'Memorize the path • Sequential Logic',
@@ -170,8 +170,8 @@ class AppTranslations {
       'no_family_photos_title': 'Family Photos Needed',
       'no_family_photos_desc': 'Please ask your caregiver or family to upload at least 2 photos in Face Recall to play this game.',
       'repeat_instruction': 'Repeat Voice',
-      'memory_recall': 'Memory Recall',
-      'memory_recall_sub': 'Memorize images • Working Memory',
+      'memory_recall': 'Object Finder',
+      'memory_recall_sub': 'Find objects • Working Memory',
       'start_game': 'Start Game',
       'play_now': 'Play Now',
       'difficulty': 'Difficulty',
@@ -183,15 +183,15 @@ class AppTranslations {
       'level_advanced': 'Level Advanced! 🚀',
       'difficulty_calibrated': 'Difficulty Calibrated 🎯',
       'level_advanced_desc':
-          'NeuroVerse adjusted your level to Level {level} based on strong performance.',
+          'Wonderful progress! Ready for your next cognitive exercise.',
       'difficulty_calibrated_desc':
-          'Adjusted to Level {level} to maintain ideal cognitive comfort.',
+          'Tailored comfortably for your peaceful brain exercise.',
       'current_level': 'Current Level',
       'accuracy_label': 'Accuracy',
       'performance': 'Performance',
       'next_target': 'Next Target',
       'back_to_home': 'Back to Home',
-      'play_next': 'Play Next',
+      'play_next': 'Next Level',
       'rating_excellent': '⭐⭐⭐ Excellent!',
       'rating_good': '⭐⭐ Good Job!',
       'rating_well_played': '⭐ Well Played!',
@@ -229,6 +229,20 @@ class AppTranslations {
       'daily_reset_active': 'Daily Reset Active',
       'today_date_fmt': 'Today ({date})',
       'yesterday_date_fmt': 'Yesterday ({date})',
+      'day_plays_count_fmt': '{count} Plays',
+      'day_play_single_fmt': '{count} Play',
+      'care_together_tagline': 'Care Together. Grow Together.',
+      'game': 'Game',
+      'today_at_fmt': 'Today at {time}',
+      'tomorrow_at_fmt': 'Tomorrow at {time}',
+      'date_at_time_fmt': '{date} at {time}',
+      'ends_date_fmt': 'Ends {date}',
+      'started_date_fmt': 'Started {date}',
+      'accept': 'Accept',
+      'account_suspended_msg':
+          'Your account has been suspended by the administrator.',
+      'connected_with_caregiver_fmt': 'Connected with {name}! 🎉',
+      'declined_invitation_from_fmt': 'Declined invitation from {name}.',
       'game_performance': 'Game Performance',
       'game_performance_sub': 'Overall statistics and accuracy by exercise.',
       'best_acc_plays_fmt': 'Best Accuracy: {acc}% • Plays: {count}',
@@ -278,6 +292,8 @@ class AppTranslations {
       'sync_failed': 'Sync Failed',
       'sync_failed_sub': 'Check your internet connection and try again.',
       'tap_mic_to_speak': 'Tap mic to speak',
+      'speaking': 'Speaking...',
+      'tap_to_interrupt': 'Tap mic to speak',
       'how_can_help': 'How can I help you?',
       'active_training_days': 'Active Training Days',
       'streak_consecutive_fmt': '{streak} Day Consecutive Streak',
@@ -317,7 +333,7 @@ class AppTranslations {
       'desc_focus_finder':
           'Spot the single unique wildlife symbol in the Kaziranga grassland.',
       'desc_memory_recall':
-          'Memorize North-East cultural images and recall them accurately.',
+          'Memorize cultural objects and find them accurately.',
       // Theme Badges
       'tag_tea_estates': '🌸 Assam Tea Estates Edition',
       'tag_root_bridge': '🌱 Living Root Bridge Trail (Meghalaya)',
@@ -408,6 +424,28 @@ class AppTranslations {
       'search_elder_hint': 'Search by elder name or house #...',
       'offline_sync_pending': '{count} records pending cloud sync',
       'offline_sync_done': 'All records synced to PHC Cloud',
+      // Voice Assistant Help Guide
+      'voice_help_title': 'Voice Assistant Guide',
+      'voice_help_subtitle': 'Speak any phrase below to hear the assistant’s voice reply:',
+      'voice_help_section_chat': '💬 Daily Questions & Conversations (Speak & Hear Reply)',
+      'voice_help_chat_tea': '“Have you had tea?”',
+      'voice_help_reply_tea': 'Hear: “Hot tea sounds lovely! Shall we play a game?”',
+      'voice_help_chat_joke': '“Tell me a joke”',
+      'voice_help_reply_joke': 'Hear: Cheerful, funny joke to bring a smile',
+      'voice_help_chat_feelings': '“How are you?” / “I feel bored”',
+      'voice_help_reply_feelings': 'Hear: “Don’t be bored, I’m right here! Let’s play a game!”',
+      'voice_help_chat_anxiety': '“I am feeling nervous”',
+      'voice_help_reply_anxiety': 'Hear: “Take a gentle deep breath, everything will be fine.”',
+      'voice_help_section_games': '🎮 Cognitive Games (Speak to Launch)',
+      'voice_help_game_card_match': '“Start Card Match”',
+      'voice_help_action_card_match': 'Action: Launches Card Match memory pair game',
+      'voice_help_game_pattern_path': '“Start Pattern Path”',
+      'voice_help_action_pattern_path': 'Action: Launches Pattern Path sequence game',
+      'voice_help_game_object_finder': '“Start Object Finder”',
+      'voice_help_action_object_finder': 'Action: Launches Object Finder recall game',
+      'voice_help_game_face_recall': '“Start Face Recall”',
+      'voice_help_action_face_recall': 'Action: Launches Face Recall family recognition',
+      'voice_help_tip': '💡 Tip: Tap any phrase above to speak & hear its reply right now!',
     },
 
     // Hindi (हिंदी)
@@ -540,7 +578,7 @@ class AppTranslations {
       'cognitive_games': 'दिमागी खेल',
       'cognitive_games_sub':
           'स्मृति, ध्यान और गति को तेज़ करने के लिए एक खेल चुनें।',
-      'memory_match': 'मेमोरी मैच',
+      'memory_match': 'कार्ड मैच',
       'memory_match_sub': 'सभी जोड़े मिलाएं • विज़ुअल मेमोरी',
       'pattern_path': 'पैटर्न पाथ',
       'pattern_path_sub': 'रास्ता याद रखें • क्रमबद्ध तर्क',
@@ -575,8 +613,8 @@ class AppTranslations {
       'no_family_photos_title': 'परिवार की फ़ोटो अपलोड नहीं हैं',
       'no_family_photos_desc': 'कृपया अपने देखभालकर्ता (Caretaker) या परिवार से कहें कि वे \'Face Recall\' में परिवार की कम से कम 2 फ़ोटो अपलोड करें।',
       'repeat_instruction': 'दोबारा सुनें',
-      'memory_recall': 'मेमोरी रिकॉल',
-      'memory_recall_sub': 'चित्र याद रखें • वर्किंग मेमोरी',
+      'memory_recall': 'ऑब्जेक्ट फाइंडर',
+      'memory_recall_sub': 'वस्तुएं खोजें • वर्किंग मेमोरी',
       'start_game': 'खेल शुरू करें',
       'play_now': 'अभी खेलें',
       'difficulty': 'कठिनाई',
@@ -588,15 +626,15 @@ class AppTranslations {
       'level_advanced': 'लेवल बढ़ गया! 🚀',
       'difficulty_calibrated': 'कठिनाई संतुलित की गई 🎯',
       'level_advanced_desc':
-          'शानदार प्रदर्शन के आधार पर न्यूरोवर्स ने आपका स्तर लेवल {level} कर दिया है।',
+          'शानदार प्रगति! आपके अगले दिमागी अभ्यास के लिए तैयार हैं।',
       'difficulty_calibrated_desc':
-          'आदर्श दिमागी सहजता बनाए रखने के लिए लेवल {level} पर समायोजित किया गया।',
+          'आपके सुकून भरे दिमागी अभ्यास के लिए सही संतुलन बनाया गया है।',
       'current_level': 'वर्तमान लेवल',
       'accuracy_label': 'सटीकता',
       'performance': 'प्रदर्शन',
       'next_target': 'अगला लक्ष्य',
       'back_to_home': 'होम पर लौटें',
-      'play_next': 'अगला खेलें',
+      'play_next': 'अगला स्तर',
       'rating_excellent': '⭐⭐⭐ उत्कृष्ट!',
       'rating_good': '⭐⭐ बहुत बढ़िया!',
       'rating_well_played': '⭐ अच्छा खेला!',
@@ -633,6 +671,20 @@ class AppTranslations {
       'daily_reset_active': 'दैनिक रीसेट सक्रिय',
       'today_date_fmt': 'आज ({date})',
       'yesterday_date_fmt': 'कल ({date})',
+      'day_plays_count_fmt': '{count} बार खेला',
+      'day_play_single_fmt': '{count} बार खेला',
+      'care_together_tagline': 'साथ देखभाल। साथ विकास।',
+      'game': 'खेल',
+      'today_at_fmt': 'आज {time} पर',
+      'tomorrow_at_fmt': 'कल {time} पर',
+      'date_at_time_fmt': '{date}, {time}',
+      'ends_date_fmt': 'समाप्त: {date}',
+      'started_date_fmt': 'शुरू: {date}',
+      'accept': 'स्वीकार करें',
+      'account_suspended_msg':
+          'आपका खाता व्यवस्थापक द्वारा निलंबित कर दिया गया है।',
+      'connected_with_caregiver_fmt': '{name} के साथ जुड़ गए! 🎉',
+      'declined_invitation_from_fmt': '{name} का आमंत्रण अस्वीकार कर दिया।',
       'game_performance': 'खेल प्रदर्शन',
       'game_performance_sub': 'प्रत्येक अभ्यास के अनुसार कुल आंकड़े और सटीकता।',
       'best_acc_plays_fmt': 'सर्वश्रेष्ठ सटीकता: {acc}% • बारी: {count}',
@@ -683,6 +735,8 @@ class AppTranslations {
       'sync_failed': 'सिंक विफल रहा',
       'sync_failed_sub': 'अपना इंटरनेट कनेक्शन जांचें और पुन: प्रयास करें।',
       'tap_mic_to_speak': 'बोलने के लिए माइक दबाएं',
+      'speaking': 'बोल रहा हूँ...',
+      'tap_to_interrupt': 'माइक दबाकर बोलें',
       'how_can_help': 'मैं आपकी क्या मदद कर सकता हूँ?',
       'active_training_days': 'सक्रिय प्रशिक्षण दिन',
       'streak_consecutive_fmt': '{streak} दिन की लगातार स्ट्रीक',
@@ -814,6 +868,28 @@ class AppTranslations {
       'search_elder_hint': 'बुज़ुर्ग का नाम या मकान संख्या खोजें...',
       'offline_sync_pending': '{count} रिकॉर्ड क्लाउड सिंक हेतु बाकी',
       'offline_sync_done': 'सभी रिकॉर्ड PHC क्लाउड पर सुरक्षित हैं',
+      // Voice Assistant Help Guide
+      'voice_help_title': 'वॉइस सहायक गाइड',
+      'voice_help_subtitle': 'नीचे लिखे सवाल बोलें और सहायक का सुंदर जवाब सुनें:',
+      'voice_help_section_chat': '💬 रोज़मर्रा के सवाल और बातें (बोलें और जवाब सुनें)',
+      'voice_help_chat_tea': '“क्या आपने चाय पी ली?”',
+      'voice_help_reply_tea': 'जवाब: “अरे वाह, कड़क चाय! चलिए, अब एक खेल हो जाए?”',
+      'voice_help_chat_joke': '“मुझे एक चुटकुला सुनाओ”',
+      'voice_help_reply_joke': 'जवाब: चेहरे पर मुस्कान लाने वाला मज़ेदार चुटकुला',
+      'voice_help_chat_feelings': '“आप कैसे हैं?” / “मैं बोर हो रहा हूँ”',
+      'voice_help_reply_feelings': 'जवाब: “अरे बोर मत होइए, मैं हूँ ना! चलिए खेलें!”',
+      'voice_help_chat_anxiety': '“मुझे घबराहट हो रही है”',
+      'voice_help_reply_anxiety': 'जवाब: “शांत हो जाइए, गहरी सांस लीजिए, सब ठीक है।”',
+      'voice_help_section_games': '🎮 दिमागी खेल (बोलकर शुरू करवाएं)',
+      'voice_help_game_card_match': '“कार्ड मैच शुरू करो”',
+      'voice_help_action_card_match': 'काम: कार्ड्स मिलाने वाला खेल शुरू होगा',
+      'voice_help_game_pattern_path': '“पैटर्न पाथ शुरू करो”',
+      'voice_help_action_pattern_path': 'काम: पत्थरों का रास्ता याद रखने का खेल शुरू होगा',
+      'voice_help_game_object_finder': '“ऑब्जेक्ट फाइंडर शुरू करो”',
+      'voice_help_action_object_finder': 'काम: चित्र और वस्तुएं याद रखने का खेल शुरू होगा',
+      'voice_help_game_face_recall': '“फेस रिकॉल शुरू करो”',
+      'voice_help_action_face_recall': 'काम: परिवार के सदस्यों को पहचानने का खेल शुरू होगा',
+      'voice_help_tip': '💡 सलाह: किसी भी वाक्य पर टैप करें और अभी उसका जवाब सुनें!',
     },
 
     // Bengali (বাংলা)
@@ -944,7 +1020,7 @@ class AppTranslations {
       'cognitive_games': 'জ্ঞানীয় গেমস',
       'cognitive_games_sub':
           'স্মৃতিশক্তি, মনোযোগ ও গতি বৃদ্ধির জন্য একটি খেলা বেছে নিন।',
-      'memory_match': 'মেমরি ম্যাচ',
+      'memory_match': 'কার্ড ম্যাচ',
       'memory_match_sub': 'সকল জোড়া মেলান • ভিজ্যুয়াল মেমরি',
       'pattern_path': 'প্যাটার্ন পাথ',
       'pattern_path_sub': 'পথ মনে রাখুন • ক্রমানুগতি যুক্তি',
@@ -979,8 +1055,8 @@ class AppTranslations {
       'no_family_photos_title': 'পারিবারিক ছবি প্রয়োজন',
       'no_family_photos_desc': 'দয়া করে আপনার কেয়ারগিভার বা পরিবারকে ফেস রিকলে কমপক্ষে ২টি ছবি আপলোড করতে বলুন।',
       'repeat_instruction': 'পুনরায় শুনুন',
-      'memory_recall': 'মেমরি রিকল',
-      'memory_recall_sub': 'ছবি মনে রাখুন • ওয়ার্কিং মেমরি',
+      'memory_recall': 'অবজেক্ট ফাইন্ডার',
+      'memory_recall_sub': 'জিনিস খুঁজুন • ওয়ার্কিং মেমরি',
       'start_game': 'খেলা শুরু করুন',
       'play_now': 'এখনই খেলুন',
       'difficulty': 'কঠিনতা',
@@ -992,15 +1068,15 @@ class AppTranslations {
       'level_advanced': 'লেভেল উন্নত হয়েছে! 🚀',
       'difficulty_calibrated': 'কঠিনতা সমন্বয় করা হয়েছে 🎯',
       'level_advanced_desc':
-          'ভালো ফলাফলের ওপর ভিত্তি করে নিউরোভার্স আপনার স্তর লেভেল {level}-এ উন্নীত করেছে।',
+          'চমৎকার উন্নতি! আপনার পরবর্তী অনুশীলনের জন্য প্রস্তুত।',
       'difficulty_calibrated_desc':
-          'আদর্শ মানসিক স্বাচ্ছন্দ্য বজায় রাখতে লেভেল {level}-এ সমন্বয় করা হয়েছে।',
+          'আপনার সুবিধাজনক অনুশীলনের জন্য সামঞ্জস্য করা হয়েছে।',
       'current_level': 'বর্তমান লেভেল',
       'accuracy_label': 'নির্ভুলতা',
       'performance': 'কর্মক্ষমতা',
       'next_target': 'পরবর্তী লক্ষ্য',
       'back_to_home': 'হোমে ফিরুন',
-      'play_next': 'পরবর্তী খেলুন',
+      'play_next': 'পরবর্তী স্তর',
       'rating_excellent': '⭐⭐⭐ চমৎকার!',
       'rating_good': '⭐⭐ খুব ভালো!',
       'rating_well_played': '⭐ ভালো খেলেছেন!',
@@ -1038,6 +1114,20 @@ class AppTranslations {
       'daily_reset_active': 'দৈনিক রিসেট সক্রিয়',
       'today_date_fmt': 'আজ ({date})',
       'yesterday_date_fmt': 'গতকাল ({date})',
+      'day_plays_count_fmt': '{count} বার খেলা',
+      'day_play_single_fmt': '{count} বার খেলা',
+      'care_together_tagline': 'একসাথে যত্ন। একসাথে বিকাশ।',
+      'game': 'খেলা',
+      'today_at_fmt': 'আজ {time}-এ',
+      'tomorrow_at_fmt': 'আগামীকাল {time}-এ',
+      'date_at_time_fmt': '{date}, {time}',
+      'ends_date_fmt': 'শেষ: {date}',
+      'started_date_fmt': 'শুরু: {date}',
+      'accept': 'গ্রহণ করুন',
+      'account_suspended_msg':
+          'আপনার অ্যাকাউন্ট প্রশাসকের দ্বারা স্থগিত করা হয়েছে।',
+      'connected_with_caregiver_fmt': '{name}-এর সাথে সংযুক্ত হয়েছেন! 🎉',
+      'declined_invitation_from_fmt': '{name}-এর আমন্ত্রণ প্রত্যাখ্যান করা হয়েছে।',
       'game_performance': 'খেলার পারফরম্যান্স',
       'game_performance_sub':
           'অনুশীলন অনুযায়ী সামগ্রিক পরিসংখ্যান ও নির্ভুলতা।',
@@ -1089,6 +1179,8 @@ class AppTranslations {
       'sync_failed': 'সিঙ্ক ব্যর্থ হয়েছে',
       'sync_failed_sub': 'ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।',
       'tap_mic_to_speak': 'কথা বলতে মাইকে ট্যাপ করুন',
+      'speaking': 'কথা বলছি...',
+      'tap_to_interrupt': 'কথা বলতে মাইকে স্পর্শ করুন',
       'how_can_help': 'আমি আপনাকে কীভাবে সাহায্য করতে পারি?',
       'active_training_days': 'সক্রিয় প্রশিক্ষণের দিন',
       'streak_consecutive_fmt': '{streak} দিনের ধারাবাহিক স্ট্রিক',
@@ -1219,6 +1311,28 @@ class AppTranslations {
       'search_elder_hint': 'প্রবীণের নাম বা বাড়ির নম্বর অনুসন্ধান...',
       'offline_sync_pending': '{count}টি রেকর্ড ক্লাউড সিঙ্কের অপেক্ষায়',
       'offline_sync_done': 'সকল রেকর্ড PHC ক্লাউডে সংরক্ষিত',
+      // Voice Assistant Help Guide
+      'voice_help_title': 'ভয়েস সহায়িকা',
+      'voice_help_subtitle': 'নিচে লেখা প্রশ্নগুলো বলুন এবং সহকারীর উত্তর শুনুন:',
+      'voice_help_section_chat': '💬 দৈনন্দিন কথাবার্তা ও প্রশ্ন (বলুন ও উত্তর শুনুন)',
+      'voice_help_chat_tea': '“আপনি কি চা খেয়েছেন?”',
+      'voice_help_reply_tea': 'উত্তর: “গরম চা তো দারুণ! চলুন একটা খেলা হোক?”',
+      'voice_help_chat_joke': '“আমাকে একটা কৌতুক শোনাও”',
+      'voice_help_reply_joke': 'উত্তর: মুখে হাসি ফোটানোর সুন্দর হাসির কৌতুক',
+      'voice_help_chat_feelings': '“আপনি কেমন আছেন?” / “মন ভালো লাগছে না”',
+      'voice_help_reply_feelings': 'উত্তর: “বোর হবেন না, আমি তো আছি! চলুন খেলা যাক!”',
+      'voice_help_chat_anxiety': '“আমার ভয় বা অস্বস্তি হচ্ছে”',
+      'voice_help_reply_anxiety': 'উত্তর: “শান্ত হন, গভীর শ্বাস নিন, সব ঠিক আছে।”',
+      'voice_help_section_games': '🎮 ব্রেন গেমস (মুখে বলে শুরু করুন)',
+      'voice_help_game_card_match': '“কার্ড ম্যাচ শুরু করো”',
+      'voice_help_action_card_match': 'কাজ: কার্ড মেলানোর খেলা শুরু হবে',
+      'voice_help_game_pattern_path': '“প্যাটার্ন পাথ শুরু করো”',
+      'voice_help_action_pattern_path': 'কাজ: আলোকিত পথ মনে রাখার খেলা শুরু হবে',
+      'voice_help_game_object_finder': '“অবজেক্ট ফাইন্ডার শুরু করো”',
+      'voice_help_action_object_finder': 'কাজ: ছবি মনে রাখার খেলা শুরু হবে',
+      'voice_help_game_face_recall': '“ফেস রিকল শুরু করো”',
+      'voice_help_action_face_recall': 'কাজ: পরিবারকে চেনার খেলা শুরু হবে',
+      'voice_help_tip': '💡 পরামর্শ: যেকোনো বাক্যে ট্যাপ করে এখনই উত্তর শুনুন!',
     },
 
     // Assamese (অসমীয়া)
@@ -1348,7 +1462,7 @@ class AppTranslations {
       'cognitive_games': 'জ্ঞানীয় খেল',
       'cognitive_games_sub':
           'স্মৃতি, মনোযোগ আৰু গতিৰ অনুশীলনৰ বাবে খেল নিৰ্বাচন কৰক।',
-      'memory_match': 'মেমৰি মেচ',
+      'memory_match': 'কাৰ্ড মেচ',
       'memory_match_sub': 'জোৰাবোৰ মেলাওক • দৃষ্টিশক্তিৰ স্মৃতি',
       'pattern_path': 'পেটাৰ্ন পাথ',
       'pattern_path_sub': 'পথ মনত ৰাখক • ক্ৰমিক যুক্তি',
@@ -1383,8 +1497,8 @@ class AppTranslations {
       'no_family_photos_title': 'পাৰিবাৰিক ফটো প্ৰয়োজন',
       'no_family_photos_desc': 'অনুগ্ৰহ কৰি আপোনাৰ পৰিচর্যাকাৰীক ফেচ ৰিকলত পৰিয়ালৰ কমেও ২খন ফটো আপলোড কৰিবলৈ কওক।',
       'repeat_instruction': 'পুনৰ শুনক',
-      'memory_recall': 'মেমৰি ৰিকল',
-      'memory_recall_sub': 'ছবি মনত ৰাখক • কাৰ্যকৰী স্মৃতি',
+      'memory_recall': 'অবজেক্ট ফাইণ্ডাৰ',
+      'memory_recall_sub': 'বস্তু বিচাৰক • কাৰ্যকৰী স্মৃতি',
       'start_game': 'খেল আৰম্ভ কৰক',
       'play_now': 'এতিয়াই খেলক',
       'difficulty': 'কঠিনতা',
@@ -1396,15 +1510,15 @@ class AppTranslations {
       'level_advanced': 'স্তৰ উন্নীত হ’ল! 🚀',
       'difficulty_calibrated': 'কঠিনতা সমন্বয় কৰা হ’ল 🎯',
       'level_advanced_desc':
-          'ভাল প্ৰদৰ্শনৰ ভিত্তিত নিউৰোভাৰ্ছে আপোনাৰ স্তৰ {level} লৈ উন্নীত কৰিলে।',
+          'সুন্দৰ উন্নতি! আপোনাৰ পৰৱৰ্তী অনুশীলনৰ বাবে সাজু।',
       'difficulty_calibrated_desc':
-          'আদৰ্শ মানসিক স্বাচ্ছন্দ্য বজাই ৰাখিবলৈ স্তৰ {level} লৈ সমন্বয় কৰা হ’ল।',
+          'আপোনাৰ সুবিধাজনক অনুশীলনৰ বাবে মিলাই লোৱা হৈছে।',
       'current_level': 'বৰ্তমান স্তৰ',
       'accuracy_label': 'শুদ্ধতা',
       'performance': 'কাৰ্যক্ষমতা',
       'next_target': 'পৰৱৰ্তী লক্ষ্য',
       'back_to_home': 'ঘৰলৈ উভতি যাওক',
-      'play_next': 'পৰৱৰ্তী খেলক',
+      'play_next': 'পৰৱৰ্তী স্তৰ',
       'rating_excellent': '⭐⭐⭐ অতি উৎকৃষ্ট!',
       'rating_good': '⭐⭐ বৰ ভাল!',
       'rating_well_played': '⭐ ভাল খেল!',
@@ -1441,6 +1555,19 @@ class AppTranslations {
       'daily_reset_active': 'দৈনিক ৰিছেট সক্ৰিয়',
       'today_date_fmt': 'আজি ({date})',
       'yesterday_date_fmt': 'কালি ({date})',
+      'day_plays_count_fmt': '{count} বাৰ খেলা',
+      'day_play_single_fmt': '{count} বাৰ খেলা',
+      'care_together_tagline': 'একেলগে যত্ন। একেলগে বিকাশ।',
+      'game': 'খেল',
+      'today_at_fmt': 'আজি {time} বজাত',
+      'tomorrow_at_fmt': 'কাইলৈ {time} বজাত',
+      'date_at_time_fmt': '{date}, {time}',
+      'ends_date_fmt': 'সমাপ্ত: {date}',
+      'started_date_fmt': 'আৰম্ভ: {date}',
+      'accept': 'গ্ৰহণ কৰক',
+      'account_suspended_msg': 'আপোনাৰ একাউণ্ট প্ৰশাসকে স্থগিত কৰিছে।',
+      'connected_with_caregiver_fmt': '{name}ৰ সৈতে সংযোজিত হ’ল! 🎉',
+      'declined_invitation_from_fmt': '{name}ৰ নিমন্ত্ৰণ প্ৰত্যাখ্যান কৰা হ’ল।',
       'game_performance': 'খেলৰ প্ৰদৰ্শন',
       'game_performance_sub': 'প্ৰতিটো অনুশীলন অনুসৰি সামগ্ৰিক পৰিসংখ্যা।',
       'best_acc_plays_fmt': 'শ্ৰেষ্ঠ শুদ্ধতা: {acc}% • খেল: {count}',
@@ -1490,6 +1617,8 @@ class AppTranslations {
       'sync_failed': 'সংমিশ্ৰণ ব্যৰ্থ হ\'ল',
       'sync_failed_sub': 'ইণ্টাৰনেট সংযোগ পৰীক্ষা কৰি পুনৰ চেষ্টা কৰক।',
       'tap_mic_to_speak': 'কথা ক\'বলৈ মাইকত টিপক',
+      'speaking': 'কথা কৈ আছোঁ...',
+      'tap_to_interrupt': 'কবলৈ মাইকত স্পৰ্শ কৰক',
       'how_can_help': 'মই আপোনাক কেনেদৰে সহায় কৰিব পাৰোঁ?',
       'active_training_days': 'সক্ৰিয় প্ৰশিক্ষণৰ দিন',
       'streak_consecutive_fmt': '{streak} দিনৰ ধাৰাবাহিক ষ্ট্ৰীক',
@@ -1619,6 +1748,28 @@ class AppTranslations {
       'search_elder_hint': 'বয়োজ্যেষ্ঠৰ নাম বা ঘৰ নম্বৰ সন্ধান...',
       'offline_sync_pending': '{count} টা তথ্য সংৰক্ষণ বাকী',
       'offline_sync_done': 'সকলো তথ্য PHC ক্লাউডত সুৰক্ষিত',
+      // Voice Assistant Help Guide
+      'voice_help_title': 'ভইচ সহায়িকা',
+      'voice_help_subtitle': 'তলত দিয়া প্ৰশ্নবোৰ কওক আৰু সহায়কৰ উত্তৰ শুনক:',
+      'voice_help_section_chat': '💬 দৈনন্দিন কথা-বতৰা আৰু প্ৰশ্ন (কওক আৰু উত্তৰ শুনক)',
+      'voice_help_chat_tea': '“আপুনি চাহ খালে নে?”',
+      'voice_help_reply_tea': 'উত্তৰ: “বঢ়িয়া গৰম চাহ! আহক এটা খেল খেলোঁ?”',
+      'voice_help_chat_joke': '“মোক এটা ধেমেলীয়া কথা কোৱা”',
+      'voice_help_reply_joke': 'উত্তৰ: মুখত হাঁহি অনা এটা আনন্দদায়ক কথা',
+      'voice_help_chat_feelings': '“আপুনি কেনে আছে?” / “মোৰ আমনি লাগিছে”',
+      'voice_help_reply_feelings': 'উত্তৰ: “আমনি নাপাব, মই আছোঁ নহয়! আহক খেলোঁ!”',
+      'voice_help_chat_anxiety': '“মোৰ অস্থিৰ অনুভৱ হৈছে”',
+      'voice_help_reply_anxiety': 'উত্তৰ: “শান্ত হওক, দীঘল উশাহ লওক, সকলো ঠিক আছে।”',
+      'voice_help_section_games': '🎮 মগজুৰ খেল (মুখেৰে কৈ আৰম্ভ কৰক)',
+      'voice_help_game_card_match': '“কাৰ্ড মেচ আৰম্ভ কৰা”',
+      'voice_help_action_card_match': 'কাম: কাৰ্ড মিলোৱা খেল আৰম্ভ হ’ব',
+      'voice_help_game_pattern_path': '“পেটাৰ্ন পাথ আৰম্ভ কৰা”',
+      'voice_help_action_pattern_path': 'কাম: পথ মনত ৰখাৰ খেল আৰম্ভ হ’ব',
+      'voice_help_game_object_finder': '“অবজেক্ট ফাইণ্ডাৰ আৰম্ভ কৰা”',
+      'voice_help_action_object_finder': 'কাম: ছবি মনত ৰখাৰ খেল আৰম্ভ হ’ব',
+      'voice_help_game_face_recall': '“ফেচ ৰিকল আৰম্ভ কৰা”',
+      'voice_help_action_face_recall': 'কাম: পৰিয়ালক চিনি পোৱা খেল আৰম্ভ হ’ব',
+      'voice_help_tip': '💡 পৰামৰ্শ: যিকোনো বাক্যত টেপ কৰি এতিয়াই উত্তৰ শুনক!',
     },
 
     // Manipuri (মৈতৈলোন)
@@ -1747,7 +1898,7 @@ class AppTranslations {
       'cognitive_games': 'ৱাখলগী শান্নপোৎ',
       'cognitive_games_sub':
           'ৱাখল, মিৎয়েং অমসুং য়াংবা হেনগৎহন্নবা শান্নপোৎ খল্লু।',
-      'memory_match': 'মেমোরি ম্যাচ',
+      'memory_match': 'কার্দ ম্যাচ',
       'memory_match_sub': 'মান্নবা খুদমশিং থিবু • মিৎয়েংগী নিংশিংবা',
       'pattern_path': 'পেটার্ন পাথ',
       'pattern_path_sub': 'লম্বী নিংশিংউ • ক্ৰমিক ৱাখল',
@@ -1782,8 +1933,8 @@ class AppTranslations {
       'no_family_photos_title': 'ইমুংগী ফোতো মথৌ তাই',
       'no_family_photos_desc': 'চানবীদুনা নহাক্কী য়েংশিনবীবা নত্রগা ইমুংদা ফেস রিকলদা ফোতো ২ হাপচিন্নবা হায়বিয়ু।',
       'repeat_instruction': 'অমুক হন্না তাউ',
-      'memory_recall': 'মেমরি রিকল',
-      'memory_recall_sub': 'ফোতোশিং নিংশিংউ • ৱার্কিং মেমরি',
+      'memory_recall': 'অবজেক্ট ফাইন্ডার',
+      'memory_recall_sub': 'পোৎলমশিং থিদোকউ • ৱার্কিং মেমরি',
       'start_game': 'শান্নবা হৌউ',
       'play_now': 'হৌজিক শান্নউ',
       'difficulty': 'লুরবা',
@@ -1795,15 +1946,15 @@ class AppTranslations {
       'level_advanced': 'থাক ৱাংখৎলে! 🚀',
       'difficulty_calibrated': 'লুরবা খল্লে 🎯',
       'level_advanced_desc':
-          'ফবা শান্নবদা য়ুম্ফম ওইরগা নিউরোভার্সনা থাক {level} দা পুখৎলে।',
+          'য়াম্না ফবা খুমাংচাউশিনবা! নহাক্কী মথংগী শান্নবগীদমক শেম-শারে।',
       'difficulty_calibrated_desc':
-          'অচুম্বা ৱাখলগী শান্তি লৈহন্নবা থাক {level} দা লেপখ্রে।',
+          'নহাক্কী চপ চাবা থোইদোকপা মওংদা শেমদোক্লে।',
       'current_level': 'হৌজিক্কী থাক',
       'accuracy_label': 'চুম্বা',
       'performance': 'শান্নবগী শক্তি',
       'next_target': 'মথংগী পান্দম',
       'back_to_home': 'য়ুমদা হনবা',
-      'play_next': 'মথং শান্নউ',
+      'play_next': 'মথংগী তাঙ্কক',
       'rating_excellent': '⭐⭐⭐ খ্বাইদগী ফরে!',
       'rating_good': '⭐⭐ য়াম্না ফরে!',
       'rating_well_played': '⭐ ফনা শান্নরে!',
@@ -1841,6 +1992,19 @@ class AppTranslations {
       'daily_reset_active': 'নোংমগী রিষেট চত্থরি',
       'today_date_fmt': 'ঙসি ({date})',
       'yesterday_date_fmt': 'ঙরাং ({date})',
+      'day_plays_count_fmt': '{count} শান্নখিবা',
+      'day_play_single_fmt': '{count} শান্নখিবা',
+      'care_together_tagline': 'অমত্তা ওইনা য়েংশিনসি। অমত্তা ওইনা চাউখৎসি।',
+      'game': 'শান্নপোৎ',
+      'today_at_fmt': 'ঙসি {time}দা',
+      'tomorrow_at_fmt': 'হয়েং {time}দা',
+      'date_at_time_fmt': '{date}, {time}',
+      'ends_date_fmt': 'লোইবা: {date}',
+      'started_date_fmt': 'হৌবা: {date}',
+      'accept': 'য়াহৌবা',
+      'account_suspended_msg': 'নহাক্কী একাউন্ত এদমিনিস্ত্রেতরনা লেপহনখ্রে।',
+      'connected_with_caregiver_fmt': '{name}গা শম্নখ্রে! 🎉',
+      'declined_invitation_from_fmt': '{name}গী কৌবা য়াদ্রে।',
       'game_performance': 'গেমগী শান্নবগী শক্তম',
       'game_performance_sub': 'এক্সরসাইজ খুদিংগী অপুনবা ষ্টেটিষ্টিকস।',
       'best_acc_plays_fmt': 'খ্বাইদগী ফবা: {acc}% • শান্নখিবা: {count}',
@@ -1890,6 +2054,8 @@ class AppTranslations {
       'sync_failed': 'সিঙ্ক তৌবা মায় পাকখিদ্রে',
       'sync_failed_sub': 'ইন্তর্নেত কন্নেকসন য়েংলগা অমুক হন্না হোৎনৌ।',
       'tap_mic_to_speak': 'ঙাংনবগীদমক মাইক্তা নম্মু',
+      'speaking': 'ৱারী শারি...',
+      'tap_to_interrupt': 'ৱারী শানবা মাইক নম্বীয়ু',
       'how_can_help': 'ঐহাক্না নহাকপু করম্না মতেং পাংবা য়াগনি?',
       'active_training_days': 'একতিভ ত্রেনিং নুমিৎ',
       'streak_consecutive_fmt': '{streak} নুমিৎ লেপ্তনা চৎপা স্ত্ৰীক',
@@ -2020,6 +2186,28 @@ class AppTranslations {
       'search_elder_hint': 'অহলগী মিং নত্রগা য়ুম নম্বার থিব...',
       'offline_sync_pending': 'রেকোর্দ {count} ক্লাউদ সিঙ্ক তৌনবা ৱাৎলি',
       'offline_sync_done': 'রেকোর্দ পুম্নমক PHC ক্লাউন্দা থম্লে',
+      // Voice Assistant Help Guide
+      'voice_help_title': 'খোঞ্জেলগী লমজিংবা',
+      'voice_help_subtitle': 'মখাদা ইরিবা ৱাহংশিং অসি হায়দুনা পাউখুম তাবীয়ু:',
+      'voice_help_section_chat': '💬 নোংমগী ৱারী অমসুং ৱাহংশিং (হায়দুনা পাউখুম তাউ)',
+      'voice_help_chat_tea': '“অদোম চাহ থকলব্রা?”',
+      'voice_help_reply_tea': 'পাউখুম: “চাহ অসি য়াম্না ফরে! চৎসি শান্নসি!”',
+      'voice_help_chat_joke': '“ঐহাকপু নোমহনবা ৱারী শাবা”',
+      'voice_help_reply_joke': 'পাউখুম: মোমোনোকহনবা নুংঙাইরবা নোমহনবা ৱারী',
+      'voice_help_chat_feelings': '“অদোম করম্না তৌরি?” / “ঐ ৱাগনি”',
+      'voice_help_reply_feelings': 'পাউখুম: “ৱাগনু, ঐ লৈরিবা নত্রো! চৎসি শান্নসি!”',
+      'voice_help_chat_anxiety': '“ঐহাক্না ৱাখল ৱাবা ফাওরি”',
+      'voice_help_reply_anxiety': 'পাউখুম: “ৱাখল ৱাগনু, লুহৌবা লোউ, লোইনা ফগনি।”',
+      'voice_help_section_games': '🎮 ৱাখলগী শান্নপোৎ (খোঞ্জেলনা হায়দুনা হৌদোকউ)',
+      'voice_help_game_card_match': '“কার্দ ম্যাচ হৌরো”',
+      'voice_help_action_card_match': 'থবক: কার্দ ম্যাচ শান্নপোৎ হৌগনি',
+      'voice_help_game_pattern_path': '“প্যাটার্ন পাথ হৌরো”',
+      'voice_help_action_pattern_path': 'থবক: লম্বী নিংশিংবা শান্নপোৎ হৌগনি',
+      'voice_help_game_object_finder': '“অবজেক্ট ফাইন্ডার হৌরো”',
+      'voice_help_action_object_finder': 'থবক: পোৎশক নিংশিংবা শান্নপোৎ হৌগনি',
+      'voice_help_game_face_recall': '“ফেস রিকল হৌরো”',
+      'voice_help_action_face_recall': 'থবক: ইমুং-মনুং মাইখাঙ খঙদোকপা শান্নপোৎ হৌগনি',
+      'voice_help_tip': '💡 পাউতাক: অমা হেক্তদা নম্বীয়ু অমসুং হৌজিক পাউখুম তাউ!',
     },
 
     // Mizo (Mizo ṭawng)
@@ -2148,7 +2336,7 @@ class AppTranslations {
       'cognitive_games': 'Thluak Infiamna te',
       'cognitive_games_sub':
           'Hriatreuna, rilru pekna leh thluak ran nan infiamna thlang rawh.',
-      'memory_match': 'Memory Match',
+      'memory_match': 'Card Match',
       'memory_match_sub': 'A inrem zawng zawng zawng chhuak rawh • Hriatreuna',
       'pattern_path': 'Pattern Path',
       'pattern_path_sub': 'Kawng zawh dan vawng rawh • Thluak Hman Dan',
@@ -2183,8 +2371,8 @@ class AppTranslations {
       'no_family_photos_title': 'Chhungkaw Thlalak A Ngai',
       'no_family_photos_desc': 'Khawngaihin i enkawltu hnenah Face Recall-ah chhungte thlalak 2 tal dah lut turin hrilh rawh.',
       'repeat_instruction': 'Ngaithla nawn rawh',
-      'memory_recall': 'Memory Recall',
-      'memory_recall_sub': 'Lem vawng rawh • Working Memory',
+      'memory_recall': 'Object Finder',
+      'memory_recall_sub': 'Thil zawng chhuak rawh • Working Memory',
       'start_game': 'Infiamna tan rawh',
       'play_now': 'Khel nghal rawh',
       'difficulty': 'Harsa zawng',
@@ -2196,15 +2384,15 @@ class AppTranslations {
       'level_advanced': 'Level a sang ta! 🚀',
       'difficulty_calibrated': 'Level thar ruahman e 🎯',
       'level_advanced_desc':
-          'I khelh that em avangin NeuroVerse-in Level {level}-ah a hlankai che.',
+          'Hmasawnna ropui tak! I infiamna dawt leh atan kan inpeih e.',
       'difficulty_calibrated_desc':
-          'Thluak hahdam nan Level {level}-ah ruahman a ni e.',
+          'I tana nuam tawk turin siamrem a ni.',
       'current_level': 'Level hman mek',
       'accuracy_label': 'Dikna',
       'performance': 'Tih that dan',
       'next_target': 'Tum leh tur',
       'back_to_home': 'In lamah kir rawh',
-      'play_next': 'Khel chhunzawm rawh',
+      'play_next': 'Level dawt leh',
       'rating_excellent': '⭐⭐⭐ Tha chungchuang!',
       'rating_good': '⭐⭐ I ti tha hle mai!',
       'rating_well_played': '⭐ I khel tha e!',
@@ -2242,6 +2430,20 @@ class AppTranslations {
       'daily_reset_active': 'Ni tin Reset a nung e',
       'today_date_fmt': 'Vawiin ({date})',
       'yesterday_date_fmt': 'Nimin ({date})',
+      'day_plays_count_fmt': '{count} Khelhna',
+      'day_play_single_fmt': '{count} Khelhna',
+      'care_together_tagline': 'In enkawl tlang ang. Than dun ang.',
+      'game': 'Infiamna',
+      'today_at_fmt': 'Vawiin {time}-ah',
+      'tomorrow_at_fmt': 'Naktuk {time}-ah',
+      'date_at_time_fmt': '{date}, {time}',
+      'ends_date_fmt': 'Tawp hun: {date}',
+      'started_date_fmt': 'In tan hun: {date}',
+      'accept': 'Pawm rawh',
+      'account_suspended_msg':
+          'I account hi administrator-in a ti tawp rih.',
+      'connected_with_caregiver_fmt': '{name} nen in inzawm ta! 🎉',
+      'declined_invitation_from_fmt': '{name} sawmna chu hnawl a ni.',
       'game_performance': 'Infiamna Hmasawnna',
       'game_performance_sub': 'Infiamna tinte dikna leh hman zat.',
       'best_acc_plays_fmt': 'Dik ber: {acc}% • Khelh zat: {count}',
@@ -2292,6 +2494,8 @@ class AppTranslations {
       'sync_failed_sub':
           'I internet connection enfiah la, han ti tha leh rawh.',
       'tap_mic_to_speak': 'Tawng turin mic hmet rawh',
+      'speaking': 'Ka ṭawng mek...',
+      'tap_to_interrupt': 'Ṭawng turin mic hmet rawh',
       'how_can_help': 'Engtin nge ka puih theih che?',
       'active_training_days': 'Inzirtirna Ni Hman Zat',
       'streak_consecutive_fmt': '{streak} Ni Chhunzawmna Streak',
@@ -2424,8 +2628,87 @@ class AppTranslations {
       'search_elder_hint': 'Upate hming emaw in number zawng rawh...',
       'offline_sync_pending': 'Thil {count} dahthat tur la awm',
       'offline_sync_done': 'Thil zawng zawng PHC Cloud-ah dah fel a ni',
+      // Voice Assistant Help Guide
+      'voice_help_title': 'Aw Lamtluang Guide',
+      'voice_help_subtitle': 'Tawngkam te hi sawi la, chhanna ngaihthlak rawh:',
+      'voice_help_section_chat': '💬 Ni tin Inbiakna leh Zawhna te (Sawi la, chhanna ngaithla rawh)',
+      'voice_help_chat_tea': '“Thingpui i in tawh em?”',
+      'voice_help_reply_tea': 'Chhanna: “Thingpui lum chu a va tui awm! Game khel ang hmiang!”',
+      'voice_help_chat_joke': '“Fiamthu min hrilh teh”',
+      'voice_help_reply_joke': 'Chhanna: Rilru tihlimtu fiamthu zângkhai tak',
+      'voice_help_chat_feelings': '“Engtin nge i awm?” / “Ka ning deuh”',
+      'voice_help_reply_feelings': 'Chhanna: “Ning suh, ka awm alawm! Game khel ang hmiang!”',
+      'voice_help_chat_anxiety': '“Ka rilru a buai deuh”',
+      'voice_help_reply_anxiety': 'Chhanna: “Lungngai suh, thawk la vak la, a tha vek mai ang.”',
+      'voice_help_section_games': '🎮 Thluak Sawizawina Game (Aw hmanga tan tur)',
+      'voice_help_game_card_match': '“Card Match tan rawh”',
+      'voice_help_action_card_match': 'Hna: Card Match game a inhawng ang',
+      'voice_help_game_pattern_path': '“Pattern Path tan rawh”',
+      'voice_help_action_pattern_path': 'Hna: Lung kalna kawng hriatrengna game a inhawng ang',
+      'voice_help_game_object_finder': '“Object Finder tan rawh”',
+      'voice_help_action_object_finder': 'Hna: Thil hriatrengna game a inhawng ang',
+      'voice_help_game_face_recall': '“Face Recall tan rawh”',
+      'voice_help_action_face_recall': 'Hna: Chhungte hmel hriatchhuahna game a inhawng ang',
+      'voice_help_tip': '💡 Hriattur: Hmeh chhin nan entirna hi hmet la, chhanna ngaithla rawh!',
     },
   };
+
+  static const Map<String, List<String>> _shortWeekdays = {
+    'en': ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+    'hi': ['सोम', 'मंगल', 'बुध', 'गुरु', 'शुक्र', 'शनि', 'रवि'],
+    'bn': ['সোম', 'মঙ্গল', 'বুধ', 'বৃহঃ', 'শুক্র', 'শনি', 'রবি'],
+    'as': ['সোম', 'মঙল', 'বুধ', 'বৃহঃ', 'শুক্ৰ', 'শনি', 'দেও'],
+    'mni': ['নিং', 'লৈ', 'য়ুম', 'শগো', 'ইরাই', 'থাং', 'নোং'],
+    'miz': ['Thawh', 'Thawhleh', 'Nilai', 'Ning', 'Zir', 'Inrin', 'Chawlh'],
+  };
+
+  static const Map<String, List<String>> _shortMonths = {
+    'en': ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    'hi': ['जन', 'फ़र', 'मार्च', 'अप्रै', 'मई', 'जून', 'जुला', 'अग', 'सितं', 'अक्टू', 'नवं', 'दिसं'],
+    'bn': ['জানু', 'ফেব্রু', 'মার্চ', 'এপ্রি', 'মে', 'জুন', 'জুলা', 'অগাস্ট', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে'],
+    'as': ['জানু', 'ফেব্ৰু', 'মাৰ্চ', 'এপ্ৰি', 'মে\'', 'জুন', 'জুলা', 'আগষ্ট', 'ছেপ্টে', 'অক্টো', 'নৱে', 'ডিচে'],
+    'mni': ['জানু', 'ফেব', 'মার', 'এপ্রিল', 'মে', 'জুন', 'জুল', 'অগ', 'সেপ', 'ওক্ত', 'নব', 'দিস'],
+    'miz': ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  };
+
+  static const Map<String, List<String>> _weekdayLetters = {
+    'en': ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
+    'hi': ['सो', 'मं', 'बु', 'गु', 'शु', 'श', 'र'],
+    'bn': ['সো', 'ম', 'বু', 'বৃ', 'শু', 'শ', 'র'],
+    'as': ['সো', 'ম', 'বু', 'বৃ', 'শু', 'শ', 'দে'],
+    'mni': ['নি', 'লৈ', 'য়ু', 'শ', 'ই', 'থা', 'নো'],
+    'miz': ['T', 'T', 'N', 'N', 'Z', 'I', 'C'],
+  };
+
+  static String getWeekdayLetter(DateTime date, {String? language}) {
+    final code = normalizeLangCode(language);
+    final letters = _weekdayLetters[code] ?? _weekdayLetters['en']!;
+    return letters[(date.weekday - 1).clamp(0, 6)];
+  }
+
+  static String formatDate(
+    DateTime date, {
+    String? language,
+    bool includeWeekday = true,
+    bool includeYear = true,
+  }) {
+    final code = normalizeLangCode(language);
+    final weekdays = _shortWeekdays[code] ?? _shortWeekdays['en']!;
+    final months = _shortMonths[code] ?? _shortMonths['en']!;
+
+    final weekdayStr = weekdays[(date.weekday - 1).clamp(0, 6)];
+    final monthStr = months[(date.month - 1).clamp(0, 11)];
+    final day = date.day;
+    final year = date.year;
+
+    if (code == 'en' || code == 'miz') {
+      final datePart = includeYear ? '$monthStr $day, $year' : '$monthStr $day';
+      return includeWeekday ? '$weekdayStr, $datePart' : datePart;
+    } else {
+      final datePart = includeYear ? '$day $monthStr $year' : '$day $monthStr';
+      return includeWeekday ? '$weekdayStr, $datePart' : datePart;
+    }
+  }
 
   static String normalizeLangCode(String? language) {
     if (language == null) return 'en';
@@ -2508,4 +2791,31 @@ class AppTranslations {
 extension AppTranslationExtension on BuildContext {
   String tr(String key, {Map<String, String>? params}) =>
       AppTranslations.tr(this, key, params: params);
+
+  String formatDate(
+    DateTime date, {
+    bool includeWeekday = true,
+    bool includeYear = true,
+  }) {
+    String? lang = 'en';
+    try {
+      final appProvider = Provider.of<AppProvider>(this, listen: false);
+      lang = appProvider.userLanguage;
+    } catch (_) {}
+    return AppTranslations.formatDate(
+      date,
+      language: lang,
+      includeWeekday: includeWeekday,
+      includeYear: includeYear,
+    );
+  }
+
+  String getWeekdayLetter(DateTime date) {
+    String? lang = 'en';
+    try {
+      final appProvider = Provider.of<AppProvider>(this, listen: false);
+      lang = appProvider.userLanguage;
+    } catch (_) {}
+    return AppTranslations.getWeekdayLetter(date, language: lang);
+  }
 }
