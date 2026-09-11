@@ -1,0 +1,27 @@
+edit_elder_details: [en] Edit Elder Details | [miz] Upa chanchin siamtha rawh |
+sec_basic_elder_details: [en] 1. BASIC ELDER DETAILS | [miz] 1. UPA CHHINCHHIAHNA BULPUI |
+sec_location_household: [en] 2. LOCATION & HOUSEHOLD | [miz] 2. AWMNA LEH IN CHHINCHHIAHNA |
+sec_guardian_contact: [en] 3. FAMILY GUARDIAN CONTACT | [miz] 3. CHHUNGTE BIHPAPNA |
+sec_abha_observations: [en] 4. ABHA ID & FIELD OBSERVATIONS | [miz] 4. ABHA ID LEH HMUHCHHUAHTE |
+field_elder_name: [en] Elder Full Name * | [miz] Upa hming pum * |
+field_age: [en] Age | [miz] Kum |
+field_age_req: [en] Age (60+) * | [miz] Kum (60+) * |
+field_gender: [en] Gender | [miz] Mipa/Hmeichhia |
+gender_male: [en] Male | [miz] Mipa |
+gender_female: [en] Female | [miz] Hmeichhia |
+gender_other: [en] Other | [miz] Dang |
+field_house_ward: [en] House / Ward No. | [miz] In / Ward No. |
+field_guardian_name: [en] Guardian Name | [miz] Enkawltu hming |
+field_guardian_relation_hint: [en] Son / Daughter / Caretaker | [miz] Fapa / Fanu / Enkawltu |
+field_phone: [en] Phone Number | [miz] Phone Number |
+field_abha_optional: [en] ABHA Health ID (Optional) | [miz] ABHA Health ID (Duh thlan theih) |
+field_asha_observations: [en] Initial ASHA Observations | [miz] ASHA Hmuhchhuah hmasate |
+field_asha_obs_hint: [en] Any memory slips, routine confusion, tremor... | [miz] Hriat rengna fiahlo, buai deuhna... |
+btn_save_changes: [en] Save Changes | [miz] Siamthatte vawng tha rawh |
+btn_cancel: [en] Cancel | [miz] Sutna |
+elder_updated_success: [en] Details for {name} updated successfully! ✓ | [miz] {name} chanchin siamthat fel a ni ta! ✓ |
+field_village_cluster: [en] Village Cluster * | [miz] Khua / Veng * |
+close: [en] Close | [miz] Khar rawh |
+field_enter_name_val: [en] Please enter name | [miz] Khawngaihin hming ziak rawh |
+field_enter_age_val: [en] Enter age | [miz] Kum ziak rawh |
+field_valid_age_val: [en] Valid age | [miz] Kum dik tak |
