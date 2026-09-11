@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../providers/app_provider.dart';
-import '../../../../app/theme/app_colors.dart';
 import '../../data/phc_repository.dart';
 import '../../models/phc_patient_model.dart';
 import '../../models/phc_asha_model.dart';
@@ -14,6 +13,8 @@ import 'asha_patients_tab.dart';
 import 'asha_insights_tab.dart';
 import 'asha_profile_tab.dart';
 import '../../../../core/localization/app_translations.dart';
+import '../../../patient/games/common/ner_illustrations.dart';
+import 'caregiver_illustration_painter.dart';
 
 class AshaDashboardScreen extends StatefulWidget {
   const AshaDashboardScreen({super.key});
@@ -27,15 +28,29 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
   String _selectedVillage = 'All Villages';
   String _searchQuery = '';
   String _filter = 'all'; // 'all', 'due', 'high_risk', 'screened'
+  late final TextEditingController _searchController;
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     context.watch<AppProvider>();
+    final theme = Theme.of(context);
     return ListenableBuilder(
       listenable: PhcRepository(),
       builder: (context, _) {
         return Scaffold(
-          backgroundColor: AppColors.backgroundLight,
+          backgroundColor: theme.scaffoldBackgroundColor,
           appBar: _buildTopAppBar(),
           body: _buildCurrentTab(),
           bottomNavigationBar: _buildBottomNav(),
@@ -46,12 +61,15 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
   }
 
   // -------------------------------------------------------------
-  // TOP APP BAR
+  // TOP APP BAR (Caregiver & Patient Design Standard)
   // -------------------------------------------------------------
   PreferredSizeWidget _buildTopAppBar() {
     final repo = PhcRepository();
     final pendingCount = repo.pendingSyncCount;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isSmall = screenWidth < 360;
 
     return AppBar(
       automaticallyImplyLeading: false,
@@ -64,12 +82,12 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
             borderRadius: BorderRadius.circular(8),
             child: Image.asset(
               'assets/images/app_icon.jpg',
-              width: 32,
-              height: 32,
+              width: 30,
+              height: 30,
               fit: BoxFit.cover,
               errorBuilder: (context, error, stackTrace) => Container(
-                width: 32,
-                height: 32,
+                width: 30,
+                height: 30,
                 decoration: BoxDecoration(
                   color: const Color(0xFF00796B),
                   borderRadius: BorderRadius.circular(8),
@@ -78,49 +96,92 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
               ),
             ),
           ),
-          const SizedBox(width: 9),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'NeuroVerse',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18.5,
-                  letterSpacing: 0.2,
-                  color: isDark ? Colors.white : Colors.black87,
+          const SizedBox(width: 10),
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'NeuroVerse',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 20,
+                    letterSpacing: 0.3,
+                    color: isDark ? Colors.white : Colors.black87,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                maxLines: 1,
-              ),
-              Text(
-                'Care Together. Grow Together.',
-                style: TextStyle(
-                  fontSize: 9.6,
-                  fontWeight: FontWeight.w500,
-                  color: isDark ? Colors.white60 : Colors.grey.shade600,
-                  letterSpacing: -0.25,
+                Text(
+                  'Care Together. Grow Together.',
+                  style: TextStyle(
+                    fontSize: 9.8,
+                    fontWeight: FontWeight.w500,
+                    color: isDark ? Colors.white60 : Colors.grey.shade600,
+                    letterSpacing: -0.2,
+                  ),
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.visible,
                 ),
-                maxLines: 1,
-                softWrap: false,
-                overflow: TextOverflow.visible,
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
-      backgroundColor: Colors.white,
+      backgroundColor: theme.cardColor,
       elevation: 0,
       foregroundColor: isDark ? Colors.white : Colors.black87,
+      bottom: PreferredSize(
+        preferredSize: const Size.fromHeight(1),
+        child: Container(
+          color: isDark ? Colors.white12 : Colors.grey.shade200,
+          height: 1,
+        ),
+      ),
       actions: [
-        // Sync Button with Pending Badge
+        // Sync Button with Pending Badge in circular container
         IconButton(
           tooltip: 'PHC Cloud Sync',
-          icon: Badge(
-            isLabelVisible: pendingCount > 0,
-            label: Text('$pendingCount'),
-            backgroundColor: AppColors.warning,
-            child: const Icon(Icons.sync_rounded, color: AppColors.primary),
+          icon: Container(
+            padding: EdgeInsets.all(isSmall ? 4.5 : 6),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF122822) : const Color(0xFFE0F2F1),
+              shape: BoxShape.circle,
+            ),
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Icon(
+                  Icons.sync_rounded,
+                  size: isSmall ? 20 : 22,
+                  color: const Color(0xFF00796B),
+                ),
+                if (pendingCount > 0)
+                  Positioned(
+                    top: -4,
+                    right: -4,
+                    child: Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFFF9800),
+                        shape: BoxShape.circle,
+                      ),
+                      constraints: const BoxConstraints(minWidth: 14, minHeight: 14),
+                      child: Text(
+                        '$pendingCount',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 8.5,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
           onPressed: () {
             Navigator.push(
@@ -129,13 +190,24 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
             );
           },
         ),
-        // Settings / Switcher
+        // Settings / Profile Shortcut
         IconButton(
           tooltip: 'Settings & Profile',
-          icon: const Icon(Icons.settings_outlined, color: Colors.black87),
-          onPressed: () => setState(() => _currentIndex = 3), // Switch to Profile tab
+          icon: Container(
+            padding: EdgeInsets.all(isSmall ? 5 : 7),
+            decoration: BoxDecoration(
+              color: isDark ? Colors.white10 : const Color(0xFFE0F2F1),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.settings_outlined,
+              color: const Color(0xFF00796B),
+              size: isSmall ? 18 : 20,
+            ),
+          ),
+          onPressed: () => setState(() => _currentIndex = 3),
         ),
-        const SizedBox(width: 4),
+        SizedBox(width: isSmall ? 4 : 8),
       ],
     );
   }
@@ -162,7 +234,7 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
     final asha = repo.currentAsha;
     final doctor = repo.doctor;
     final villages = repo.availableVillages;
-    final villageOptions = ['All Villages', ...villages].toSet().toList();
+    final villageOptions = {'All Villages', ...villages}.toList();
     if (!villageOptions.contains(_selectedVillage)) {
       _selectedVillage = 'All Villages';
     }
@@ -183,80 +255,36 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
       return true;
     }).toList();
 
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isSmall = screenWidth < 360;
+
     return RefreshIndicator(
+      color: const Color(0xFF00796B),
       onRefresh: () async => setState(() {}),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 80),
+        padding: EdgeInsets.fromLTRB(
+          isSmall ? 12.0 : 16.0,
+          12.0,
+          isSmall ? 12.0 : 16.0,
+          88.0,
+        ),
         children: [
-          // 0. Pending Approval Alert Banner (shown when awaiting Medical Officer verification)
+          // 0. Pending Approval Alert Banner
           if (!asha.isApproved) ...[
-            Container(
-              margin: const EdgeInsets.only(bottom: 14),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(
-                color: Colors.amber.shade50,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.amber.shade300),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Colors.amber.shade100,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(Icons.pending_actions_rounded, color: Colors.amber.shade900, size: 20),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Text(
-                              'Awaiting Medical Officer Approval',
-                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.amber.shade900),
-                            ),
-                            const SizedBox(width: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: Colors.amber.shade200,
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                'PENDING',
-                                style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Colors.amber.shade900),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          'Your registration request has been submitted to Medical Officer (${asha.facilityCode.isNotEmpty ? asha.facilityCode : "PHC Centre"}). Live roster sync will activate once approved.',
-                          style: TextStyle(fontSize: 11, color: Colors.brown.shade800),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            _buildApprovalAlertBanner(asha),
           ],
 
-          // 1. Welcome Greeting & Doctor Scheduled Visits Card
+          // 1. Welcome Greeting & Doctor Scheduled Visits Hero Card (Signature Animated Landscape)
           _buildWelcomeScheduledCard(asha, doctor, scheduledVisits, completedVisits),
           const SizedBox(height: 16),
 
-          // 2. Aesthetic Village Dropdown Selector (Doctor/PHC Provided!)
+          // 2. Aesthetic Village Dropdown Selector (Doctor/PHC Provided)
           _buildAestheticVillageSelector(repo),
           const SizedBox(height: 16),
 
           // 3. Search & Filter Bar
           _buildSearchAndFilters(villagePatients),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
 
           // 4. Compact Patient Cards List
           if (filtered.isEmpty)
@@ -268,128 +296,106 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
     );
   }
 
-  // Welcome Card with Doctor's Scheduled Visits
-  Widget _buildWelcomeScheduledCard(PhcAshaModel asha, PhcDoctorModel doctor, int scheduled, int completed) {
-    final now = DateTime.now();
-    String greeting = 'Namaste';
-    if (now.hour < 12) {
-      greeting = 'Good Morning';
-    } else if (now.hour < 17) {
-      greeting = 'Good Afternoon';
-    } else {
-      greeting = 'Good Evening';
-    }
-
-    final progress = scheduled > 0 ? (completed / scheduled).clamp(0.0, 1.0) : 0.0;
+  // Pending Approval Alert Banner (Warm Amber Layered Surface)
+  Widget _buildApprovalAlertBanner(PhcAshaModel asha) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
-      padding: const EdgeInsets.all(18),
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF00796B), Color(0xFF004D40)],
+        gradient: LinearGradient(
+          colors: isDark
+              ? [const Color(0xFF2E1F12), const Color(0xFF24170D)]
+              : [const Color(0xFFFFFBEB), const Color(0xFFFEF3C7)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: isDark ? const Color(0xFF78350F) : const Color(0xFFFDE68A),
+          width: 1.2,
+        ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.25),
-            blurRadius: 14,
-            offset: const Offset(0, 6),
+            color: const Color(0xFFD97706).withValues(alpha: isDark ? 0.20 : 0.08),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
-      child: Column(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              CircleAvatar(
-                radius: 20,
-                backgroundColor: Colors.white.withValues(alpha: 0.2),
-                child: const Text('🩺', style: TextStyle(fontSize: 18)),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '$greeting, ${asha.name}',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Text(
-                      'ASHA Worker • Facility: ${asha.facilityCode}',
-                      style: const TextStyle(color: Colors.white70, fontSize: 11),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
           Container(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+              gradient: const LinearGradient(
+                colors: [Color(0xFFF59E0B), Color(0xFFD97706)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(14),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFFD97706).withValues(alpha: 0.35),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
             ),
+            child: const Icon(Icons.pending_actions_rounded, color: Colors.white, size: 22),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Expanded(
-                      child: Row(
-                        children: [
-                          Icon(Icons.event_available_rounded, size: 16, color: Colors.amberAccent),
-                          SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
-                              'SCHEDULED VISITS (DOCTOR SET)',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.amberAccent,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                          ),
-                        ],
+                    Flexible(
+                      child: Text(
+                        'Medical Officer Verification Pending',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13.5,
+                          color: isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E),
+                          letterSpacing: -0.2,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      '$completed / $scheduled Done',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFD97706).withValues(alpha: isDark ? 0.35 : 0.18),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(
+                          color: const Color(0xFFD97706).withValues(alpha: 0.4),
+                          width: 0.8,
+                        ),
+                      ),
+                      child: const Text(
+                        'PENDING',
+                        style: TextStyle(
+                          fontSize: 9,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFFD97706),
+                          letterSpacing: 0.5,
+                        ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 4),
                 Text(
-                  '${doctor.name} scheduled $scheduled elder visits today in $_selectedVillage.',
-                  style: const TextStyle(color: Colors.white, fontSize: 12),
-                ),
-                const SizedBox(height: 10),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: LinearProgressIndicator(
-                    value: progress,
-                    minHeight: 6,
-                    backgroundColor: Colors.white24,
-                    valueColor: const AlwaysStoppedAnimation<Color>(Colors.amberAccent),
+                  'Your registration request has been submitted to Medical Officer (${asha.facilityCode.isNotEmpty ? asha.facilityCode : "PHC Centre"}). Live roster sync will activate once approved.',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: isDark ? Colors.white70 : const Color(0xFF78350F),
+                    height: 1.35,
                   ),
                 ),
               ],
@@ -400,31 +406,304 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
     );
   }
 
-  // Aesthetic Village Selector Dropdown
-  Widget _buildAestheticVillageSelector(PhcRepository repo) {
+  // Welcome Hero Card with Animated Meditative Landscape (Caregiver/Patient Standard)
+  Widget _buildWelcomeScheduledCard(PhcAshaModel asha, PhcDoctorModel doctor, int scheduled, int completed) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final now = DateTime.now();
+    String greeting = 'Good morning';
+    String greetingEmoji = '🌅';
+    if (now.hour >= 12 && now.hour < 17) {
+      greeting = 'Good afternoon';
+      greetingEmoji = '☀️';
+    } else if (now.hour >= 17 && now.hour < 21) {
+      greeting = 'Good evening';
+      greetingEmoji = '🌇';
+    } else if (now.hour >= 21 || now.hour < 5) {
+      greeting = 'Good night';
+      greetingEmoji = '🌙';
+    }
+
+    final progress = scheduled > 0 ? (completed / scheduled).clamp(0.0, 1.0) : 0.0;
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isSmall = screenWidth < 360;
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.grey.shade200),
+        color: isDark ? const Color(0xFF1B2E27) : const Color(0xFFE8F5ED),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: isDark ? const Color(0xFF2E4C3E) : const Color(0xFFC8E6C9),
+          width: 1.2,
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
+            color: const Color(0xFF00796B).withValues(alpha: isDark ? 0.22 : 0.08),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
           ),
         ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(22),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: AnimatedNerLandscape(
+                isDark: isDark,
+                duration: const Duration(seconds: 14),
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.all(isSmall ? 14.0 : 18.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Top Greeting & Identity Row
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Text(
+                                  greetingEmoji,
+                                  style: const TextStyle(fontSize: 14),
+                                ),
+                                const SizedBox(width: 5),
+                                Flexible(
+                                  child: Text(
+                                    '$greeting,',
+                                    style: TextStyle(
+                                      color: isDark ? Colors.white70 : const Color(0xFF2E7D32),
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              asha.name,
+                              style: TextStyle(
+                                color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                                fontSize: isSmall ? 19 : 21,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.3,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 5),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF00796B).withValues(alpha: isDark ? 0.25 : 0.12),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: const Color(0xFF00796B).withValues(alpha: 0.25),
+                                  width: 0.9,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.people_alt_rounded, size: 12, color: Color(0xFF00796B)),
+                                  const SizedBox(width: 4),
+                                  Flexible(
+                                    child: Text(
+                                      'ASHA Field Partner • Facility: ${asha.facilityCode.isNotEmpty ? asha.facilityCode : "PHC Center"}',
+                                      style: const TextStyle(
+                                        color: Color(0xFF00796B),
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      // Existing Elder + Caretaker vector illustration from Caregiver Home
+                      Transform.translate(
+                        offset: const Offset(0, -6),
+                        child: SizedBox(
+                          width: (screenWidth * 0.22).clamp(62.0, 84.0),
+                          height: (screenWidth * 0.16).clamp(46.0, 62.0),
+                          child: const CustomPaint(
+                            painter: CaregiverIllustrationPainter(),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Nested Frosted Glass Doctor Scheduled Visits Card
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? const Color(0xFF162421).withValues(alpha: 0.88)
+                          : Colors.white.withValues(alpha: 0.92),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: isDark ? const Color(0xFF2E4C3E) : const Color(0xFFCCE8DD),
+                        width: 1.1,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(5),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFF59E0B).withValues(alpha: 0.18),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: const Icon(
+                                      Icons.event_note_rounded,
+                                      size: 15,
+                                      color: Color(0xFFD97706),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Flexible(
+                                    child: Text(
+                                      'SCHEDULED VISITS (DOCTOR SET)',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w800,
+                                        color: isDark ? const Color(0xFFFDE68A) : const Color(0xFFB45309),
+                                        letterSpacing: 0.6,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF00796B).withValues(alpha: isDark ? 0.25 : 0.12),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                '$completed / $scheduled Done',
+                                style: const TextStyle(
+                                  color: Color(0xFF00796B),
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          '${doctor.name} scheduled $scheduled elder visits today in $_selectedVillage.',
+                          style: TextStyle(
+                            color: isDark ? Colors.white70 : const Color(0xFF334155),
+                            fontSize: 12.5,
+                            height: 1.35,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: LinearProgressIndicator(
+                            value: progress,
+                            minHeight: 7,
+                            backgroundColor: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
+                            valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF00796B)),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // Aesthetic Village Selector Dropdown (Caregiver Card Style)
+  Widget _buildAestheticVillageSelector(PhcRepository repo) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final villages = {'All Villages', ...repo.availableVillages}.toList();
+    final effectiveValue = villages.contains(_selectedVillage) ? _selectedVillage : 'All Villages';
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1E2827) : Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: isDark ? const Color(0xFF2E403D) : const Color(0xFFE2ECE8),
+          width: 1.2,
+        ),
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: const Color(0xFF00796B).withValues(alpha: 0.05),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
       ),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(8),
+            width: 42,
+            height: 42,
             decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(10),
+              gradient: const LinearGradient(
+                colors: [Color(0xFF00897B), Color(0xFF004D40)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(13),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF00796B).withValues(alpha: 0.3),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
             ),
-            child: const Icon(Icons.location_on, color: AppColors.primary, size: 20),
+            child: const Center(
+              child: Icon(Icons.location_on_rounded, color: Colors.white, size: 20),
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -434,22 +713,69 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
               children: [
                 Text(
                   context.tr('asha_current_village').toUpperCase(),
-                  style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.grey, letterSpacing: 0.5),
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    color: isDark ? const Color(0xFF80CBC4) : const Color(0xFF00796B),
+                    letterSpacing: 0.8,
+                  ),
                 ),
                 DropdownButtonHideUnderline(
                   child: DropdownButton<String>(
-                    value: ['All Villages', ...repo.availableVillages].contains(_selectedVillage)
-                        ? _selectedVillage
-                        : 'All Villages',
+                    value: effectiveValue,
                     isExpanded: true,
-                    icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.primary),
-                    style: const TextStyle(
+                    dropdownColor: isDark ? const Color(0xFF1E2827) : Colors.white,
+                    icon: Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: isDark ? Colors.white10 : const Color(0xFFE0F2F1),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        color: Color(0xFF00796B),
+                        size: 18,
+                      ),
+                    ),
+                    style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimaryLight,
+                      color: isDark ? Colors.white : const Color(0xFF1B3B36),
                     ),
-                    items: ['All Villages', ...repo.availableVillages].toSet().toList().map((v) {
-                      return DropdownMenuItem(value: v, child: Text(v));
+                    items: villages.map((v) {
+                      final count = repo.getPatientsByVillage(v).length;
+                      return DropdownMenuItem(
+                        value: v,
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                v,
+                                style: TextStyle(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: isDark ? Colors.white : const Color(0xFF1B3B36),
+                                ),
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF00796B).withValues(alpha: isDark ? 0.25 : 0.12),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                '$count elders',
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF00796B),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
                     }).toList(),
                     onChanged: (val) {
                       if (val != null) setState(() => _selectedVillage = val);
@@ -464,43 +790,91 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
     );
   }
 
+  // Search and Filter Bar (Caregiver Modern Component)
   Widget _buildSearchAndFilters(List<PhcPatientModel> villagePatients) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final dueCount = villagePatients.where((p) => p.status == 'due').length;
     final screenedCount = villagePatients.where((p) => p.status == 'visited_today').length;
     final criticalCount = villagePatients.where((p) => p.isCriticalDecline || p.riskLevel == 'severe_decline').length;
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        TextField(
-          onChanged: (v) => setState(() => _searchQuery = v),
-          decoration: InputDecoration(
-            hintText: context.tr('search_elder_hint'),
-            prefixIcon: const Icon(Icons.search, size: 18),
-            filled: true,
-            fillColor: Colors.white,
-            contentPadding: const EdgeInsets.symmetric(vertical: 10),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide(color: Colors.grey.shade200),
+        Container(
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF1E2827) : Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: isDark ? const Color(0xFF2E403D) : const Color(0xFFE2ECE8),
+              width: 1.2,
             ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide(color: Colors.grey.shade200),
+            boxShadow: isDark
+                ? null
+                : [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.03),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+          ),
+          child: TextField(
+            controller: _searchController,
+            onChanged: (v) => setState(() => _searchQuery = v),
+            style: TextStyle(
+              fontSize: 14,
+              color: isDark ? Colors.white : const Color(0xFF1B3B36),
+            ),
+            decoration: InputDecoration(
+              hintText: context.tr('search_elder_hint'),
+              hintStyle: TextStyle(
+                fontSize: 13,
+                color: isDark ? Colors.white38 : Colors.grey.shade400,
+              ),
+              prefixIcon: Container(
+                padding: const EdgeInsets.all(10),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF00796B).withValues(alpha: isDark ? 0.22 : 0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.search_rounded,
+                    size: 18,
+                    color: Color(0xFF00796B),
+                  ),
+                ),
+              ),
+              suffixIcon: _searchQuery.isNotEmpty
+                  ? IconButton(
+                      icon: Icon(Icons.clear_rounded, size: 18, color: isDark ? Colors.white60 : Colors.grey.shade600),
+                      onPressed: () {
+                        _searchController.clear();
+                        setState(() => _searchQuery = '');
+                      },
+                    )
+                  : null,
+              filled: false,
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
             ),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 12),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
+          physics: const BouncingScrollPhysics(),
           child: Row(
             children: [
-              _buildFilterChip('All (${villagePatients.length})', 'all'),
+              _buildFilterChip('All (${villagePatients.length})', 'all', Icons.people_alt_rounded),
               const SizedBox(width: 8),
-              _buildFilterChip('${context.tr("filter_due")} ($dueCount)', 'due'),
+              _buildFilterChip('${context.tr("filter_due")} ($dueCount)', 'due', Icons.schedule_rounded),
               const SizedBox(width: 8),
-              _buildFilterChip('${context.tr("filter_critical")} ($criticalCount)', 'high_risk'),
+              _buildFilterChip('${context.tr("filter_critical")} ($criticalCount)', 'high_risk', Icons.warning_amber_rounded),
               const SizedBox(width: 8),
-              _buildFilterChip('${context.tr("filter_screened")} ($screenedCount)', 'screened'),
+              _buildFilterChip('${context.tr("filter_screened")} ($screenedCount)', 'screened', Icons.check_circle_outline_rounded),
             ],
           ),
         ),
@@ -508,90 +882,238 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
     );
   }
 
-  Widget _buildFilterChip(String label, String value) {
+  Widget _buildFilterChip(String label, String value, IconData icon) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isSelected = _filter == value;
-    return GestureDetector(
+    const primaryColor = Color(0xFF00796B);
+
+    return InkWell(
       onTap: () => setState(() => _filter = value),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      borderRadius: BorderRadius.circular(22),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.primary : Colors.white,
-          borderRadius: BorderRadius.circular(14),
+          color: isSelected
+              ? primaryColor
+              : (isDark ? const Color(0xFF1E2827) : Colors.white),
+          borderRadius: BorderRadius.circular(22),
           border: Border.all(
-            color: isSelected ? AppColors.primary : Colors.grey.shade300,
+            color: isSelected
+                ? primaryColor
+                : (isDark ? const Color(0xFF2E403D) : const Color(0xFFE2ECE8)),
+            width: 1.2,
           ),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: primaryColor.withValues(alpha: 0.30),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ]
+              : (isDark
+                  ? null
+                  : [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.02),
+                        blurRadius: 4,
+                        offset: const Offset(0, 1),
+                      ),
+                    ]),
         ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-            color: isSelected ? Colors.white : Colors.black87,
-          ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 14,
+              color: isSelected ? Colors.white : (isDark ? Colors.white70 : const Color(0xFF00796B)),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                color: isSelected
+                    ? Colors.white
+                    : (isDark ? Colors.white70 : const Color(0xFF334155)),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  // Compact Patient Card ("card chhota kr dena")
+  // Individual Elder Visit Card (Caregiver Patient Card Standard)
   Widget _buildCompactPatientCard(PhcPatientModel p) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isCritical = p.isCriticalDecline || p.riskLevel == 'severe_decline';
     final isVisited = p.status == 'visited_today';
 
+    // Status dot color on avatar (mirrors Caregiver patient card)
+    final statusDotColor = isCritical
+        ? const Color(0xFFDC2626)
+        : (isVisited ? const Color(0xFF10B981) : const Color(0xFFF59E0B));
+
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
+        color: isDark ? const Color(0xFF1E2827) : Colors.white,
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: isCritical
-              ? Colors.red.shade300
-              : (isVisited ? Colors.green.shade200 : Colors.grey.shade200),
-          width: isCritical ? 1.5 : 1,
+              ? (isDark ? const Color(0xFF991B1B) : const Color(0xFFFCA5A5))
+              : (isVisited
+                  ? (isDark ? const Color(0xFF166534) : const Color(0xFF86EFAC))
+                  : (isDark ? const Color(0xFF2E403D) : const Color(0xFFE2ECE8))),
+          width: isCritical ? 1.5 : 1.2,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: isCritical
+                      ? const Color(0xFFDC2626).withValues(alpha: 0.06)
+                      : const Color(0xFF00796B).withValues(alpha: 0.04),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Row 1: Name, Age, Status Badge
+          // Row 1: Avatar with Status Dot, Elder Name, Age/Gender, House, Status Badge
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              CircleAvatar(
-                radius: 17,
-                backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-                child: Text(
-                  p.name[0],
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.primary),
-                ),
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: isDark
+                            ? [const Color(0xFF004D40), const Color(0xFF00332C)]
+                            : [const Color(0xFFE0F2F1), const Color(0xFFB2DFDB)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: isDark ? const Color(0xFF00796B) : Colors.white,
+                        width: 1.5,
+                      ),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      p.name.isNotEmpty ? p.name[0].toUpperCase() : 'E',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 18,
+                        color: isDark ? const Color(0xFF80CBC4) : const Color(0xFF004D40),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    child: Container(
+                      width: 11,
+                      height: 11,
+                      decoration: BoxDecoration(
+                        color: statusDotColor,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: isDark ? const Color(0xFF1E2827) : Colors.white,
+                          width: 2,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: statusDotColor.withValues(alpha: 0.5),
+                            blurRadius: 3,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      '${p.name}, ${p.age}Y',
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            p.name,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 16,
+                              color: isDark ? Colors.white : const Color(0xFF0F172A),
+                              letterSpacing: -0.2,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF00796B).withValues(alpha: isDark ? 0.25 : 0.10),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            '${p.age} yrs • ${p.gender}',
+                            style: const TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF00796B),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    Text(
-                      p.houseNo,
-                      style: const TextStyle(fontSize: 11, color: Colors.grey),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.home_outlined,
+                          size: 13,
+                          color: isDark ? Colors.white38 : Colors.grey.shade500,
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            '${p.houseNo} • ${p.village}',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: isDark ? Colors.white60 : const Color(0xFF64748B),
+                              fontWeight: FontWeight.w500,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ),
+              const SizedBox(width: 8),
               _buildCompactStatusBadge(p),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 14),
 
           // Row 2: Bottom Actions (Skip on left, Play on right)
           Row(
@@ -602,40 +1124,59 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
                   showModalBottomSheet(
                     context: context,
                     isScrollControlled: true,
+                    backgroundColor: Colors.transparent,
                     builder: (_) => AshaSkipBottomSheet(patient: p),
                   );
                 },
                 icon: const Icon(Icons.fast_forward_rounded, size: 14),
-                label: const Text('Skip', style: TextStyle(fontSize: 12)),
+                label: const Text('Skip', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.grey.shade700,
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  side: BorderSide(color: Colors.grey.shade300),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  foregroundColor: isDark ? Colors.white70 : const Color(0xFF475569),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  side: BorderSide(color: isDark ? Colors.white24 : const Color(0xFFCBD5E1)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
               const SizedBox(width: 10),
 
               // Right: Play Button
               Expanded(
-                child: ElevatedButton.icon(
-                  onPressed: () {
-                    showDialog(
-                      context: context,
-                      barrierDismissible: false,
-                      builder: (_) => AshaScreeningDialog(patient: p),
-                    );
-                  },
-                  icon: const Icon(Icons.play_arrow_rounded, size: 18),
-                  label: Text(
-                    isVisited ? 'Dubara Khele' : 'Khel Shuru (3m)',
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF00897B), Color(0xFF004D40)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF00796B).withValues(alpha: 0.30),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
                   ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      showDialog(
+                        context: context,
+                        barrierDismissible: false,
+                        builder: (_) => AshaScreeningDialog(patient: p),
+                      );
+                    },
+                    icon: const Icon(Icons.play_arrow_rounded, size: 19, color: Colors.white),
+                    label: Text(
+                      isVisited ? 'Dubara Khele' : 'Khel Shuru (3m)',
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Colors.white),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.transparent,
+                      shadowColor: Colors.transparent,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
                   ),
                 ),
               ),
@@ -647,71 +1188,122 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
   }
 
   Widget _buildCompactStatusBadge(PhcPatientModel p) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     if (p.isCriticalDecline || p.riskLevel == 'severe_decline') {
       return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
         decoration: BoxDecoration(
-          color: Colors.red.shade50,
+          color: isDark ? const Color(0xFF3B1212) : const Color(0xFFFEF2F2),
           borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: const Color(0xFFFCA5A5), width: 1),
         ),
-        child: const Text('🔴 High Risk', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.red)),
+        child: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.warning_amber_rounded, size: 12, color: Color(0xFFDC2626)),
+            SizedBox(width: 4),
+            Text(
+              'High Risk',
+              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFFDC2626)),
+            ),
+          ],
+        ),
       );
     }
     if (p.status == 'visited_today') {
       return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
         decoration: BoxDecoration(
-          color: Colors.green.shade50,
+          color: isDark ? const Color(0xFF0F291E) : const Color(0xFFF0FDF4),
           borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: const Color(0xFF86EFAC), width: 1),
         ),
-        child: Text('🟢 Screened', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.green.shade800)),
+        child: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.check_circle_rounded, size: 12, color: Color(0xFF16A34A)),
+            SizedBox(width: 4),
+            Text(
+              'Screened',
+              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF16A34A)),
+            ),
+          ],
+        ),
       );
     }
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.amber.shade50,
+        color: isDark ? const Color(0xFF332508) : const Color(0xFFFFFBEB),
         borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFFFDE68A), width: 1),
       ),
-      child: Text('🟡 Due', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.orange.shade800)),
+      child: const Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.schedule_rounded, size: 12, color: Color(0xFFD97706)),
+          SizedBox(width: 4),
+          Text(
+            'Visit Due',
+            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFFD97706)),
+          ),
+        ],
+      ),
     );
   }
 
   Widget _buildEmptyState() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: 24, horizontal: 4),
-      padding: const EdgeInsets.all(16),
+      margin: const EdgeInsets.symmetric(vertical: 20, horizontal: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
       decoration: BoxDecoration(
-        color: Colors.grey.shade50,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(Icons.info_outline_rounded, color: AppColors.primary, size: 22),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text(
-                  'No Patients Found',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5, color: AppColors.textPrimaryLight),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'No registered patients found matching this filter in $_selectedVillage. Tap "+ Add Elder" below to register.',
-                  style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+        color: isDark ? const Color(0xFF1E2827) : Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: isDark ? const Color(0xFF2E403D) : const Color(0xFFE2ECE8),
+          width: 1.2,
+        ),
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: const Color(0xFF00796B).withValues(alpha: 0.04),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
                 ),
               ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Existing Elder + Caregiver vector illustration reused from Caregiver UI
+          const SizedBox(
+            width: 100,
+            height: 72,
+            child: CustomPaint(
+              painter: CaregiverIllustrationPainter(),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'No Patients Found',
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              fontSize: 16,
+              color: isDark ? Colors.white : const Color(0xFF0F172A),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'No registered elders found matching this filter in $_selectedVillage. Tap "+ Add Elder" below to register someone new.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 12.5,
+              color: isDark ? Colors.white60 : Colors.grey.shade600,
+              height: 1.4,
             ),
           ),
         ],
@@ -720,68 +1312,110 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
   }
 
   Widget _buildFab() {
-    return FloatingActionButton.extended(
-      onPressed: () {
-        showDialog(
-          context: context,
-          builder: (_) => AshaRegisterPatientDialog(
-            defaultVillage: _selectedVillage == 'All Villages' ? '' : _selectedVillage,
+    return Container(
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFF00897B), Color(0xFF004D40)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF00796B).withValues(alpha: 0.35),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
           ),
-        );
-      },
-      backgroundColor: AppColors.primary,
-      foregroundColor: Colors.white,
-      icon: const Icon(Icons.person_add_rounded, size: 20),
-      label: Text(context.tr('add_elder_patient')),
+        ],
+      ),
+      child: FloatingActionButton.extended(
+        onPressed: () {
+          showDialog(
+            context: context,
+            builder: (_) => AshaRegisterPatientDialog(
+              defaultVillage: _selectedVillage == 'All Villages' ? '' : _selectedVillage,
+            ),
+          );
+        },
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        icon: const Icon(Icons.person_add_rounded, size: 20),
+        label: Text(
+          context.tr('add_elder_patient'),
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
+        ),
+      ),
     );
   }
 
   // -------------------------------------------------------------
-  // BOTTOM NAVIGATION BAR (Home, Patients, Insights, Profile)
+  // BOTTOM NAVIGATION BAR (Exact Caregiver Design System)
   // -------------------------------------------------------------
   Widget _buildBottomNav() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isSmall = screenWidth < 360;
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 10,
-            offset: const Offset(0, -3),
+        color: theme.cardColor,
+        border: Border(
+          top: BorderSide(
+            color: isDark ? Colors.white12 : Colors.grey.shade300,
+            width: 1,
           ),
-        ],
+        ),
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  blurRadius: 10,
+                  offset: const Offset(0, -2),
+                ),
+              ],
       ),
       child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
+        top: false,
+        child: SizedBox(
+          height: isSmall ? 56 : 60,
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              _buildNavItem(
-                icon: Icons.home_outlined,
-                activeIcon: Icons.home_rounded,
-                label: context.tr('nav_home'),
-                index: 0,
+              Expanded(
+                child: _buildNavItem(
+                  icon: Icons.home_outlined,
+                  activeIcon: Icons.home_rounded,
+                  label: context.tr('nav_home'),
+                  index: 0,
+                ),
               ),
-              _buildNavItem(
-                icon: Icons.people_alt_outlined,
-                activeIcon: Icons.people_alt_rounded,
-                label: context.tr('tab_care_team'),
-                index: 1,
+              Expanded(
+                child: _buildNavItem(
+                  icon: Icons.people_alt_outlined,
+                  activeIcon: Icons.people_alt_rounded,
+                  label: context.tr('tab_care_team'),
+                  index: 1,
+                ),
               ),
-              _buildNavItem(
-                icon: Icons.insights_outlined,
-                activeIcon: Icons.insights_rounded,
-                label: context.tr('tab_insights'),
-                index: 2,
+              Expanded(
+                child: _buildNavItem(
+                  icon: Icons.insights_outlined,
+                  activeIcon: Icons.insights_rounded,
+                  label: context.tr('tab_insights'),
+                  index: 2,
+                ),
               ),
-              _buildNavItem(
-                icon: Icons.person_outline_rounded,
-                activeIcon: Icons.person_rounded,
-                label: context.tr('nav_profile'),
-                index: 3,
+              Expanded(
+                child: _buildNavItem(
+                  icon: Icons.person_outline_rounded,
+                  activeIcon: Icons.person_rounded,
+                  label: context.tr('nav_profile'),
+                  index: 3,
+                ),
               ),
             ],
           ),
@@ -797,35 +1431,48 @@ class _AshaDashboardScreenState extends State<AshaDashboardScreen> {
     required int index,
   }) {
     final isSelected = _currentIndex == index;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isSmall = screenWidth < 360;
+    const primaryColor = Color(0xFF00796B);
+    final unselectedColor = isDark ? Colors.white54 : Colors.grey.shade600;
 
     return InkWell(
       onTap: () => setState(() => _currentIndex = index),
       borderRadius: BorderRadius.circular(14),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+        padding: const EdgeInsets.symmetric(vertical: 2),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+              padding: EdgeInsets.symmetric(
+                horizontal: isSmall ? 6 : (screenWidth < 380 ? 10 : 14),
+                vertical: isSmall ? 2 : 3.5,
+              ),
               decoration: BoxDecoration(
-                color: isSelected ? AppColors.primary.withValues(alpha: 0.14) : Colors.transparent,
-                borderRadius: BorderRadius.circular(12),
+                color: isSelected
+                    ? primaryColor.withValues(alpha: 0.15)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(14),
               ),
               child: Icon(
                 isSelected ? activeIcon : icon,
-                color: isSelected ? AppColors.primary : Colors.grey.shade600,
-                size: 22,
+                color: isSelected ? primaryColor : unselectedColor,
+                size: isSmall ? 19 : 22,
               ),
             ),
             const SizedBox(height: 2),
             Text(
               label,
               style: TextStyle(
-                fontSize: 10.5,
+                color: isSelected ? primaryColor : unselectedColor,
+                fontSize: isSmall ? 9.5 : (screenWidth < 380 ? 10.5 : 11),
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                color: isSelected ? AppColors.primary : Colors.grey.shade600,
               ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ],
         ),
