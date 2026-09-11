@@ -100,6 +100,9 @@ class VoiceService {
 
   Future<void> speak(String text, {String? lang}) async {
     await _audioPlayer.stop();
+    try {
+      await _flutterTts.stop();
+    } catch (_) {}
     if (lang != null && lang.isNotEmpty) {
       String clean = lang.toLowerCase().trim();
       String ttsLang = 'hi-IN';
@@ -115,10 +118,23 @@ class VoiceService {
         ttsLang = 'lus-IN';
       }
       try {
-        await _flutterTts.setLanguage(ttsLang);
-      } catch (_) {}
+        final isAvail = await _flutterTts.isLanguageAvailable(ttsLang);
+        if (isAvail == 1) {
+          await _flutterTts.setLanguage(ttsLang);
+        } else {
+          await _flutterTts.setLanguage(clean.startsWith('en') ? 'en-IN' : 'hi-IN');
+        }
+      } catch (_) {
+        try {
+          await _flutterTts.setLanguage('hi-IN');
+        } catch (_) {}
+      }
     }
-    await _flutterTts.speak(text);
+    try {
+      await _flutterTts.speak(text);
+    } catch (e) {
+      debugPrint("VoiceService: TTS speak error: $e");
+    }
   }
 
   Future<void> stopSpeaking() async {

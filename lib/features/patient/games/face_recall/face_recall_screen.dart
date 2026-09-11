@@ -106,20 +106,18 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
     // 2. Read from local Hive cache
     List<FamilyMember> members = hive.getFamilyMembers();
 
-    // 3. Fallback to authentic 8 demo members if none found
-    if (members.isEmpty) {
-      members = FamilyMember.getDefaultDemoMembers();
-    }
-
-    // Guarantee at least 2 distinct members
+    // If caregiver hasn't uploaded at least 2 photos, do NOT fallback to random demo photos
     if (members.length < 2) {
-      final demos = FamilyMember.getDefaultDemoMembers();
-      for (var d in demos) {
-        if (!members.any((m) => m.name == d.name)) {
-          members.add(d);
-        }
-        if (members.length >= 4) break;
+      if (mounted) {
+        setState(() {
+          _allMembers = members;
+          _isLoading = false;
+        });
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _showNoPhotosDialog();
+        });
       }
+      return;
     }
 
     if (mounted) {
@@ -130,6 +128,67 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
       _startNewRound();
       _stopwatch.start();
     }
+  }
+
+  void _showNoPhotosDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        return AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+          title: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFD97706).withValues(alpha: 0.15),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.photo_library_outlined, color: Color(0xFFD97706), size: 28),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  ctx.tr('no_family_photos_title'),
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                ),
+              ),
+            ],
+          ),
+          content: Text(
+            ctx.tr('no_family_photos_desc'),
+            style: TextStyle(
+              fontSize: 15,
+              height: 1.4,
+              color: isDark ? Colors.white70 : Colors.black87,
+            ),
+          ),
+          actions: [
+            ElevatedButton(
+              onPressed: () {
+                Navigator.of(ctx).pop();
+                if (mounted) {
+                  Navigator.of(context).pop();
+                }
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFD97706),
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              ),
+              child: Text(
+                ctx.tr('back_to_home'),
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   void _startNewRound() {
@@ -183,9 +242,11 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
       _displayedMembers = [_targetMember!, ...selectedDistractors]..shuffle();
     });
 
-    // Announce voice prompt after UI renders
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _speakCurrentPrompt();
+    // Announce voice prompt after UI renders with slight delay for route/round transition
+    Future.delayed(const Duration(milliseconds: 500), () {
+      if (mounted) {
+        _speakCurrentPrompt();
+      }
     });
   }
 
@@ -334,9 +395,13 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
           children: [
             const Icon(Icons.lightbulb_rounded, color: Colors.amber, size: 20),
             const SizedBox(width: 8),
-            Text(
-              context.tr('hint_distractions_cleared'),
-              style: const TextStyle(fontWeight: FontWeight.bold),
+            Expanded(
+              child: Text(
+                context.tr('hint_distractions_cleared'),
+                style: const TextStyle(fontWeight: FontWeight.bold),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ],
         ),
@@ -478,6 +543,74 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
       );
     }
 
+    if (_allMembers.length < 2) {
+      return Scaffold(
+        backgroundColor: isDark ? const Color(0xFF121212) : const Color(0xFFFBF9F5),
+        appBar: AppBar(
+          title: Text(
+            context.tr('face_recall'),
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+        ),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(28.0),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFD97706).withValues(alpha: 0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.photo_library_outlined,
+                    size: 64,
+                    color: Color(0xFFD97706),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                Text(
+                  context.tr('no_family_photos_title'),
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  context.tr('no_family_photos_desc'),
+                  style: TextStyle(
+                    fontSize: 15,
+                    height: 1.4,
+                    color: isDark ? Colors.white70 : Colors.black87,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 32),
+                ElevatedButton.icon(
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.arrow_back_rounded),
+                  label: Text(
+                    context.tr('back_to_home'),
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFD97706),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     final promptText = _getCurrentPromptText();
 
     return Scaffold(
@@ -566,7 +699,7 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
               ),
             ),
 
-            // Spoken & Written Prompt Banner (with Audio Replay Icon)
+            // Spoken & Written Prompt Banner (with Audio Replay Icon and Repeat Voice Button)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: Material(
@@ -605,15 +738,43 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
                           child: const Icon(Icons.volume_up_rounded, color: Colors.white, size: 22),
                         ),
                       ),
-                      const SizedBox(width: 14),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Text(
                           promptText,
                           style: TextStyle(
-                            fontSize: 17,
+                            fontSize: 16,
                             fontWeight: FontWeight.w700,
                             height: 1.3,
                             color: isDark ? const Color(0xFFFFE082) : const Color(0xFF92400E),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      // Quick Repeat Voice pill
+                      InkWell(
+                        onTap: _speakCurrentPrompt,
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFD97706).withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.replay_rounded, size: 14, color: Color(0xFFD97706)),
+                              const SizedBox(width: 4),
+                              Text(
+                                context.tr('repeat_instruction'),
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFFD97706),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -707,65 +868,66 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
               // Photo
               _buildMemberImage(member),
 
-              // Gradient vignette at bottom for readability
-              Positioned(
-                bottom: 0,
-                left: 0,
-                right: 0,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.transparent,
-                        Colors.black54,
-                        Colors.black87,
-                      ],
-                    ),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      // Person's Name
-                      Text(
-                        _getLocalizedName(member),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          shadows: [
-                            Shadow(color: Colors.black, blurRadius: 4),
-                          ],
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+              // Person Name & Relation Badge ONLY revealed on correct tap celebration!
+              if (isSelected && _isCorrect == true)
+                Positioned(
+                  bottom: 0,
+                  left: 0,
+                  right: 0,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.transparent,
+                          Colors.black54,
+                          Colors.black87,
+                        ],
                       ),
-                      const SizedBox(height: 2),
-                      // Relation Badge
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFD97706).withValues(alpha: 0.85),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          _getTranslatedRelation(member),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        // Person's Name
+                        Text(
+                          _getLocalizedName(member),
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            shadows: [
+                              Shadow(color: Colors.black, blurRadius: 4),
+                            ],
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 2),
+                        // Relation Badge
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF16A34A).withValues(alpha: 0.9),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            _getTranslatedRelation(member),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
 
               // Success Checkmark Overlay Animation
               if (isSelected && _isCorrect == true)
