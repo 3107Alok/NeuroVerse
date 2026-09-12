@@ -268,7 +268,7 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
                         radius: 28,
                         backgroundColor: AppColors.primary.withValues(alpha: 0.12),
                         child: Text(
-                          _patient.name[0],
+                          _patient.name.isNotEmpty ? _patient.name[0] : 'P',
                           style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.primary),
                         ),
                       ),
@@ -394,7 +394,10 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
                         builder: (_) => AshaSkipBottomSheet(patient: _patient),
                       ).then((_) {
                         setState(() {
-                          _patient = PhcRepository().patients.firstWhere((p) => p.id == _patient.id);
+                          _patient = PhcRepository().patients.firstWhere(
+                                (p) => p.id == _patient.id,
+                                orElse: () => _patient,
+                              );
                         });
                       });
                     },
@@ -420,7 +423,10 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
                         ),
                       ).then((_) {
                         setState(() {
-                          _patient = PhcRepository().patients.firstWhere((p) => p.id == _patient.id);
+                          _patient = PhcRepository().patients.firstWhere(
+                                (p) => p.id == _patient.id,
+                                orElse: () => _patient,
+                              );
                         });
                       });
                     },

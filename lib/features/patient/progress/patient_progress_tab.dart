@@ -98,14 +98,17 @@ class PatientProgressTab extends StatelessWidget {
           );
         }
 
-        // --- Aggregation Logic (strictly preserved) ---
+        // --- Aggregation Logic (strictly preserved & null-safe) ---
         int totalGames = history.length;
-        double overallAccuracy = history.map((s) => s.accuracyPercentage).reduce((a, b) => a + b) / totalGames;
+        double overallAccuracy = totalGames > 0
+            ? (history.fold<double>(0.0, (prev, s) => prev + s.accuracyPercentage) / totalGames)
+            : 0.0;
         double overallCogScore = 0;
         int cogCount = 0;
         for (var s in history) {
-          if (s.cognitiveScore != null && s.cognitiveScore! > 0) {
-            overallCogScore += s.cognitiveScore!;
+          final cog = s.cognitiveScore;
+          if (cog != null && cog > 0) {
+            overallCogScore += cog;
             cogCount++;
           }
         }
@@ -114,10 +117,7 @@ class PatientProgressTab extends StatelessWidget {
         // Game specific stats
         Map<String, List<GameSession>> gameMap = {};
         for (var s in history) {
-          if (!gameMap.containsKey(s.gameId)) {
-            gameMap[s.gameId] = [];
-          }
-          gameMap[s.gameId]!.add(s);
+          gameMap.putIfAbsent(s.gameId, () => []).add(s);
         }
 
         // Daily specific stats (Group by Date)
@@ -263,10 +263,13 @@ class PatientProgressTab extends StatelessWidget {
   }
 
   Widget _buildDailyTrackingCard(BuildContext context, String dateKey, List<GameSession> daySessions, bool isDark) {
+    if (daySessions.isEmpty) return const SizedBox.shrink();
     final firstDate = daySessions.first.timestamp;
     final now = DateTime.now();
-    final isToday = firstDate.year == now.year && firstDate.month == now.month && firstDate.day == now.day;
-    final isYesterday = firstDate.year == now.year && firstDate.month == now.month && firstDate.day == (now.day - 1);
+    final today = DateTime(now.year, now.month, now.day);
+    final sessionDay = DateTime(firstDate.year, firstDate.month, firstDate.day);
+    final isToday = sessionDay.isAtSameMomentAs(today);
+    final isYesterday = sessionDay.isAtSameMomentAs(today.subtract(const Duration(days: 1)));
     final theme = Theme.of(context);
 
     String displayDate;
@@ -369,8 +372,8 @@ class PatientProgressTab extends StatelessWidget {
                 children: gameInDay.entries.map((entry) {
                   final gId = entry.key;
                   final gSessions = entry.value;
-                  final maxLevel = gSessions.map((s) => s.difficultyLevel).reduce((a, b) => a > b ? a : b);
-                  final bestAcc = gSessions.map((s) => s.accuracyPercentage).reduce((a, b) => a > b ? a : b);
+                  final maxLevel = gSessions.fold<int>(1, (prev, s) => s.difficultyLevel > prev ? s.difficultyLevel : prev);
+                  final bestAcc = gSessions.fold<int>(0, (prev, s) => s.accuracyPercentage > prev ? s.accuracyPercentage : prev);
 
                   String gName = context.tr('game');
                   IconData gIcon = Icons.sports_esports_rounded;
@@ -573,9 +576,9 @@ class PatientProgressTab extends StatelessWidget {
   }
 
   Widget _buildGameAnalyticsCard(BuildContext context, String gameId, List<GameSession> sessions, bool isDark) {
-    double avgAcc = sessions.map((s) => s.accuracyPercentage).reduce((a, b) => a + b) / sessions.length;
-    double avgTime = sessions.map((s) => s.completionTimeSeconds).reduce((a, b) => a + b) / sessions.length;
-    int maxLevel = sessions.map((s) => s.difficultyLevel).reduce((a, b) => a > b ? a : b);
+    double avgAcc = sessions.isEmpty ? 0.0 : (sessions.fold<double>(0.0, (p, s) => p + s.accuracyPercentage) / sessions.length);
+    double avgTime = sessions.isEmpty ? 0.0 : (sessions.fold<double>(0.0, (p, s) => p + s.completionTimeSeconds) / sessions.length);
+    int maxLevel = sessions.fold<int>(1, (p, s) => s.difficultyLevel > p ? s.difficultyLevel : p);
 
     String gameName = context.tr('game');
     IconData gameIcon = Icons.sports_esports_rounded;

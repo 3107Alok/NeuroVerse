@@ -30,8 +30,15 @@ class HiveService {
     final box = Hive.box(sessionBoxName);
     List<GameSession> sessions = [];
     for (var key in box.keys) {
-      final map = Map<String, dynamic>.from(box.get(key));
-      sessions.add(GameSession.fromMap(map));
+      try {
+        final rawMap = box.get(key);
+        if (rawMap != null && rawMap is Map) {
+          final map = Map<String, dynamic>.from(rawMap);
+          sessions.add(GameSession.fromMap(map));
+        }
+      } catch (e) {
+        // Skip malformed/corrupted local session entry
+      }
     }
     // Sort by timestamp descending
     sessions.sort((a, b) => b.timestamp.compareTo(a.timestamp));

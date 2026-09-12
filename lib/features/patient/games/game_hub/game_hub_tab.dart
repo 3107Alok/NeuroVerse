@@ -125,7 +125,7 @@ class GameHubTab extends StatelessWidget {
                   visual: GameHubVisual.faceRecall,
                   level: frLevel,
                   description: _getGameDescription(context, 'face_recall'),
-                  challengeCount: 5,
+                  challengeCount: 1,
                   themeTag: context.tr('tag_family_faces'),
                   cardBg: const Color(0xFFFFFBEB),
                   borderColor: const Color(0xFFFDE68A),

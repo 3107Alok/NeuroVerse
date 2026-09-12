@@ -30,8 +30,6 @@ class FaceRecallScreen extends StatefulWidget {
 class _FaceRecallScreenState extends State<FaceRecallScreen>
     with SingleTickerProviderStateMixin {
   late int _currentDifficulty;
-  static const int _totalRounds = 5;
-  int _currentRound = 0;
 
   List<FamilyMember> _allMembers = [];
   FamilyMember? _targetMember;
@@ -45,9 +43,7 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
   bool? _isCorrect;
   final Set<String> _dimmedMemberIds = {};
 
-  int _correctFirstTaps = 0;
   int _totalMistakes = 0;
-  int _roundMistakes = 0;
   int _score = 0;
   int _hintsUsed = 0;
   final Stopwatch _stopwatch = Stopwatch();
@@ -226,18 +222,15 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
       _selectedMemberId = null;
       _wrongMemberId = null;
       _isCorrect = null;
-      _roundMistakes = 0;
       _dimmedMemberIds.clear();
 
-      // Determine option count based on difficulty
-      // Level 1: 2 options
-      // Level 2: 3 options
-      // Level 3-4: 4 options
-      // Level 5-6: 5 options
-      // Option count based on user request:
-      // First 2 levels: 2 photos
-      // Subsequent levels (level 3+): 4 photos
-      int desiredOptions = _currentDifficulty <= 2 ? 2 : 4;
+      // Option count based on difficulty & available photos:
+      // Level 1-2: 2 photos
+      // Level 3-4: 4 photos
+      // Level 5-6+: 6 photos (bounded by available photos)
+      int desiredOptions = _currentDifficulty <= 2
+          ? 2
+          : (_currentDifficulty <= 4 ? 4 : 6);
       int optionCount = math.min(desiredOptions, _allMembers.length);
 
       // Select target member avoiding immediate duplicate
@@ -350,9 +343,6 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
         _isProcessingTap = true;
         _selectedMemberId = member.id;
         _isCorrect = true;
-        if (_roundMistakes == 0) {
-          _correctFirstTaps++;
-        }
         _score += 100 + (_currentDifficulty * 20);
       });
 
@@ -364,10 +354,10 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
       final praiseText = praiseTemplate.replaceAll('{name}', _getLocalizedName(member, lang));
       context.read<VoiceService>().speak(praiseText, lang: lang);
 
-      // Show round result briefly, then advance
+      // Show correct tap celebration briefly, then advance to results screen
       Timer(const Duration(milliseconds: 900), () {
         if (!mounted) return;
-        _showRoundResultOverlay(member, isCorrectFirstTry: _roundMistakes == 0);
+        _handleGameComplete();
       });
     } else {
       // Incorrect Tap — block rapid re-tapping the same wrong card for 2s
@@ -376,7 +366,6 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
       setState(() {
         _isProcessingTap = true;
         _totalMistakes++;
-        _roundMistakes++;
         _wrongMemberId = member.id;
       });
 
@@ -407,195 +396,7 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
     }
   }
 
-  /// Shows a brief animated round-result bottom sheet after a correct tap,
-  /// then automatically advances to the next round.
-  void _showRoundResultOverlay(FamilyMember answeredMember, {required bool isCorrectFirstTry}) {
-    if (!mounted) return;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isLastRound = _currentRound + 1 >= _totalRounds;
 
-    showModalBottomSheet(
-      context: context,
-      isDismissible: false,
-      enableDrag: false,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        return Container(
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1A2A1A) : const Color(0xFFF0FDF4),
-            borderRadius: BorderRadius.circular(28),
-            border: Border.all(
-              color: const Color(0xFF16A34A).withValues(alpha: 0.5),
-              width: 1.5,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.18),
-                blurRadius: 20,
-                offset: const Offset(0, -4),
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Round badge
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF16A34A).withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      'Round ${_currentRound + 1} / $_totalRounds',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF16A34A),
-                      ),
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: isCorrectFirstTry
-                          ? const Color(0xFF16A34A).withValues(alpha: 0.15)
-                          : const Color(0xFFD97706).withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          isCorrectFirstTry ? Icons.star_rounded : Icons.star_half_rounded,
-                          size: 14,
-                          color: isCorrectFirstTry ? const Color(0xFF16A34A) : const Color(0xFFD97706),
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          isCorrectFirstTry ? 'Perfect!' : 'Good try!',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: isCorrectFirstTry ? const Color(0xFF16A34A) : const Color(0xFFD97706),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              // Identified person card
-              Row(
-                children: [
-                  // Photo thumbnail
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: SizedBox(
-                      width: 64,
-                      height: 64,
-                      child: _buildMemberImage(answeredMember),
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _getLocalizedName(answeredMember),
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                            color: isDark ? Colors.white : Colors.black87,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF16A34A).withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            _getTranslatedRelation(answeredMember),
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF16A34A),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  // Check icon
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: const BoxDecoration(
-                      color: Color(0xFF16A34A),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Icons.check_rounded, color: Colors.white, size: 22),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              // Score row
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.emoji_events_rounded, color: Color(0xFFD97706), size: 18),
-                  const SizedBox(width: 6),
-                  Text(
-                    'Score: $_score  •  Mistakes: $_totalMistakes',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: isDark ? Colors.white70 : Colors.black54,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              // Next button
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () {
-                    Navigator.of(ctx).pop();
-                    if (!mounted) return;
-                    if (isLastRound) {
-                      _handleGameComplete();
-                    } else {
-                      setState(() { _currentRound++; });
-                      _startNewRound();
-                    }
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF16A34A),
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                  ),
-                  child: Text(
-                    isLastRound ? 'See Results' : 'Next Round →',
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
 
   void _useHint() {
     if (_isProcessingTap || _targetMember == null) return;
@@ -642,12 +443,12 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
     _stopwatch.stop();
     final int completionTime = _stopwatch.elapsed.inSeconds;
 
-    double accuracy = (_correctFirstTaps / _totalRounds) * 100.0;
+    double accuracy = _totalMistakes == 0
+        ? 100.0
+        : math.max(0.0, 100.0 - (_totalMistakes * 25.0));
     int accuracyInt = accuracy.clamp(0.0, 100.0).round();
 
-    final double avgReactionTime = (_totalRounds > 0)
-        ? (completionTime / _totalRounds) * 1000.0
-        : 2000.0;
+    final double avgReactionTime = (completionTime > 0 ? completionTime : 1.0) * 1000.0;
     final double cogScore = (accuracy * _currentDifficulty) -
         (completionTime * 0.3) -
         (_totalMistakes * 5);
@@ -693,8 +494,8 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
           builder: (context) => GameResultsScreen(
-            totalChallenges: _totalRounds,
-            completedChallenges: _totalRounds,
+            totalChallenges: 1,
+            completedChallenges: 1,
             accuracy: accuracyScore,
             currentLevel: _currentDifficulty,
             nextLevel: nextDifficulty,
@@ -906,7 +707,7 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
           children: [
             const SizedBox(height: 8),
 
-            // Spoken & Written Prompt Banner (with Audio Replay Icon and Repeat Voice Button)
+            // Spoken & Written Prompt Banner (with Large Repeat Icon Button)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: Material(
@@ -915,7 +716,7 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
                 borderRadius: BorderRadius.circular(20),
                 color: isDark ? const Color(0xFF261E12) : const Color(0xFFFFFBEB),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
@@ -925,24 +726,17 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
                   ),
                   child: Row(
                     children: [
-                      // Replay Voice Button
-                      InkWell(
-                        onTap: _speakCurrentPrompt,
-                        borderRadius: BorderRadius.circular(24),
-                        child: Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFD97706),
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color: const Color(0xFFD97706).withValues(alpha: 0.35),
-                                blurRadius: 8,
-                                offset: const Offset(0, 3),
-                              ),
-                            ],
-                          ),
-                          child: const Icon(Icons.volume_up_rounded, color: Colors.white, size: 22),
+                      const SizedBox(width: 4),
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFD97706).withValues(alpha: 0.15),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.face_rounded,
+                          color: Color(0xFFD97706),
+                          size: 22,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -957,31 +751,31 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      // Quick Repeat Voice pill
+                      const SizedBox(width: 10),
+                      // Large Prominent Repeat Icon Button
                       InkWell(
                         onTap: _speakCurrentPrompt,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(24),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          width: 48,
+                          height: 48,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFD97706).withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.replay_rounded, size: 14, color: Color(0xFFD97706)),
-                              const SizedBox(width: 4),
-                              Text(
-                                context.tr('repeat_instruction'),
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFFD97706),
-                                ),
+                            color: const Color(0xFFD97706),
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFFD97706).withValues(alpha: 0.4),
+                                blurRadius: 8,
+                                offset: const Offset(0, 3),
                               ),
                             ],
+                          ),
+                          child: const Center(
+                            child: Icon(
+                              Icons.replay_rounded,
+                              color: Colors.white,
+                              size: 28,
+                            ),
                           ),
                         ),
                       ),

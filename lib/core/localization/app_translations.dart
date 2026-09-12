@@ -5121,15 +5121,32 @@ class AppTranslations {
   };
 
   static const Map<String, List<String>> _shortMonths = {
+    'en': ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    'hi': ['जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'],
+    'bn': ['জানু', 'ফেব্রু', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে'],
+    'as': ['জানু', 'ফেব্রু', 'মাৰ্চ', 'এপ্ৰিল', 'মে’', 'জুন', 'জুলাই', 'আগষ্ট', 'ছেপ্টে', 'অক্টো', 'নৱে', 'ডিচে'],
+    'mni': ['জানু', 'ফেব্রু', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে'],
+    'miz': ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
   };
 
   static const Map<String, List<String>> _weekdayLetters = {
+    'en': ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
+    'hi': ['सो', 'मं', 'बु', 'गु', 'शु', 'श', 'र'],
+    'bn': ['সো', 'ম', 'বু', 'বৃ', 'শু', 'শ', 'র'],
+    'as': ['সো', 'ম', 'বু', 'বৃ', 'শু', 'শ', 'দে'],
+    'mni': ['নি', 'লৈ', 'য়ু', 'শ', 'ই', 'থা', 'নো'],
+    'miz': ['T', 'T', 'N', 'N', 'Z', 'I', 'C'],
   };
+
+  static const List<String> _defaultWeekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  static const List<String> _defaultMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  static const List<String> _defaultWeekdayLetters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
   static String getWeekdayLetter(DateTime date, {String? language}) {
     final code = normalizeLangCode(language);
-    final letters = _weekdayLetters[code] ?? _weekdayLetters['en']!;
-    return letters[(date.weekday - 1).clamp(0, 6)];
+    final letters = _weekdayLetters[code] ?? _weekdayLetters['en'] ?? _defaultWeekdayLetters;
+    final index = (date.weekday - 1).clamp(0, letters.length - 1);
+    return letters[index];
   }
 
   static String formatDate(
@@ -5139,11 +5156,13 @@ class AppTranslations {
     bool includeYear = true,
   }) {
     final code = normalizeLangCode(language);
-    final weekdays = _shortWeekdays[code] ?? _shortWeekdays['en']!;
-    final months = _shortMonths[code] ?? _shortMonths['en']!;
+    final weekdays = _shortWeekdays[code] ?? _shortWeekdays['en'] ?? _defaultWeekdays;
+    final months = _shortMonths[code] ?? _shortMonths['en'] ?? _defaultMonths;
 
-    final weekdayStr = weekdays[(date.weekday - 1).clamp(0, 6)];
-    final monthStr = months[(date.month - 1).clamp(0, 11)];
+    final weekdayIdx = (date.weekday - 1).clamp(0, weekdays.length - 1);
+    final monthIdx = (date.month - 1).clamp(0, months.length - 1);
+    final weekdayStr = weekdays[weekdayIdx];
+    final monthStr = months[monthIdx];
     final day = date.day;
     final year = date.year;
 
@@ -5192,8 +5211,8 @@ class AppTranslations {
     Map<String, String>? params,
   }) {
     final code = normalizeLangCode(language);
-    final map = _localizedValues[code] ?? _localizedValues['en']!;
-    var str = map[key] ?? _localizedValues['en']![key] ?? key;
+    final map = _localizedValues[code] ?? _localizedValues['en'] ?? {};
+    var str = map[key] ?? _localizedValues['en']?[key] ?? key;
     if (params != null) {
       params.forEach((k, v) {
         str = str.replaceAll('{$k}', v);

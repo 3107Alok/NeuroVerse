@@ -56,22 +56,42 @@ class GameSession {
   }
 
   factory GameSession.fromMap(Map<String, dynamic> map) {
+    DateTime parsedTimestamp;
+    try {
+      final rawTs = map['timestamp'];
+      if (rawTs == null) {
+        parsedTimestamp = DateTime.now();
+      } else if (rawTs is DateTime) {
+        parsedTimestamp = rawTs;
+      } else if (rawTs is String) {
+        parsedTimestamp = DateTime.tryParse(rawTs) ?? DateTime.now();
+      } else {
+        try {
+          parsedTimestamp = (rawTs as dynamic).toDate();
+        } catch (_) {
+          parsedTimestamp = DateTime.now();
+        }
+      }
+    } catch (_) {
+      parsedTimestamp = DateTime.now();
+    }
+
     return GameSession(
-      id: map['id'],
-      gameId: map['gameId'],
-      patientId: map['patientId'],
-      timestamp: DateTime.parse(map['timestamp']),
-      difficultyLevel: map['difficultyLevel'],
-      score: map['score'],
-      accuracyPercentage: map['accuracyPercentage'],
-      completionTimeSeconds: map['completionTimeSeconds'],
-      mistakes: map['mistakes'],
-      hintsUsed: map['hintsUsed'],
-      isCompleted: map['isCompleted'] ?? true,
-      reactionTimeAverageMs: map['reactionTimeAverageMs']?.toDouble(),
-      cognitiveScore: map['cognitiveScore']?.toDouble(),
-      sessionMood: map['sessionMood'],
-      gameCategory: map['gameCategory'],
+      id: map['id']?.toString() ?? '',
+      gameId: map['gameId']?.toString() ?? '',
+      patientId: map['patientId']?.toString() ?? '',
+      timestamp: parsedTimestamp,
+      difficultyLevel: (map['difficultyLevel'] as num?)?.toInt() ?? 1,
+      score: (map['score'] as num?)?.toInt() ?? 0,
+      accuracyPercentage: (map['accuracyPercentage'] as num?)?.toInt() ?? 0,
+      completionTimeSeconds: (map['completionTimeSeconds'] as num?)?.toInt() ?? 0,
+      mistakes: (map['mistakes'] as num?)?.toInt() ?? 0,
+      hintsUsed: (map['hintsUsed'] as num?)?.toInt() ?? 0,
+      isCompleted: map['isCompleted'] == true,
+      reactionTimeAverageMs: (map['reactionTimeAverageMs'] as num?)?.toDouble(),
+      cognitiveScore: (map['cognitiveScore'] as num?)?.toDouble(),
+      sessionMood: map['sessionMood']?.toString(),
+      gameCategory: map['gameCategory']?.toString(),
     );
   }
 }
