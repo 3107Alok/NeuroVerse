@@ -33,13 +33,13 @@ class GameHubTab extends StatelessWidget {
     final userLang = context.watch<AppProvider>().userLanguage;
     final isRegional = AppTranslations.normalizeLangCode(userLang) != 'en';
 
-    // Generous responsive aspect ratio: prevents any overflow while allowing larger icons
-    double gridRatio = 0.76;
+    // Slightly more compact responsive aspect ratio to decrease card size as requested
+    double gridRatio = 0.83;
     if (isRegional || textScale > 1.05) {
-      gridRatio = 0.72;
+      gridRatio = 0.79;
     }
     if (screenW < 360) {
-      gridRatio = 0.68;
+      gridRatio = 0.74;
     }
 
     return SafeArea(
@@ -219,19 +219,19 @@ class GameHubTab extends StatelessWidget {
             );
           },
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 8.0),
+            padding: const EdgeInsets.symmetric(horizontal: 9.0, vertical: 7.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Enriched illustration container with larger icon
+                // Slightly decreased illustration container (64x64, icon size 52)
                 Container(
-                  width: 74,
-                  height: 74,
+                  width: 64,
+                  height: 64,
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
                     color: isDark ? const Color(0xFF263238) : Colors.white,
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(16),
                     border: Border.all(
                       color: borderColor.withValues(alpha: 0.8),
                       width: 1.2,
@@ -239,7 +239,7 @@ class GameHubTab extends StatelessWidget {
                     boxShadow: [
                       BoxShadow(
                         color: accentColor.withValues(alpha: isDark ? 0.2 : 0.08),
-                        blurRadius: 8,
+                        blurRadius: 6,
                         offset: const Offset(0, 2),
                       ),
                     ],
@@ -247,17 +247,17 @@ class GameHubTab extends StatelessWidget {
                   child: Center(
                     child: GameHubIllustration(
                       visual: visual,
-                      size: 60,
+                      size: 52,
                     ),
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 5),
 
                 // Category tag (First point only)
                 Text(
                   category.contains('•') ? category.split('•').first.trim() : category,
                   style: TextStyle(
-                    fontSize: 10.0,
+                    fontSize: 9.5,
                     fontWeight: FontWeight.w600,
                     color: accentColor,
                     letterSpacing: 0.1,
@@ -271,14 +271,14 @@ class GameHubTab extends StatelessWidget {
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 14.0,
+                    fontSize: 13.5,
                     fontWeight: FontWeight.bold,
                     color: isDark ? Colors.white : const Color(0xFF1B3B36),
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 5),
+                const SizedBox(height: 4),
 
                 // Clean stress-free action row (No numeric level shown)
                 Row(
@@ -287,21 +287,21 @@ class GameHubTab extends StatelessWidget {
                     Text(
                       context.tr('play_now'),
                       style: TextStyle(
-                        fontSize: 11.0,
+                        fontSize: 10.5,
                         fontWeight: FontWeight.w700,
                         color: accentColor,
                       ),
                     ),
                     Container(
-                      width: 22,
-                      height: 22,
+                      width: 20,
+                      height: 20,
                       decoration: BoxDecoration(
                         color: accentColor,
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
                             color: accentColor.withValues(alpha: 0.3),
-                            blurRadius: 4,
+                            blurRadius: 3,
                             offset: const Offset(0, 1),
                           ),
                         ],
@@ -309,7 +309,7 @@ class GameHubTab extends StatelessWidget {
                       child: const Center(
                         child: Icon(
                           Icons.play_arrow_rounded,
-                          size: 15,
+                          size: 14,
                           color: Colors.white,
                         ),
                       ),

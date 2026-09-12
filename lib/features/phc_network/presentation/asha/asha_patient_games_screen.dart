@@ -404,16 +404,16 @@ class _AshaPatientGamesScreenState extends State<AshaPatientGamesScreen> {
     final subtitleColor = isDark ? Colors.white70 : const Color(0xFF4A6B63);
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
       decoration: BoxDecoration(
         color: cardBgColor,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: borderColor, width: 1.4),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: borderColor, width: 1.3),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
           ),
         ],
       ),
@@ -425,27 +425,27 @@ class _AshaPatientGamesScreenState extends State<AshaPatientGamesScreen> {
             children: [
               // Game Illustration Visual
               Container(
-                width: 66,
-                height: 66,
+                width: 58,
+                height: 58,
                 decoration: BoxDecoration(
                   color: isDark ? Colors.black26 : Colors.white,
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: borderColor, width: 1),
                   boxShadow: [
                     BoxShadow(
                       color: accentColor.withValues(alpha: 0.15),
-                      blurRadius: 8,
-                      offset: const Offset(0, 3),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
                     ),
                   ],
                 ),
                 alignment: Alignment.center,
                 child: GameHubIllustration(
                   visual: visual,
-                  size: 50,
+                  size: 46,
                 ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

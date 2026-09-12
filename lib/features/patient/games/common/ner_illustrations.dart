@@ -1057,6 +1057,45 @@ class GameHubIllustration extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (visual == GameHubVisual.faceRecall) {
+      return SizedBox(
+        width: size,
+        height: size,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(size * 0.20),
+          child: Image.asset(
+            'assets/images/game_icon_face_recall.png',
+            width: size,
+            height: size,
+            fit: BoxFit.contain,
+            errorBuilder: (c, e, s) => CustomPaint(
+              size: Size(size, size),
+              painter: _GameHubPainter(visual: visual),
+            ),
+          ),
+        ),
+      );
+    }
+    if (visual == GameHubVisual.memoryRecall) {
+      return SizedBox(
+        width: size,
+        height: size,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(size * 0.20),
+          child: Image.asset(
+            'assets/images/game_icon_object_finder.png',
+            width: size,
+            height: size,
+            fit: BoxFit.contain,
+            errorBuilder: (c, e, s) => CustomPaint(
+              size: Size(size, size),
+              painter: _GameHubPainter(visual: visual),
+            ),
+          ),
+        ),
+      );
+    }
+
     return SizedBox(
       width: size,
       height: size,
