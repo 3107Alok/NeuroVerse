@@ -255,28 +255,40 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
     });
 
     // Announce voice prompt after UI renders with slight delay for route/round transition
-    Future.delayed(const Duration(milliseconds: 500), () {
+    Future.delayed(const Duration(milliseconds: 600), () {
       if (mounted) {
         _speakCurrentPrompt();
       }
     });
   }
 
+  static const Map<String, String> _relationNameToKey = {
+    'son': 'rel_son',
+    'daughter': 'rel_daughter',
+    'wife': 'rel_wife',
+    'husband': 'rel_husband',
+    'grandson': 'rel_grandson',
+    'granddaughter': 'rel_granddaughter',
+    'brother': 'rel_brother',
+    'sister': 'rel_sister',
+    'mother': 'rel_mother',
+    'father': 'rel_father',
+    'friend': 'rel_friend',
+    'caregiver': 'rel_caregiver',
+  };
+
   String _getTranslatedRelation(FamilyMember member, [String? targetLang]) {
     final rawLang = targetLang ??
         context.read<AppProvider>().userLanguage ??
         'en';
     final lang = AppTranslations.normalizeLangCode(rawLang);
-    if (lang == 'en') {
-      if (member.relationKey.isNotEmpty) {
-        final tr = AppTranslations.get('en', member.relationKey);
-        if (tr.isNotEmpty && tr != member.relationKey) return tr;
-      }
-      return member.relation;
-    }
-    if (member.relationKey.isNotEmpty) {
-      final tr = AppTranslations.get(lang, member.relationKey);
-      if (tr.isNotEmpty && tr != member.relationKey) return tr;
+    final key = member.relationKey.isNotEmpty
+        ? member.relationKey
+        : (_relationNameToKey[member.relation.toLowerCase().trim()] ?? '');
+
+    if (key.isNotEmpty) {
+      final tr = AppTranslations.get(lang, key);
+      if (tr.isNotEmpty && tr != key) return tr;
     }
     return member.relation;
   }
@@ -320,8 +332,9 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
           .replaceAll('{relation}', voiceRel)
           .replaceAll('{name}', voiceName);
 
-      // Speak dynamic prompt with name & relation (e.g. "Tap on the photo of your son Rohan")
-      context.read<VoiceService>().speak(prompt, lang: voiceLang);
+      debugPrint("FaceRecall: Speaking prompt in $voiceLang: '$prompt'");
+      final voiceService = _voiceService ?? context.read<VoiceService>();
+      voiceService.speak(prompt, lang: voiceLang);
     } catch (e) {
       debugPrint("FaceRecall: Voice error: $e");
     }
@@ -346,15 +359,7 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
         _score += 100 + (_currentDifficulty * 20);
       });
 
-      // Spoken praise in Voice Language
-      String praiseTemplate = AppTranslations.get(lang, 'voice_praise_correct');
-      if (praiseTemplate.isEmpty || praiseTemplate == 'voice_praise_correct') {
-        praiseTemplate = 'Great job! This is {name}.';
-      }
-      final praiseText = praiseTemplate.replaceAll('{name}', _getLocalizedName(member, lang));
-      context.read<VoiceService>().speak(praiseText, lang: lang);
-
-      // Show correct tap celebration briefly, then advance to results screen
+      // Show correct tap visual celebration briefly, then advance to results screen
       Timer(const Duration(milliseconds: 900), () {
         if (!mounted) return;
         _handleGameComplete();

@@ -812,7 +812,7 @@ class _PatientHomeTabState extends State<PatientHomeTab>
                   icon: Icons.psychology_rounded,
                   themeTag: context.tr('tag_tea_estates'),
                   visual: GameHubVisual.memoryMatch,
-                  gameWidget: MemoryMatchScreen(difficulty: mmLevel),
+                  gameBuilder: () => MemoryMatchScreen(difficulty: mmLevel),
                 ),
               ),
             );
@@ -837,11 +837,11 @@ class _PatientHomeTabState extends State<PatientHomeTab>
                 builder: (context) => GameIntroScreen(
                   title: context.tr('face_recall'),
                   description: context.tr('desc_face_recall'),
-                  challengeCount: 5,
+                  challengeCount: 1,
                   icon: Icons.family_restroom_rounded,
                   themeTag: context.tr('tag_family_faces'),
                   visual: GameHubVisual.faceRecall,
-                  gameWidget: FaceRecallScreen(difficulty: frLevel),
+                  gameBuilder: () => FaceRecallScreen(difficulty: frLevel),
                 ),
               ),
             );
@@ -870,7 +870,7 @@ class _PatientHomeTabState extends State<PatientHomeTab>
                   icon: Icons.extension_rounded,
                   themeTag: context.tr('tag_root_bridge'),
                   visual: GameHubVisual.patternPath,
-                  gameWidget: PatternPathScreen(difficulty: ppLevel),
+                  gameBuilder: () => PatternPathScreen(difficulty: ppLevel),
                 ),
               ),
             );
@@ -899,7 +899,7 @@ class _PatientHomeTabState extends State<PatientHomeTab>
                   icon: Icons.record_voice_over_rounded,
                   themeTag: context.tr('tag_heritage_echoes'),
                   visual: GameHubVisual.memoryRecall,
-                  gameWidget: MemoryRecallScreen(difficulty: mrLevel),
+                  gameBuilder: () => MemoryRecallScreen(difficulty: mrLevel),
                 ),
               ),
             );

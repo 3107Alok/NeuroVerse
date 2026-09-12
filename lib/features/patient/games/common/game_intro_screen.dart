@@ -33,7 +33,8 @@ class GameIntroScreen extends StatefulWidget {
   final String description;
   final int challengeCount;
   final IconData icon;
-  final Widget gameWidget;
+  final Widget? gameWidget;
+  final Widget Function()? gameBuilder;
   final String? themeTag;
   final String? themeSubtitle;
   final List<String>? howToPlaySteps;
@@ -45,12 +46,13 @@ class GameIntroScreen extends StatefulWidget {
     required this.description,
     required this.challengeCount,
     this.icon = Icons.psychology_rounded,
-    required this.gameWidget,
+    this.gameWidget,
+    this.gameBuilder,
     this.themeTag,
     this.themeSubtitle,
     this.howToPlaySteps,
     this.visual,
-  });
+  }) : assert(gameWidget != null || gameBuilder != null, 'Either gameWidget or gameBuilder must be provided');
 
   @override
   State<GameIntroScreen> createState() => _GameIntroScreenState();
@@ -622,8 +624,11 @@ class _GameIntroScreenState extends State<GameIntroScreen> {
                                 await _voiceService?.stopSpeaking();
                               } catch (_) {}
                               if (!context.mounted) return;
+                              final Widget targetGame = widget.gameBuilder != null
+                                  ? widget.gameBuilder!()
+                                  : widget.gameWidget!;
                               Navigator.of(context).pushReplacement(
-                                MaterialPageRoute(builder: (context) => widget.gameWidget),
+                                MaterialPageRoute(builder: (context) => targetGame),
                               );
                             },
                             style: ElevatedButton.styleFrom(

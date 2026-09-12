@@ -54,5 +54,10 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+        <package android:name="com.google.android.googlequicksearchbox" />
+        <package android:name="com.google.android.tts" />
+        <package android:name="com.samsung.android.bixby.agent" />
+        <package android:name="com.samsung.android.svoiceime" />
+        <package android:name="com.samsung.android.honeyboard" />
     </queries>
 </manifest>

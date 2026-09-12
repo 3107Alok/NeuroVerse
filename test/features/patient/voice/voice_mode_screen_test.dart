@@ -13,6 +13,7 @@ class FakeVoiceService extends VoiceService {
   Function(String)? listeningCallback;
   String? lastSpokenKey;
   String? lastSpokenText;
+  String? lastSpokenLang;
 
   @override
   Future<bool> startListening(Function(String) onResult, {Function(String)? onPartialResult, String? lang}) async {
@@ -32,12 +33,14 @@ class FakeVoiceService extends VoiceService {
   @override
   Future<void> speak(String text, {String? lang, bool wait = false}) async {
     lastSpokenText = text;
+    lastSpokenLang = lang;
   }
 
   @override
   Future<void> speakKey(String audioKey, {String lang = 'hi', String? fallbackText, bool wait = false}) async {
     lastSpokenKey = audioKey;
     lastSpokenText = fallbackText;
+    lastSpokenLang = lang;
   }
 }
 
@@ -308,5 +311,151 @@ void main() {
       await tester.pump(const Duration(milliseconds: 2500));
       expect(find.byType(GameIntroScreen), findsOneWidget);
     });
+
+    testWidgets('Responds in English when user speaks English, even if settings voice language is Hindi', (tester) async {
+      final appProvider = AppProvider()..setVoiceLanguage('hi');
+      final fakeVoice = FakeVoiceService();
+
+      await tester.pumpWidget(createTestWidget(
+        child: const VoiceModeScreen(),
+        appProvider: appProvider,
+        voiceService: fakeVoice,
+      ));
+      await tester.pump();
+
+      expect(fakeVoice.listeningCallback, isNotNull);
+
+      // User speaks English
+      fakeVoice.listeningCallback!("Hello, how are you today?");
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(fakeVoice.lastSpokenKey, equals('how_are_you'));
+      expect(fakeVoice.lastSpokenText, contains('doing great'));
+    });
+
+    testWidgets('Responds in English when user speaks English phrases transcribed phonetically by Hindi STT', (tester) async {
+      final appProvider = AppProvider()..setVoiceLanguage('hi');
+      final fakeVoice = FakeVoiceService();
+
+      await tester.pumpWidget(createTestWidget(
+        child: const VoiceModeScreen(),
+        appProvider: appProvider,
+        voiceService: fakeVoice,
+      ));
+      await tester.pump();
+
+      expect(fakeVoice.listeningCallback, isNotNull);
+
+      // Hindi STT transcribed English sentence phonetically into Devanagari
+      fakeVoice.listeningCallback!("हाउ आर यू");
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(fakeVoice.lastSpokenKey, equals('how_are_you'));
+      expect(fakeVoice.lastSpokenText, contains('doing great'));
+      expect(fakeVoice.lastSpokenLang, equals('en'));
+    });
+
+    testWidgets('Responds in Hindi when user speaks Hindi, even if settings voice language is English', (tester) async {
+      final appProvider = AppProvider()..setVoiceLanguage('en');
+      final fakeVoice = FakeVoiceService();
+
+      await tester.pumpWidget(createTestWidget(
+        child: const VoiceModeScreen(),
+        appProvider: appProvider,
+        voiceService: fakeVoice,
+      ));
+      await tester.pump();
+
+      expect(fakeVoice.listeningCallback, isNotNull);
+
+      // User speaks Hindi in Devanagari
+      fakeVoice.listeningCallback!("नमस्ते आप कैसे हो");
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(fakeVoice.lastSpokenKey, equals('how_are_you'));
+      expect(fakeVoice.lastSpokenText, contains('मैं बिल्कुल ठीक हूँ'));
+      expect(fakeVoice.lastSpokenLang, equals('hi'));
+
+      // User speaks Hindi in Hinglish (transcribed by English STT)
+      fakeVoice.listeningCallback!("namaste kaise ho");
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(fakeVoice.lastSpokenKey, equals('how_are_you'));
+      expect(fakeVoice.lastSpokenText, contains('मैं बिल्कुल ठीक हूँ'));
+      expect(fakeVoice.lastSpokenLang, equals('hi'));
+    });
+
+    testWidgets('Responds in Bengali when user speaks Bengali, independent of voice settings', (tester) async {
+      final appProvider = AppProvider()..setVoiceLanguage('en');
+      final fakeVoice = FakeVoiceService();
+
+      await tester.pumpWidget(createTestWidget(
+        child: const VoiceModeScreen(),
+        appProvider: appProvider,
+        voiceService: fakeVoice,
+      ));
+      await tester.pump();
+
+      // Bengali speech
+      fakeVoice.listeningCallback!("নমস্কার কেমন আছেন");
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(fakeVoice.lastSpokenKey, equals('how_are_you'));
+      expect(fakeVoice.lastSpokenText, contains('আমি খুব ভালো আছি'));
+      expect(fakeVoice.lastSpokenLang, equals('bn'));
+    });
+
+    testWidgets('Responds in Assamese when user speaks Assamese', (tester) async {
+      final appProvider = AppProvider()..setVoiceLanguage('en');
+      final fakeVoice = FakeVoiceService();
+
+      await tester.pumpWidget(createTestWidget(
+        child: const VoiceModeScreen(),
+        appProvider: appProvider,
+        voiceService: fakeVoice,
+      ));
+      await tester.pump();
+
+      // Assamese speech with distinct characters 'ৰ'
+      fakeVoice.listeningCallback!("নমস্কাৰ কেনে আছে");
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(fakeVoice.lastSpokenKey, equals('how_are_you'));
+      expect(fakeVoice.lastSpokenText, contains('মই বঢ়িয়া আছোঁ'));
+      expect(fakeVoice.lastSpokenLang, equals('as'));
+    });
+
+    testWidgets('Responds in Manipuri when user speaks Manipuri', (tester) async {
+      final appProvider = AppProvider()..setVoiceLanguage('en');
+      final fakeVoice = FakeVoiceService();
+
+      await tester.pumpWidget(createTestWidget(
+        child: const VoiceModeScreen(),
+        appProvider: appProvider,
+        voiceService: fakeVoice,
+      ));
+      await tester.pump();
+
+      // Manipuri speech
+      fakeVoice.listeningCallback!("খুরুমজরি করম্না তৌরি");
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(fakeVoice.lastSpokenKey, equals('how_are_you'));
+      expect(fakeVoice.lastSpokenText, contains('ঐ য়াম্না ফরে'));
+      expect(fakeVoice.lastSpokenLang, equals('mni'));
+    });
+
+    testWidgets('Responds in Mizo when user speaks Mizo', (tester) async {
+      final appProvider = AppProvider()..setVoiceLanguage('hi');
+      final fakeVoice = FakeVoiceService();
+
+      await tester.pumpWidget(createTestWidget(
+        child: const VoiceModeScreen(),
+        appProvider: appProvider,
+        voiceService: fakeVoice,
+      ));
+      await tester.pump();
+
+      // Mizo speech
+      fakeVoice.listeningCallback!("Chibai engtin nge i awm");
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(fakeVoice.lastSpokenKey, equals('how_are_you'));
+      expect(fakeVoice.lastSpokenText, contains('Ka tha lutuk e'));
+      expect(fakeVoice.lastSpokenLang, equals('miz'));
+    });
   });
 }
+

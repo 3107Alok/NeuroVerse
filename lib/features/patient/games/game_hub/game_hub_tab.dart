@@ -213,7 +213,7 @@ class GameHubTab extends StatelessWidget {
                   icon: Icons.psychology_rounded,
                   themeTag: themeTag,
                   visual: visual,
-                  gameWidget: screenBuilder(),
+                  gameBuilder: screenBuilder,
                 ),
               ),
             );

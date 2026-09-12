@@ -33,7 +33,26 @@ class _VoiceModeScreenState extends State<VoiceModeScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _voiceService = context.read<VoiceService>();
+    final vs = context.read<VoiceService>();
+    if (_voiceService != vs) {
+      _voiceService = vs;
+      _voiceService!.onListeningStateChanged = (isListening) {
+        if (!mounted) return;
+        if (!isListening && !_isAssistantSpeaking && !_isProcessing) {
+          setState(() {
+            _isListening = false;
+            _spokenText = context.tr('ready_to_listen');
+          });
+          _controller.stop();
+          _controller.reset();
+        } else if (isListening && !_isListening && !_isAssistantSpeaking && !_isProcessing) {
+          setState(() {
+            _isListening = true;
+          });
+          _controller.repeat(reverse: true);
+        }
+      };
+    }
     if (_spokenText.isEmpty) {
       _spokenText = context.tr('speak_now');
     }
@@ -100,6 +119,121 @@ class _VoiceModeScreenState extends State<VoiceModeScreen>
     }
   }
 
+  String _detectInputLanguage(String text, {String fallback = 'hi'}) {
+    final clean = text.trim();
+    if (clean.isEmpty) return fallback;
+    final lower = clean.toLowerCase();
+
+    // 1. Check Eastern Indic Script (Bengali / Assamese / Manipuri)
+    if (RegExp(r'[\u0980-\u09FF]').hasMatch(clean)) {
+      // 1A. Assamese distinct characters ('ৰ' U+09F0, 'ৱ' U+09F1) & distinct words
+      if (clean.contains('ৰ') || clean.contains('ৱ') ||
+          lower.contains('নমস্কাৰ') || lower.contains('কেনে') || lower.contains('আছোঁ') ||
+          lower.contains('আছা') || lower.contains('ভালে') || lower.contains('খেলোঁ') ||
+          lower.contains('ধেমেলীয়া') || lower.contains('চাহ') || lower.contains('আমনি') ||
+          lower.contains('মৰমলগা') || lower.contains('বৰ') || lower.contains('ধুনীয়া') ||
+          lower.contains('আৰম্ভ') || lower.contains('কৰক') || lower.contains('কৰোঁ')) {
+        return 'as';
+      }
+
+      // 1B. Manipuri distinct words (in Bengali script)
+      if (lower.contains('খুরুমজরি') || lower.contains('করম্না') || lower.contains('শান্নবা') ||
+          lower.contains('শান্নসি') || lower.contains('মৈতৈ') || lower.contains('ঙসি') ||
+          lower.contains('য়াম্না') || lower.contains('ফরে') || lower.contains('ফৈ') ||
+          lower.contains('হৌরে') || lower.contains('হৌসিগে') || lower.contains('ৱারী') ||
+          lower.contains('পোৎশক') || lower.contains('মাইখাঙ') || lower.contains('লম্বী') ||
+          lower.contains('চান্নহল্লু') || lower.contains('নিংশিংউ') || lower.contains('ৱাগনু') ||
+          lower.contains('থকলব্রা') || lower.contains('অদোম') || lower.contains('মোমোনোকনা')) {
+        return 'mni';
+      }
+
+      // 1C. Standard Bengali
+      return 'bn';
+    }
+
+    // 2. Check Devanagari script (Hindi vs Devanagari-transcribed English)
+    if (RegExp(r'[\u0900-\u097F]').hasMatch(clean)) {
+      // Distinct Hindi words that prove the sentence is Hindi even if a common greeting like "हेलो" is used
+      final bool hasDistinctHindiWords = RegExp(r'(नमस्ते|प्रणाम|कैसी|कैसे|कैसा|हालचाल|चाय|नाश्ता|नास्ता|पीली|पी ली|पिया|पानी|खाना|चुटकुला|चुटकुले|हंसाओ|हँसाओ|हंसी|हँसी|मजाक|डर|घबराहट|परेशान|बेचैन|उदास|तारीफ|प्यारे|प्यारी|शाबाश|बढ़िया|बढिया|तैयार|शुरू|शुरु|चलो|खेलो|खेलना|पहचानो|पहचानिए|पहचानीय|परिवार|चेहरा|तस्वीर|चित्र|ढूंढो|ढूंढ|ढूँढ|खोजो|खोज|वस्तु|रास्ता|रास्ते|पत्थर|पुल|जोड़ी|जोड़े|ताश|अकेला|अकेली|थक|सुनाओ|सुनाइए|बताओ|बताइए|मदद|कहा|बताइए|करो|करेंगे|करूँ|हूँ|हैं|हो)').hasMatch(clean);
+
+      // Distinct English phrases transcribed phonetically by Hindi STT
+      final bool isDevanagariEnglish =
+          lower.contains('हाउ आर यू') || lower.contains('हाउ आर यु') ||
+          lower.contains('हू आर यू') || lower.contains('हू आर यु') ||
+          lower.contains('गुड मॉर्निंग') || lower.contains('गुड इवर्निंग') ||
+          lower.contains('गुड नाईट') || lower.contains('गुड आफ्टरनून') ||
+          lower.contains('व्हाट कैन') || lower.contains('व्हाट इस') ||
+          lower.contains('कैन यू') || lower.contains('टेल मी') ||
+          lower.contains('हेल्प मी') || lower.contains('थैंक यू') ||
+          lower.contains('थैंक्यू') || lower.contains('थैंक्स') ||
+          lower.contains('आई ऍम') || lower.contains('आई एम') ||
+          lower.contains('स्टार्ट गेम') || lower.contains('प्ले गेम') || lower.contains('ओपन गेम') ||
+          lower.contains('स्टार्ट फेस') || lower.contains('फेस रिकॉल') || lower.contains('ओपन फेस') ||
+          lower.contains('स्टार्ट कार्ड') || lower.contains('कार्ड मैच') || lower.contains('मेमोरी मैच') || lower.contains('ओपन कार्ड') ||
+          lower.contains('स्टार्ट पैटर्न') || lower.contains('पैटर्न पाथ') || lower.contains('ओपन पैटर्न') ||
+          lower.contains('स्टार्ट ऑब्जेक्ट') || lower.contains('ऑब्जेक्ट फाइंडर') || lower.contains('ओपन ऑब्जेक्ट') ||
+          lower.contains('नाइस टू मीट') || lower.contains('व्हाट्स अप') ||
+          ((lower == 'हेलो' || lower == 'हैलो' || lower == 'हाय' || lower == 'जोक' ||
+            lower == 'कार्ड्स' || lower == 'गेम' || lower == 'फाइन' || lower == 'ओके' ||
+            lower == 'श्योर' || lower == 'यस' || lower == 'नो') && !hasDistinctHindiWords);
+
+      if (isDevanagariEnglish && !hasDistinctHindiWords) {
+        return 'en';
+      }
+
+      return 'hi';
+    }
+
+    // 3. Latin script text: Mizo, Manipuri, Assamese, Bengali, Hinglish, or English
+
+    // 3A. Mizo vocabulary in Latin script
+    if (RegExp(r'\b(chibai|engtin|vawiin|thingpui|damlo|thluak|lutuk|hriatrengna|khawngaihin|lungngai|fiamthu|inmil|hmet|rawh|hmel|tan|khel|ning|suh|awm|thawk|fel|hlim|ka tha|ngaithla)\b', caseSensitive: false).hasMatch(lower)) {
+      return 'miz';
+    }
+
+    // 3B. Romanized Manipuri
+    if (RegExp(r'\b(khurumjari|karamna|touri|shannasi|shannaba|houre|meitei|ngasi|yamna|phare|waree|wari|thoklabra|fagi|phagi|waganu|maikhang|ningshingu|potshak|lambi)\b', caseSensitive: false).hasMatch(lower)) {
+      return 'mni';
+    }
+
+    // 3C. Romanized Assamese
+    if (RegExp(r'\b(nomoskar|kene|asa|aso|arombho|korok|chah|dhemeliya|amoni|napabo|mormologa|dhuniya)\b', caseSensitive: false).hasMatch(lower)) {
+      return 'as';
+    }
+
+    // 3D. Romanized Bengali
+    if (RegExp(r'\b(kemon|achen|acho|bhalo|achi|khela|korun|koutuk|bolun|dhonnobad|ekla|bhoy|shuru|korbo)\b', caseSensitive: false).hasMatch(lower)) {
+      return 'bn';
+    }
+
+    // 3E. Hinglish (Hindi words in Latin script)
+    final bool hasStrongHinglish = RegExp(r'\b(namaste|namaskar|pranam|kaise|kese|kaisi|kaisa|haal|chal|chai|chaha|nashta|nasta|peeli|peli|piya|pani|khana|kha|akela|akeli|shabaash|shabash|badiya|badhiya|pyare|pyari|haan|han|taiyar|shuru|chalo|chal|karo|kare|karoge|karna|sunao|suno|batao|bataiye|accha|achha|theek|thik|parivar|chehra|dost|madad|mera|meri|mere|mujhe|mujhko|tum|tumhara|aap|ap|hum|humara|bhai|yaar|yrr|pehechan|pahchan|dhundo|dhoond|rasta|patthar|pul|jodi|tash|udas|darr|dar|ghabrahat|ghabra|bechain|tension|pareshan|bolo|bol|raha|rahi|rahe|kuch|nahi|mat|acha|shukriya|dhanyawad|khel|khela|khelna|khelo|khelein|chalu|chalao|chutkula|kahani|kavita|dawai|tasveer|tasvir|mitra|baat|kisko|kiske|kisi|kyu|kyun|kab|kahan|kaha|kidhar|sahi|galat|kaun|dekho|dekh)\b', caseSensitive: false).hasMatch(lower);
+
+    // 3F. Pure English phrases and vocabulary
+    final bool isEnglish = RegExp(r'\b(how are you|who are you|good morning|good evening|good night|thank you|thanks|please|help me|start game|open game|face recall|card match|memory match|pattern path|object finder|tell me|joke|jokes|i am|what can you|what is|can you|play game|hello|hi|hey|awesome|wonderful|bored|boring|happy|sad|nervous|anxious|tea|fine|yes|no|sure|ok|okay)\b', caseSensitive: false).hasMatch(lower);
+
+    if (hasStrongHinglish && !isEnglish) {
+      return 'hi';
+    }
+
+    if (isEnglish) {
+      return 'en';
+    }
+
+    if (hasStrongHinglish) {
+      return 'hi';
+    }
+
+    // Check individual English vocabulary words
+    if (RegExp(r'\b(hello|hi|hey|how|who|what|where|when|why|can|will|do|did|tell|say|play|game|games|start|open|face|recall|card|cards|match|matching|pattern|path|object|finder|family|friend|friends|photo|photos|bored|happy|sad|fine|calm|day|me|my|your|you|the|is|are|am)\b', caseSensitive: false).hasMatch(lower)) {
+      return 'en';
+    }
+
+    // 4. Default fallback to app voice setting if nothing could be determined
+    final cleanFallback = AppTranslations.normalizeLangCode(fallback);
+    return cleanFallback;
+  }
+
   Future<void> _processVoiceText(String text) async {
     if (!mounted || _isProcessing) return;
     _isProcessing = true;
@@ -116,12 +250,12 @@ class _VoiceModeScreenState extends State<VoiceModeScreen>
         _isListening = false;
         _isAssistantSpeaking = false;
       });
-    _controller.stop();
-    _controller.reset();
+      _controller.stop();
+      _controller.reset();
 
-    // Brief processing delay
-    await Future.delayed(const Duration(milliseconds: 350));
-    if (!mounted) return;
+      // Brief processing delay
+      await Future.delayed(const Duration(milliseconds: 350));
+      if (!mounted) return;
 
       final appProvider = context.read<AppProvider>();
       final defaultVoiceLang = appProvider.voiceLanguage ?? appProvider.userLanguage ?? 'hi';
@@ -136,34 +270,8 @@ class _VoiceModeScreenState extends State<VoiceModeScreen>
           .trim();
       final lowerText = cleanText.toLowerCase();
 
-      // Smart Multi-lingual Auto-Detection
-      String targetLang = defaultVoiceLang;
-      if (lowerText.contains('নমস্কার') || lowerText.contains('কেমন') || lowerText.contains('ভয়') || 
-          lowerText.contains('অস্বস্তি') || lowerText.contains('খেলা') || lowerText.contains('kemon') || lowerText.contains('bhalo')) {
-        targetLang = 'bn';
-      } else if (lowerText.contains('নমস্কাৰ') || lowerText.contains('কেনে') || lowerText.contains('অস্থিৰ') || 
-                 lowerText.contains('খেল') || lowerText.contains('আছোঁ') || lowerText.contains('nomoskar')) {
-        targetLang = 'as';
-      } else if (lowerText.contains('খুরুমজরি') || lowerText.contains('করম্না') || lowerText.contains('শান্নবা') || 
-                 lowerText.contains('khurumjari') || lowerText.contains('touri')) {
-        targetLang = 'mni';
-      } else if (lowerText.contains('chibai') || lowerText.contains('lungngai') || lowerText.contains('tan') || 
-                 lowerText.contains('engtin') || lowerText.contains('vawiin')) {
-        targetLang = 'miz';
-      } else if (lowerText.contains('नमस्ते') || lowerText.contains('डर') || lowerText.contains('घबराहट') || 
-                 lowerText.contains('khelna') || lowerText.contains('khel') || lowerText.contains('mujhe') || 
-                 lowerText.contains('karo') || lowerText.contains('hai') || lowerText.contains('kaise') || 
-                 lowerText.contains('darr') || lowerText.contains('udas') || lowerText.contains('shuru') ||
-                 lowerText.contains('चाय') || lowerText.contains('चुटकुला') || lowerText.contains('ऑब्जेक्ट') ||
-                 lowerText.contains('पैटर्न') || lowerText.contains('कार्ड') || lowerText.contains('खेल')) {
-        targetLang = 'hi';
-      } else if (lowerText.contains('hello') || lowerText.contains('hi') || lowerText.contains('anxious') || 
-                 lowerText.contains('nervous') || lowerText.contains('start') || lowerText.contains('card') || 
-                 lowerText.contains('object') || lowerText.contains('pattern') || lowerText.contains('memory')) {
-        if (defaultVoiceLang.toLowerCase().contains('en') || lowerText.contains('hello') || lowerText.contains('start')) {
-          targetLang = 'en';
-        }
-      }
+      // Smart Multi-lingual Auto-Detection based on input speech (independent of settings)
+      final String targetLang = _detectInputLanguage(cleanText, fallback: defaultVoiceLang);
 
       String response = "I'm listening and here to support you.";
       String? audioKey;
@@ -226,11 +334,11 @@ class _VoiceModeScreenState extends State<VoiceModeScreen>
             builder: (context) => GameIntroScreen(
               title: context.tr('face_recall'),
               description: context.tr('desc_face_recall'),
-              challengeCount: 5,
+              challengeCount: 1,
               icon: Icons.family_restroom_rounded,
               themeTag: context.tr('tag_family_faces'),
               visual: GameHubVisual.faceRecall,
-              gameWidget: FaceRecallScreen(difficulty: diff),
+              gameBuilder: () => FaceRecallScreen(difficulty: diff),
             ),
           ));
         }
@@ -611,6 +719,8 @@ class _VoiceModeScreenState extends State<VoiceModeScreen>
       }
       // 10. How Are You
       else if (lowerText.contains('how are you') ||
+               lowerText.contains('हाउ आर यू') ||
+               lowerText.contains('हाउ आर यु') ||
                lowerText.contains('kaise ho') ||
                lowerText.contains('कैसे हो') ||
                lowerText.contains('kese ho') ||
@@ -644,6 +754,10 @@ class _VoiceModeScreenState extends State<VoiceModeScreen>
       // 11. Greetings
       else if (lowerText.contains('hello') ||
                lowerText.contains('हेलो') ||
+               lowerText.contains('हैलो') ||
+               lowerText.contains('हू आर यू') ||
+               lowerText.contains('हू आर यु') ||
+               lowerText.contains('गुड मॉर्निंग') ||
                lowerText.contains('hi') ||
                lowerText.contains('हाय') ||
                lowerText.contains('namaste') ||
@@ -798,8 +912,11 @@ class _VoiceModeScreenState extends State<VoiceModeScreen>
     WidgetsBinding.instance.removeObserver(this);
     _autoListenTimer?.cancel();
     _controller.dispose();
-    _voiceService?.stopListening();
-    _voiceService?.stopSpeaking();
+    if (_voiceService != null) {
+      _voiceService!.onListeningStateChanged = null;
+      _voiceService!.stopListening();
+      _voiceService!.stopSpeaking();
+    }
     super.dispose();
   }
 
