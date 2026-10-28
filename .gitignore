@@ -53,7 +53,20 @@ firebase.json
 # Word documents and reports
 *.doc
 *.docx
+*.txt
 flutter_*.png
+
+# Submission & private docs
+SIH2026_*
+generate_final_submission.py
+
+# Assets to ignore
+assets/images/cartoon_*
+
+# Android build outputs
+/android/build/
 
 # Scratch and temporary scripts
 scratch/
+scratch_*.py
+
