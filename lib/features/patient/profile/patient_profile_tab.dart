@@ -4,9 +4,11 @@ import 'package:provider/provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../../providers/app_provider.dart';
 import '../../../../data/local/hive_service.dart';
 import '../../../../core/localization/app_translations.dart';
+import '../../../../core/services/emergency_sos_service.dart';
 import '../common/logout_confirm_dialog.dart';
 import 'edit_profile_screen.dart';
 
@@ -32,6 +34,55 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
 
   void _openEditProfileSheet(BuildContext context, {String? linkedCaregiverName, List<String>? linkedCaregiverNames, Map<String, dynamic>? currentFirestoreData}) {
     _openEditProfile(context, linkedCaregiverName: linkedCaregiverName, linkedCaregiverNames: linkedCaregiverNames, currentFirestoreData: currentFirestoreData);
+  }
+
+  Future<void> _setPrimaryCaregiver({
+    required String uid,
+    required String cgId,
+    required String cgName,
+    required String cgPhone,
+  }) async {
+    try {
+      HapticFeedback.mediumImpact();
+      final hive = Provider.of<HiveService?>(context, listen: false);
+      final profile = hive?.getUserProfile() ?? {};
+      profile['primaryCaregiverId'] = cgId;
+      profile['caretakerName'] = cgName;
+      if (cgPhone.isNotEmpty) {
+        profile['caregiverPhone'] = cgPhone;
+        await EmergencySosService().addEmergencyContact(cgPhone);
+      }
+      await hive?.saveUserProfile(profile);
+
+      if (uid.isNotEmpty && uid != 'Unknown ID') {
+        await FirebaseFirestore.instance.collection('users').doc(uid).set({
+          'primaryCaregiverId': cgId,
+          'caretakerName': cgName,
+          if (cgPhone.isNotEmpty) 'caregiverPhone': cgPhone,
+        }, SetOptions(merge: true));
+      }
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(Icons.star_rounded, color: Colors.amber, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text('$cgName set as Primary for SOS & 1-Tap Call! ✨'),
+                ),
+              ],
+            ),
+            backgroundColor: const Color(0xFF00796B),
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+        );
+      }
+    } catch (e) {
+      debugPrint('Error setting primary caregiver: $e');
+    }
   }
 
   bool _isGeneratingCode = false;
@@ -137,6 +188,14 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
         final voiceLang = (provider.voiceLanguage != null && provider.voiceLanguage!.isNotEmpty)
             ? provider.voiceLanguage!
             : (userData?['voiceLanguage']?.toString() ?? language);
+
+        final phone = (userData?['phone']?.toString().trim() ?? '').isNotEmpty
+            ? userData!['phone'].toString().trim()
+            : (Provider.of<HiveService?>(context, listen: false)?.getUserProfile()?['phone']?.toString().trim() ?? '');
+
+        final caregiverPhone = (userData?['caregiverPhone']?.toString().trim() ?? '').isNotEmpty
+            ? userData!['caregiverPhone'].toString().trim()
+            : (Provider.of<HiveService?>(context, listen: false)?.getUserProfile()?['caregiverPhone']?.toString().trim() ?? '');
 
         return StreamBuilder<QuerySnapshot>(
           stream: FirebaseFirestore.instance
@@ -639,6 +698,38 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
                                         ? context.tr('female')
                                         : (gender.toLowerCase() == 'other' ? context.tr('other') : (gender.isEmpty ? context.tr('not_set') : gender))),
                               ),
+                              const Divider(height: 22),
+                              _buildDetailRow(
+                                icon: Icons.phone_android_rounded,
+                                iconColor: const Color(0xFF0D9488),
+                                label: 'Phone',
+                                value: phone.isNotEmpty ? phone : 'Not set',
+                                trailing: phone.isEmpty
+                                    ? InkWell(
+                                        onTap: () => _openEditProfileSheet(
+                                          context,
+                                          linkedCaregiverName: autoCaregiverName,
+                                          linkedCaregiverNames: linkedCaregivers.map((c) => c['name']?.toString() ?? 'Caregiver').toList(),
+                                          currentFirestoreData: userData,
+                                        ),
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFF00796B).withValues(alpha: 0.12),
+                                            borderRadius: BorderRadius.circular(8),
+                                          ),
+                                          child: const Text(
+                                            '+ Add',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.bold,
+                                              color: Color(0xFF00796B),
+                                            ),
+                                          ),
+                                        ),
+                                      )
+                                    : null,
+                              ),
                             ],
                           ),
                         ),
@@ -740,24 +831,46 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
                                 ...linkedCaregivers.asMap().entries.map((entry) {
                                   final index = entry.key;
                                   final cg = entry.value;
+                                  final cgId = cg['id']?.toString() ?? '';
                                   final cgName = cg['name']?.toString() ?? 'Caregiver';
                                   final cgEmail = cg['email']?.toString() ?? '';
+                                  final dialNum = (cg['phone']?.toString().trim() ?? '').isNotEmpty
+                                      ? cg['phone'].toString().trim()
+                                      : caregiverPhone;
+                                  final primaryCgId = userData?['primaryCaregiverId']?.toString().trim() ?? '';
+                                  final isPrimary = primaryCgId.isNotEmpty
+                                      ? (primaryCgId == cgId)
+                                      : (index == 0);
                                   final isLast = index == linkedCaregivers.length - 1;
-                                  return Column(
-                                    children: [
-                                      Padding(
-                                        padding: const EdgeInsets.symmetric(vertical: 6),
-                                        child: Row(
+
+                                  return Container(
+                                    margin: EdgeInsets.only(bottom: isLast ? 0 : 12),
+                                    padding: const EdgeInsets.all(14),
+                                    decoration: BoxDecoration(
+                                      color: isDark ? const Color(0xFF141C1A) : const Color(0xFFF8FAFA),
+                                      borderRadius: BorderRadius.circular(16),
+                                      border: Border.all(
+                                        color: isPrimary
+                                            ? const Color(0xFF00796B)
+                                            : (isDark ? Colors.white12 : const Color(0xFFE2E8F0)),
+                                        width: isPrimary ? 1.6 : 1.0,
+                                      ),
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        // 1. Top Row: Avatar + Name + Linked Badge + Call button
+                                        Row(
                                           children: [
                                             CircleAvatar(
-                                              radius: 18,
+                                              radius: 20,
                                               backgroundColor: const Color(0xFF00796B).withValues(alpha: 0.15),
                                               child: Text(
                                                 cgName.isNotEmpty ? cgName[0].toUpperCase() : 'C',
                                                 style: const TextStyle(
                                                   fontWeight: FontWeight.bold,
                                                   color: Color(0xFF00796B),
-                                                  fontSize: 14,
+                                                  fontSize: 16,
                                                 ),
                                               ),
                                             ),
@@ -769,49 +882,181 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
                                                   Text(
                                                     cgName,
                                                     style: TextStyle(
-                                                      fontSize: 14.5,
+                                                      fontSize: 15,
                                                       fontWeight: FontWeight.bold,
                                                       color: isDark ? Colors.white : const Color(0xFF1B3B36),
                                                     ),
+                                                    maxLines: 1,
+                                                    overflow: TextOverflow.ellipsis,
                                                   ),
-                                                  if (cgEmail.isNotEmpty)
-                                                    Text(
-                                                      cgEmail,
-                                                      style: TextStyle(
-                                                        fontSize: 12,
-                                                        color: isDark ? Colors.white54 : Colors.grey.shade600,
+                                                  const SizedBox(height: 2),
+                                                  Row(
+                                                    mainAxisSize: MainAxisSize.min,
+                                                    children: [
+                                                      const Icon(Icons.check_circle_rounded, size: 12, color: Color(0xFF16A34A)),
+                                                      const SizedBox(width: 4),
+                                                      Text(
+                                                        context.tr('linked'),
+                                                        style: const TextStyle(
+                                                          fontSize: 11,
+                                                          fontWeight: FontWeight.bold,
+                                                          color: Color(0xFF16A34A),
+                                                        ),
                                                       ),
-                                                    ),
-                                                ],
-                                              ),
-                                            ),
-                                            Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                              decoration: BoxDecoration(
-                                                color: isDark ? const Color(0xFF1E4631) : const Color(0xFFDCFCE7),
-                                                borderRadius: BorderRadius.circular(8),
-                                              ),
-                                              child: Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  const Icon(Icons.check_circle_rounded, size: 12, color: Color(0xFF16A34A)),
-                                                  const SizedBox(width: 4),
-                                                  Text(
-                                                    context.tr('linked'),
-                                                    style: const TextStyle(
-                                                      fontSize: 11,
-                                                      fontWeight: FontWeight.bold,
-                                                      color: Color(0xFF16A34A),
-                                                    ),
+                                                    ],
                                                   ),
                                                 ],
                                               ),
                                             ),
+                                            if (dialNum.isNotEmpty)
+                                              InkWell(
+                                                onTap: () {
+                                                  launchUrl(Uri.parse('tel:$dialNum'), mode: LaunchMode.externalApplication);
+                                                },
+                                                borderRadius: BorderRadius.circular(10),
+                                                child: Container(
+                                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                                                  decoration: BoxDecoration(
+                                                    color: const Color(0xFF00796B),
+                                                    borderRadius: BorderRadius.circular(10),
+                                                    boxShadow: [
+                                                      BoxShadow(
+                                                        color: const Color(0xFF00796B).withValues(alpha: 0.25),
+                                                        blurRadius: 6,
+                                                        offset: const Offset(0, 2),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                  child: const Row(
+                                                    mainAxisSize: MainAxisSize.min,
+                                                    children: [
+                                                      Icon(Icons.phone_in_talk_rounded, size: 14, color: Colors.white),
+                                                      SizedBox(width: 5),
+                                                      Text(
+                                                        'Call',
+                                                        style: TextStyle(
+                                                          fontSize: 12,
+                                                          fontWeight: FontWeight.bold,
+                                                          color: Colors.white,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ),
                                           ],
                                         ),
-                                      ),
-                                      if (!isLast) const Divider(height: 14),
-                                    ],
+                                        const SizedBox(height: 10),
+                                        Divider(
+                                          height: 1,
+                                          color: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
+                                        ),
+                                        const SizedBox(height: 10),
+
+                                        // 2. Email Row (Full width, clear, no cut-off!)
+                                        if (cgEmail.isNotEmpty)
+                                          Padding(
+                                            padding: const EdgeInsets.only(bottom: 6),
+                                            child: Row(
+                                              children: [
+                                                Icon(Icons.email_outlined, size: 15, color: isDark ? Colors.white60 : const Color(0xFF4A6B63)),
+                                                const SizedBox(width: 8),
+                                                Expanded(
+                                                  child: Text(
+                                                    cgEmail,
+                                                    style: TextStyle(
+                                                      fontSize: 12.5,
+                                                      color: isDark ? Colors.white70 : const Color(0xFF4A6B63),
+                                                      fontWeight: FontWeight.w500,
+                                                    ),
+                                                    maxLines: 1,
+                                                    overflow: TextOverflow.ellipsis,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+
+                                        // 3. Phone Row (if available)
+                                        if (dialNum.isNotEmpty)
+                                          Padding(
+                                            padding: const EdgeInsets.only(bottom: 6),
+                                            child: Row(
+                                              children: [
+                                                Icon(Icons.phone_android_rounded, size: 15, color: isDark ? Colors.white60 : const Color(0xFF4A6B63)),
+                                                const SizedBox(width: 8),
+                                                Expanded(
+                                                  child: Text(
+                                                    dialNum,
+                                                    style: TextStyle(
+                                                      fontSize: 12.5,
+                                                      color: isDark ? Colors.white70 : const Color(0xFF4A6B63),
+                                                      fontWeight: FontWeight.w600,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+
+                                        // 4. Primary SOS & 1-Tap Call Selector (When 2 or more caregivers are connected)
+                                        if (linkedCaregivers.length > 1) ...[
+                                          const SizedBox(height: 4),
+                                          InkWell(
+                                            onTap: () => _setPrimaryCaregiver(
+                                              uid: uid,
+                                              cgId: cgId,
+                                              cgName: cgName,
+                                              cgPhone: dialNum,
+                                            ),
+                                            borderRadius: BorderRadius.circular(8),
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                                              decoration: BoxDecoration(
+                                                color: isPrimary
+                                                    ? const Color(0xFF00796B).withValues(alpha: 0.12)
+                                                    : Colors.transparent,
+                                                borderRadius: BorderRadius.circular(8),
+                                                border: Border.all(
+                                                  color: isPrimary
+                                                      ? const Color(0xFF00796B).withValues(alpha: 0.3)
+                                                      : (isDark ? Colors.white12 : const Color(0xFFD1E0DC)),
+                                                  width: 1,
+                                                ),
+                                              ),
+                                              child: Row(
+                                                children: [
+                                                  Icon(
+                                                    isPrimary
+                                                        ? Icons.radio_button_checked_rounded
+                                                        : Icons.radio_button_off_rounded,
+                                                    size: 16,
+                                                    color: isPrimary ? const Color(0xFF00796B) : Colors.grey,
+                                                  ),
+                                                  const SizedBox(width: 8),
+                                                  Expanded(
+                                                    child: Text(
+                                                      isPrimary
+                                                          ? 'Primary Contact for SOS & 1-Tap Call'
+                                                          : 'Set as Primary for SOS & Call',
+                                                      style: TextStyle(
+                                                        fontSize: 12,
+                                                        fontWeight: isPrimary ? FontWeight.bold : FontWeight.w500,
+                                                        color: isPrimary
+                                                          ? const Color(0xFF00796B)
+                                                          : (isDark ? Colors.white60 : Colors.grey.shade700),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  if (isPrimary)
+                                                    const Icon(Icons.star_rounded, size: 16, color: Color(0xFF00796B)),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
                                   );
                                 }),
                             ],

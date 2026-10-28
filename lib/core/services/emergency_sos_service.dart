@@ -4,6 +4,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
+import 'package:flutter/services.dart';
 import '../../data/local/hive_service.dart';
 import 'voice_service.dart';
 import 'notification_service.dart';
@@ -35,7 +36,22 @@ class EmergencySosService {
   factory EmergencySosService() => _instance;
   EmergencySosService._internal();
 
+  static const MethodChannel _smsChannel = MethodChannel('com.company.neuroverse/silent_sms');
   static const String keyContacts = 'sos_emergency_contacts';
+
+  Future<bool> hasSmsPermission() async {
+    try {
+      return await _smsChannel.invokeMethod<bool>('hasSmsPermission') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> requestSmsPermission() async {
+    try {
+      await _smsChannel.invokeMethod('requestSmsPermission');
+    } catch (_) {}
+  }
 
   /// Get list of configured emergency caregiver contact numbers
   List<String> getEmergencyContacts() {
@@ -201,35 +217,62 @@ class EmergencySosService {
     // 4. Send SMS to Caregivers (Offline via Device SIM)
     bool smsLaunched = false;
     if (contacts.isNotEmpty) {
-      try {
-        final joinedNumbers = contacts.join(',');
-        final smsUri = Uri(
-          scheme: 'sms',
-          path: joinedNumbers,
-          queryParameters: <String, String>{
-            'body': smsMessage,
-          },
-        );
+      // 4A. Try Direct Silent Background SMS via Native SmsManager first!
+      final hasPerm = await hasSmsPermission();
+      if (!hasPerm) {
+        await requestSmsPermission();
+      }
 
-        if (await canLaunchUrl(smsUri)) {
-          await launchUrl(smsUri, mode: LaunchMode.externalApplication);
-          smsLaunched = true;
-        } else {
-          // Fallback single recipient
-          final singleUri = Uri(
+      bool silentSmsSuccess = false;
+      for (final contact in contacts) {
+        try {
+          final res = await _smsChannel.invokeMethod<bool>('sendSilentSms', {
+            'phone': contact,
+            'message': smsMessage,
+          });
+          if (res == true) {
+            silentSmsSuccess = true;
+            debugPrint('EmergencySosService: Silent background SMS successfully sent to $contact');
+          }
+        } catch (e) {
+          debugPrint('EmergencySosService: Silent SMS failed for $contact ($e). Falling back.');
+        }
+      }
+
+      if (silentSmsSuccess) {
+        smsLaunched = true;
+      } else {
+        // 4B. Fallback: Open SMS app intent if background send is blocked or unpermitted
+        try {
+          final joinedNumbers = contacts.join(',');
+          final smsUri = Uri(
             scheme: 'sms',
-            path: contacts.first,
+            path: joinedNumbers,
             queryParameters: <String, String>{
               'body': smsMessage,
             },
           );
-          if (await canLaunchUrl(singleUri)) {
-            await launchUrl(singleUri, mode: LaunchMode.externalApplication);
+
+          if (await canLaunchUrl(smsUri)) {
+            await launchUrl(smsUri, mode: LaunchMode.externalApplication);
             smsLaunched = true;
+          } else {
+            // Fallback single recipient
+            final singleUri = Uri(
+              scheme: 'sms',
+              path: contacts.first,
+              queryParameters: <String, String>{
+                'body': smsMessage,
+              },
+            );
+            if (await canLaunchUrl(singleUri)) {
+              await launchUrl(singleUri, mode: LaunchMode.externalApplication);
+              smsLaunched = true;
+            }
           }
+        } catch (e) {
+          debugPrint('EmergencySosService: SMS intent fallback failed: $e');
         }
-      } catch (e) {
-        debugPrint('EmergencySosService: SMS launch failed: $e');
       }
     }
 

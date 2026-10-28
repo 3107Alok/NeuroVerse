@@ -396,7 +396,7 @@ class _SosEmergencyButtonState extends State<SosEmergencyButton>
           onTapCancel: _onTapCancel,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 150),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
             decoration: BoxDecoration(
               // High contrast Emergency Red theme
               gradient: LinearGradient(
@@ -492,41 +492,52 @@ class _SosEmergencyButtonState extends State<SosEmergencyButton>
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Row(
-                            children: [
-                              Text(
-                                context.tr('sos_button_title'),
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 15,
-                                  letterSpacing: 0.5,
-                                  color: _isHolding
-                                      ? Colors.white
-                                      : isDark
-                                          ? const Color(0xFFF87171)
-                                          : const Color(0xFFB91C1C),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  context.tr('sos_button_title'),
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 14,
+                                    letterSpacing: 0.3,
+                                    color: _isHolding
+                                        ? Colors.white
+                                        : isDark
+                                            ? const Color(0xFFF87171)
+                                            : const Color(0xFFB91C1C),
+                                  ),
                                 ),
-                              ),
-                              if (_isHolding) ...[
-                                const SizedBox(width: 4),
-                                const Text('🚨', style: TextStyle(fontSize: 12)),
+                                if (_isHolding) ...[
+                                  const SizedBox(width: 4),
+                                  const Text('🚨', style: TextStyle(fontSize: 11)),
+                                ],
                               ],
-                            ],
+                            ),
                           ),
                           const SizedBox(height: 2),
-                          Text(
-                            _isHolding
-                                ? 'HOLD (${((1 - progress) * 2).toStringAsFixed(1)}s)'
-                                : context.tr('sos_hold_hint'),
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: _isHolding
-                                  ? Colors.white.withValues(alpha: 0.9)
-                                  : isDark
-                                      ? Colors.white70
-                                      : const Color(0xFF991B1B),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              _isHolding
+                                  ? 'HOLD (${((1 - progress) * 2).toStringAsFixed(1)}s)'
+                                  : context.tr('sos_hold_hint'),
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                                color: _isHolding
+                                    ? Colors.white.withValues(alpha: 0.9)
+                                    : isDark
+                                        ? Colors.white70
+                                        : const Color(0xFF991B1B),
+                              ),
                             ),
                           ),
                         ],

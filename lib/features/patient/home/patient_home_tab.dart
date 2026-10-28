@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import '../../../../core/models/game_session.dart';
 import '../../../../providers/app_provider.dart';
 import '../../../../data/local/hive_service.dart' as app_hive;
-import '../../../../core/widgets/active_days_dialog.dart';
 import '../games/common/game_intro_screen.dart';
 import '../games/common/ner_illustrations.dart';
 import '../games/common/daily_thought_card.dart';
@@ -14,6 +13,7 @@ import '../games/face_recall/face_recall_screen.dart';
 import '../games/memory_recall/memory_recall_screen.dart';
 import '../../../../core/localization/app_translations.dart';
 import 'widgets/sos_emergency_button.dart';
+import 'widgets/call_caregiver_button.dart';
 
 class PatientHomeTab extends StatefulWidget {
   final DateTime Function()? nowOverride;
@@ -163,7 +163,6 @@ class _PatientHomeTabState extends State<PatientHomeTab>
               );
               final completedTasks =
                   (mmDone ? 1 : 0) + (frDone ? 1 : 0) + (ppDone ? 1 : 0);
-              final streak = calculateTrainingStreak(appProvider.gameHistory);
 
 
               final sortedTodaySessions = List<GameSession>.from(todaySessions)
@@ -456,81 +455,9 @@ class _PatientHomeTabState extends State<PatientHomeTab>
                   Row(
                     children: [
                       // Streak Tile (Clickable to open active days dialog)
-                      Expanded(
-                        child: InkWell(
-                          onTap: () => showActiveDaysDialog(
-                            context,
-                            streak,
-                            appProvider.gameHistory,
-                          ),
-                          borderRadius: BorderRadius.circular(16),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 14,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isDark
-                                  ? const Color(0xFF1E1E1E)
-                                  : const Color(0xFFFFF7ED),
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: isDark
-                                    ? Colors.orange.withValues(alpha: 0.3)
-                                    : const Color(0xFFFFE4CE),
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: const BoxDecoration(
-                                    color: Color(0xFFFFEDD5),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Icon(
-                                    Icons.local_fire_department_rounded,
-                                    color: Color(0xFFEA580C),
-                                    size: 20,
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        context.tr(
-                                          'streak_days_fmt',
-                                          params: {'days': '$streak'},
-                                        ),
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 16,
-                                          color: isDark
-                                              ? Colors.white
-                                              : const Color(0xFF9A3412),
-                                        ),
-                                      ),
-                                      const SizedBox(height: 1),
-                                      Text(
-                                        context.tr('daily_streak_title'),
-                                        style: TextStyle(
-                                          fontSize: 11.5,
-                                          fontWeight: FontWeight.w500,
-                                          color: isDark
-                                              ? Colors.white60
-                                              : const Color(0xFFC2410C),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
+                      // Call Caregiver Tile (Direct 1-tap dialer)
+                      const Expanded(
+                        child: CallCaregiverButton(),
                       ),
                       const SizedBox(width: 12),
 

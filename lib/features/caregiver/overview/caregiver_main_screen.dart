@@ -21,6 +21,7 @@ import '../../../../core/models/reminder_model.dart';
 import '../../../../core/services/reminder_service.dart';
 import 'family_album_manager_dialog.dart';
 import '../../../../core/widgets/privacy_policy_dialog.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class CaregiverMainScreen extends StatefulWidget {
   final List<String>? initialPatients;
@@ -5413,6 +5414,111 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
     );
   }
 
+  void _showAddPatientPhoneDialog(String patientId, String patientName) {
+    final phoneController = TextEditingController();
+    bool isSaving = false;
+    showDialog(
+      context: context,
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          final isDark = Theme.of(context).brightness == Brightness.dark;
+          return AlertDialog(
+            backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            title: Row(
+              children: [
+                const Icon(Icons.phone_in_talk_rounded, color: Color(0xFF00796B)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Call $patientName',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: isDark ? Colors.white : const Color(0xFF0F172A),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'No phone number has been added for $patientName yet. Add their contact number below to enable 1-tap emergency & direct calling.',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: isDark ? Colors.white70 : Colors.black87,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: phoneController,
+                  keyboardType: TextInputType.phone,
+                  autofocus: true,
+                  decoration: InputDecoration(
+                    labelText: 'Patient Phone Number',
+                    hintText: '+91 98765 43210',
+                    prefixIcon: const Icon(Icons.phone_android_rounded, color: Color(0xFF00796B)),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Color(0xFF00796B), width: 1.8),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogCtx),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                onPressed: isSaving
+                    ? null
+                    : () async {
+                        final entered = phoneController.text.trim();
+                        if (entered.isEmpty) return;
+                        setDialogState(() => isSaving = true);
+                        try {
+                          await FirebaseFirestore.instance
+                              .collection('users')
+                              .doc(patientId)
+                              .set({'phone': entered}, SetOptions(merge: true));
+                          if (dialogCtx.mounted) {
+                            Navigator.pop(dialogCtx);
+                            setState(() {});
+                            final uri = Uri.parse('tel:$entered');
+                            if (await canLaunchUrl(uri)) {
+                              await launchUrl(uri, mode: LaunchMode.externalApplication);
+                            }
+                          }
+                        } catch (e) {
+                          setDialogState(() => isSaving = false);
+                        }
+                      },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF00796B),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+                child: isSaving
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                      )
+                    : const Text('Save & Call'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   Widget _buildPatientTelemetryCard({
     required String patientId,
     required bool isDark,
@@ -5423,6 +5529,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
       final pData = widget.mockPatientDetails?[patientId];
       final pName = pData?['name'] ?? 'Unknown Patient';
       final pAge = pData?['age']?.toString() ?? '';
+      final pPhone = pData?['phone']?.toString().trim() ?? '';
       final pCode = pData?['shareCode'] ??
           (patientId.length >= 6
               ? patientId.substring(0, 6).toUpperCase()
@@ -5432,6 +5539,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
         pName: pName,
         pAge: pAge,
         pCode: pCode,
+        pPhone: pPhone,
         isDark: isDark,
         isSmall: isSmall,
         screenWidth: screenWidth,
@@ -5472,6 +5580,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
         final pData = pSnap.data!.data() as Map<String, dynamic>?;
         final pName = pData?['name'] ?? 'Unknown Patient';
         final pAge = pData?['age']?.toString() ?? '';
+        final pPhone = pData?['phone']?.toString().trim() ?? '';
         final pCode = pData?['shareCode'] ??
             (patientId.length >= 6
                 ? patientId.substring(0, 6).toUpperCase()
@@ -5482,6 +5591,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
           pName: pName,
           pAge: pAge,
           pCode: pCode,
+          pPhone: pPhone,
           isDark: isDark,
           isSmall: isSmall,
           screenWidth: screenWidth,
@@ -5495,6 +5605,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
     required String pName,
     required String pAge,
     required String pCode,
+    String pPhone = '',
     required bool isDark,
     required bool isSmall,
     required double screenWidth,
@@ -5586,6 +5697,41 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                           overflow: TextOverflow.ellipsis,
                         ),
                       ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  // Call Patient Button
+                  InkWell(
+                    onTap: () async {
+                      if (pPhone.isNotEmpty) {
+                        final uri = Uri.parse('tel:$pPhone');
+                        if (await canLaunchUrl(uri)) {
+                          await launchUrl(uri, mode: LaunchMode.externalApplication);
+                        } else {
+                          await launchUrl(uri);
+                        }
+                      } else {
+                        _showAddPatientPhoneDialog(patientId, pName);
+                      }
+                    },
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF00796B).withValues(alpha: 0.12),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: const Color(0xFF00796B).withValues(alpha: 0.25),
+                          width: 1,
+                        ),
+                      ),
+                      alignment: Alignment.center,
+                      child: const Icon(
+                        Icons.phone_in_talk_rounded,
+                        size: 19,
+                        color: Color(0xFF00796B),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -6542,6 +6688,9 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
         ? (rawGender[0].toUpperCase() + rawGender.substring(1).toLowerCase())
         : 'Not set';
 
+    final hiveProfile = context.read<HiveService>().getUserProfile();
+    final caregiverPhone = hiveProfile?['phone']?.toString().trim() ?? '';
+
     const primaryColor = Color(0xFF00796B);
     final titleColor = isDark ? Colors.white : const Color(0xFF1B3B36);
     final subtitleColor = isDark ? Colors.white60 : const Color(0xFF4A6B63);
@@ -6811,6 +6960,33 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                     iconColor: const Color(0xFF0284C7),
                     label: 'Gender',
                     value: gender,
+                  ),
+                  const Divider(height: 22),
+                  _buildCaregiverDetailRow(
+                    icon: Icons.phone_android_rounded,
+                    iconColor: const Color(0xFF0D9488),
+                    label: 'Mobile',
+                    value: caregiverPhone.isNotEmpty ? caregiverPhone : 'Not set',
+                    trailing: caregiverPhone.isEmpty
+                        ? InkWell(
+                            onTap: _openCaregiverEditProfileSheet,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: primaryColor.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Text(
+                                '+ Add',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF00796B),
+                                ),
+                              ),
+                            ),
+                          )
+                        : null,
                   ),
                   const Divider(height: 22),
                   _buildCaregiverDetailRow(
@@ -7129,6 +7305,9 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
     final provider = context.read<AppProvider>();
     final nameController = TextEditingController(text: provider.userName ?? '');
     final ageController = TextEditingController(text: provider.userAge ?? '');
+    final hiveProfile = context.read<HiveService>().getUserProfile();
+    final initialPhone = hiveProfile?['phone']?.toString().trim() ?? '';
+    final phoneController = TextEditingController(text: initialPhone);
     final rawGender = provider.userGender?.trim() ?? 'Female';
     String selectedGender = 'Female';
     if (rawGender.toLowerCase() == 'male') {
@@ -7538,6 +7717,50 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                                   ),
                                   const SizedBox(height: 16),
 
+                                  // Form Fields (Mobile Number)
+                                  Text(
+                                    'Mobile Number',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 13.5,
+                                      color: titleColor,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  TextFormField(
+                                    controller: phoneController,
+                                    keyboardType: TextInputType.phone,
+                                    style: TextStyle(
+                                      color: titleColor,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                    decoration: InputDecoration(
+                                      hintText: 'Enter mobile number (+91...)',
+                                      hintStyle: TextStyle(
+                                        color: isDark ? Colors.white38 : Colors.grey.shade400,
+                                        fontSize: 14,
+                                      ),
+                                      prefixIcon: const Icon(
+                                        Icons.phone_android_rounded,
+                                        color: Color(0xFF00796B),
+                                        size: 20,
+                                      ),
+                                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                                      filled: true,
+                                      fillColor: inputBg,
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                        borderSide: BorderSide(color: inputBorder),
+                                      ),
+                                      focusedBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                        borderSide: const BorderSide(color: Color(0xFF00796B), width: 1.8),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 16),
+
                                   // Form Fields (Gender)
                                   Text(
                                     'Gender',
@@ -7655,6 +7878,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                                               setModalState(() => isSaving = true);
                                               final updatedName = nameController.text.trim();
                                               final updatedAge = ageController.text.trim();
+                                              final updatedPhone = phoneController.text.trim();
 
                                               provider.setUserProfile(
                                                 updatedName,
@@ -7665,13 +7889,16 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
 
                                               try {
                                                 final hive = ctx.read<HiveService>();
-                                                await hive.saveUserProfile({
+                                                final existing = hive.getUserProfile() ?? {};
+                                                existing.addAll({
                                                   'name': updatedName,
                                                   'age': updatedAge,
                                                   'gender': selectedGender,
+                                                  'phone': updatedPhone,
                                                   'language': provider.userLanguage ?? 'English',
                                                   'role': 'caregiver',
                                                 });
+                                                await hive.saveUserProfile(existing);
                                               } catch (e) {
                                                 debugPrint('Error saving caregiver profile to Hive: $e');
                                               }
@@ -7683,6 +7910,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                                                     'name': updatedName,
                                                     'age': updatedAge,
                                                     'gender': selectedGender,
+                                                    'phone': updatedPhone,
                                                   }, SetOptions(merge: true));
                                                 }
                                               } catch (e) {
@@ -7691,6 +7919,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
 
                                               if (ctx.mounted) {
                                                 Navigator.pop(ctx);
+                                                setState(() {});
                                                 ScaffoldMessenger.of(context).showSnackBar(
                                                   SnackBar(
                                                     content: const Row(

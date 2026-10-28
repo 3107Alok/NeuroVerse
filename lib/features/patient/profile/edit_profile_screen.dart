@@ -6,6 +6,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../../providers/app_provider.dart';
 import '../../../../data/local/hive_service.dart' as app_hive;
 import '../../../../core/localization/app_translations.dart';
+import '../../../../core/services/emergency_sos_service.dart';
 
 /// Dedicated, responsive Edit Profile screen designed with a warm, calm,
 /// elderly-friendly aesthetic consistent with the NeuroVerse teal theme (#00796B).
@@ -29,6 +30,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   late final TextEditingController _ageController;
+  late final TextEditingController _phoneController;
+  late final TextEditingController _caregiverPhoneController;
   late final TextEditingController _caretakerController;
   late String _selectedGender;
   late String _selectedAppLanguage;
@@ -78,8 +81,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _selectedAppLanguage = _normalizeLang(provider.userLanguage ?? widget.currentFirestoreData?['language']?.toString());
     _selectedVoiceLanguage = _normalizeLang(provider.voiceLanguage ?? widget.currentFirestoreData?['voiceLanguage']?.toString() ?? _selectedAppLanguage);
 
+    final hiveProfile = app_hive.HiveService().getUserProfile();
+    final initialPhone = (widget.currentFirestoreData?['phone'] ?? hiveProfile?['phone'] ?? '').toString();
+    final initialCaregiverPhone = (widget.currentFirestoreData?['caregiverPhone'] ?? widget.currentFirestoreData?['guardianPhone'] ?? hiveProfile?['caregiverPhone'] ?? '').toString();
+
     _nameController = TextEditingController(text: initialName);
     _ageController = TextEditingController(text: initialAge);
+    _phoneController = TextEditingController(text: initialPhone);
+    _caregiverPhoneController = TextEditingController(text: initialCaregiverPhone);
     _caretakerController = TextEditingController(text: initialCaretaker);
   }
 
@@ -87,6 +96,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   void dispose() {
     _nameController.dispose();
     _ageController.dispose();
+    _phoneController.dispose();
+    _caregiverPhoneController.dispose();
     _caretakerController.dispose();
     super.dispose();
   }
@@ -118,6 +129,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         ? widget.linkedCaregiverName!
         : _caretakerController.text.trim();
 
+    final updatedPhone = _phoneController.text.trim();
+    final updatedCaregiverPhone = _caregiverPhoneController.text.trim();
+
     provider.setUserProfile(
       updatedName,
       updatedAge,
@@ -130,15 +144,23 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     // Save locally to Hive safely
     try {
       final hive = context.read<app_hive.HiveService>();
-      await hive.saveUserProfile({
+      final existingProf = hive.getUserProfile() ?? {};
+      existingProf.addAll({
         'name': updatedName,
         'age': updatedAge,
+        'phone': updatedPhone,
+        'caregiverPhone': updatedCaregiverPhone,
         'gender': _selectedGender,
         'language': _selectedAppLanguage,
         'voiceLanguage': _selectedVoiceLanguage,
         'role': 'patient',
         'caretakerName': updatedCaretaker,
       });
+      await hive.saveUserProfile(existingProf);
+
+      if (updatedCaregiverPhone.isNotEmpty) {
+        await EmergencySosService().addEmergencyContact(updatedCaregiverPhone);
+      }
     } catch (e) {
       debugPrint("Error saving to Hive: $e");
     }
@@ -150,6 +172,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         await FirebaseFirestore.instance.collection('users').doc(uid).set({
           'name': updatedName,
           'age': updatedAge,
+          'phone': updatedPhone,
+          'caregiverPhone': updatedCaregiverPhone,
           'gender': _selectedGender,
           'language': _selectedAppLanguage,
           'voiceLanguage': _selectedVoiceLanguage,
@@ -370,6 +394,28 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                 primaryColor: primaryColor,
                               ),
                             ),
+                            const SizedBox(height: 16),
+
+                            // Mobile Number
+                            _buildFieldLabel('Mobile Number', isDark),
+                            const SizedBox(height: 6),
+                            TextFormField(
+                              controller: _phoneController,
+                              keyboardType: TextInputType.phone,
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w500,
+                                color: isDark ? Colors.white : const Color(0xFF1E2829),
+                              ),
+                              decoration: _inputDecoration(
+                                hint: 'Enter your phone number',
+                                icon: Icons.phone_outlined,
+                                isDark: isDark,
+                                inputBg: inputBg,
+                                inputBorder: inputBorder,
+                                primaryColor: primaryColor,
+                              ),
+                            ),
                           ],
                         ),
                         const SizedBox(height: 18),
@@ -509,6 +555,35 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                 ),
                               ),
                             ],
+                            const SizedBox(height: 16),
+                            _buildFieldLabel('Caregiver Phone / SOS Emergency Contact', isDark),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Phone number used for 1-tap direct calling and emergency SOS alerts.',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: subtitleColor,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            TextFormField(
+                              controller: _caregiverPhoneController,
+                              keyboardType: TextInputType.phone,
+                              textInputAction: TextInputAction.done,
+                              style: TextStyle(
+                                color: isDark ? Colors.white : const Color(0xFF1E2829),
+                                fontSize: 16,
+                                fontWeight: FontWeight.w500,
+                              ),
+                              decoration: _inputDecoration(
+                                hint: '+91 98765 43210',
+                                icon: Icons.phone_in_talk_rounded,
+                                isDark: isDark,
+                                inputBg: inputBg,
+                                inputBorder: inputBorder,
+                                primaryColor: primaryColor,
+                              ),
+                            ),
                           ],
                         ),
                         const SizedBox(height: 28),
