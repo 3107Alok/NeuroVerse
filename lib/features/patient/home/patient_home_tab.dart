@@ -13,6 +13,7 @@ import '../games/pattern_path/pattern_path_screen.dart';
 import '../games/face_recall/face_recall_screen.dart';
 import '../games/memory_recall/memory_recall_screen.dart';
 import '../../../../core/localization/app_translations.dart';
+import 'widgets/sos_emergency_button.dart';
 
 class PatientHomeTab extends StatefulWidget {
   final DateTime Function()? nowOverride;
@@ -164,14 +165,6 @@ class _PatientHomeTabState extends State<PatientHomeTab>
                   (mmDone ? 1 : 0) + (frDone ? 1 : 0) + (ppDone ? 1 : 0);
               final streak = calculateTrainingStreak(appProvider.gameHistory);
 
-              int todayAvgAcc = 0;
-              if (todaySessions.isNotEmpty) {
-                final totalAcc = todaySessions.fold<num>(
-                  0,
-                  (sum, s) => sum + s.accuracyPercentage,
-                );
-                todayAvgAcc = (totalAcc / todaySessions.length).round();
-              }
 
               final sortedTodaySessions = List<GameSession>.from(todaySessions)
                 ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
@@ -541,74 +534,9 @@ class _PatientHomeTabState extends State<PatientHomeTab>
                       ),
                       const SizedBox(width: 12),
 
-                      // Today's Accuracy Tile
-                      Expanded(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 14,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isDark
-                                ? const Color(0xFF1E1E1E)
-                                : const Color(0xFFF0FDF4),
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                              color: isDark
-                                  ? const Color(
-                                      0xFF00796B,
-                                    ).withValues(alpha: 0.3)
-                                  : const Color(0xFFDCFCE7),
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFFDCFCE7),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.verified_rounded,
-                                  color: Color(0xFF16A34A),
-                                  size: 20,
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      todaySessions.isNotEmpty
-                                          ? '$todayAvgAcc%'
-                                          : '---',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 16,
-                                        color: isDark
-                                            ? Colors.white
-                                            : const Color(0xFF166534),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 1),
-                                    Text(
-                                      context.tr('todays_acc'),
-                                      style: TextStyle(
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w500,
-                                        color: isDark
-                                            ? Colors.white60
-                                            : const Color(0xFF15803D),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                      // Emergency SOS Button (Hold 2s for accidental tap prevention)
+                      const Expanded(
+                        child: SosEmergencyButton(),
                       ),
                     ],
                   ),
