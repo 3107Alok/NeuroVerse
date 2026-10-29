@@ -174,12 +174,15 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
           .where('status', isEqualTo: 'ACTIVE')
           .snapshots()
           .listen((snapshot) async {
-        // Fetch latest linked patients
+        // Fetch latest linked patients & caregiver's phone
         Set<String> linkedPatientUids = {};
+        String caregiverPhone = '';
         try {
           final userDoc = await FirebaseFirestore.instance.collection('users').doc(uid).get();
           if (userDoc.exists && userDoc.data() != null) {
-            linkedPatientUids = Set<String>.from(userDoc.data()!['linkedPatients'] ?? []);
+            final uData = userDoc.data()!;
+            linkedPatientUids = Set<String>.from(uData['linkedPatients'] ?? []);
+            caregiverPhone = (uData['phone'] ?? uData['mobile'] ?? '').toString().trim();
           }
         } catch (_) {}
 
@@ -206,13 +209,30 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
 
             final targetCaregivers = List<String>.from(data['targetCaregiverIds'] ?? []);
             final pUid = (data['patientUid'] ?? data['patientId'] ?? '').toString();
+            final targetPhone = (data['targetCaregiverPhone'] ?? '').toString().trim();
+            final smsList = List<String>.from(data['smsDeliveredTo'] ?? []);
 
-            final isLinked = targetCaregivers.contains(uid) || linkedPatientUids.contains(pUid);
+            final cleanCgPhone = caregiverPhone.replaceAll(RegExp(r'\s+'), '');
+            final isLinked = targetCaregivers.contains(uid) ||
+                linkedPatientUids.contains(pUid) ||
+                (cleanCgPhone.isNotEmpty &&
+                    targetPhone.isNotEmpty &&
+                    (targetPhone.replaceAll(RegExp(r'\s+'), '').endsWith(cleanCgPhone) ||
+                        cleanCgPhone.endsWith(targetPhone.replaceAll(RegExp(r'\s+'), '')))) ||
+                (cleanCgPhone.isNotEmpty &&
+                    smsList.any((c) {
+                      final clean = c.replaceAll(RegExp(r'\s+'), '');
+                      return clean.endsWith(cleanCgPhone) || cleanCgPhone.endsWith(clean);
+                    }));
+
             if (isLinked) {
               _dialogShownSosAlertIds.add(docId);
               final pName = data['patientName'] ?? 'Patient';
               final pPhone = (data['patientPhone'] ?? '').toString();
               final mapsUrl = (data['mapsUrl'] ?? '').toString();
+              final alertType = (data['type'] ?? 'SOS').toString();
+              final customTitle = data['title']?.toString();
+              final customMessage = data['message']?.toString();
               final lat = (data['latitude'] as num?)?.toDouble();
               final lng = (data['longitude'] as num?)?.toDouble();
               final timeStr = alertTime != null
@@ -228,6 +248,9 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                   lat: lat,
                   lng: lng,
                   timeStr: timeStr,
+                  alertType: alertType,
+                  customTitle: customTitle,
+                  customMessage: customMessage,
                 );
               }
             }
@@ -245,29 +268,51 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
     required double? lat,
     required double? lng,
     required String timeStr,
+    String alertType = 'SOS',
+    String? customTitle,
+    String? customMessage,
   }) {
+    final isCall = alertType == 'CALL_CAREGIVER';
+
+    // Strip live location URLs or raw links from customMessage since dedicated Map button is displayed below
+    String? cleanMessage = customMessage;
+    if (cleanMessage != null) {
+      cleanMessage = cleanMessage
+          .replaceAll(RegExp(r'Live Location:\s*https?://\S+', caseSensitive: false), '')
+          .replaceAll(RegExp(r'https?://\S+', caseSensitive: false), '')
+          .replaceAll(RegExp(r'\s{2,}'), ' ')
+          .trim();
+      if (cleanMessage.isEmpty) {
+        cleanMessage = null;
+      }
+    }
+
     showDialog(
       context: context,
       barrierDismissible: false,
       builder: (ctx) {
         return AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-          backgroundColor: const Color(0xFF2B0A0A),
+          backgroundColor: isCall ? const Color(0xFF042017) : const Color(0xFF2B0A0A),
           title: Row(
             children: [
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: Colors.red.shade700,
+                  color: isCall ? const Color(0xFF059669) : Colors.red.shade700,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.emergency_rounded, color: Colors.white, size: 28),
+                child: Icon(
+                  isCall ? Icons.phone_in_talk_rounded : Icons.emergency_rounded,
+                  color: Colors.white,
+                  size: 28,
+                ),
               ),
               const SizedBox(width: 14),
-              const Expanded(
+              Expanded(
                 child: Text(
-                  '🚨 EMERGENCY SOS',
-                  style: TextStyle(
+                  customTitle ?? (isCall ? '📞 INCOMING CALL' : '🚨 EMERGENCY SOS'),
+                  style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
                     fontSize: 18,
@@ -285,21 +330,34 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.red.withValues(alpha: 0.15),
+                    color: isCall
+                        ? const Color(0xFF059669).withValues(alpha: 0.18)
+                        : Colors.red.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
+                    border: Border.all(
+                      color: isCall
+                          ? const Color(0xFF059669).withValues(alpha: 0.35)
+                          : Colors.red.withValues(alpha: 0.3),
+                    ),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.person, color: Colors.redAccent, size: 22),
+                      Icon(
+                        isCall ? Icons.phone_callback_rounded : Icons.person,
+                        color: isCall ? const Color(0xFF6EE7B7) : Colors.redAccent,
+                        size: 22,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          '$patientName needs immediate help!',
+                          cleanMessage ??
+                              (isCall
+                                  ? '$patientName tapped Call Caregiver to reach you!'
+                                  : '$patientName needs immediate help!'),
                           style: const TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.bold,
-                            fontSize: 16,
+                            fontSize: 15,
                           ),
                         ),
                       ),
@@ -331,11 +389,11 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                       },
                       icon: const Icon(Icons.phone, color: Colors.white),
                       label: Text(
-                        'Call $patientName ($patientPhone)',
+                        'Call Back: $patientName ($patientPhone)',
                         style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF1B5E20),
+                        backgroundColor: isCall ? const Color(0xFF059669) : const Color(0xFF1B5E20),
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -370,27 +428,36 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
               ],
             ),
           ),
+          actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
           actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Dismiss', style: TextStyle(color: Colors.white60)),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                try {
-                  await FirebaseFirestore.instance.collection('sos_alerts').doc(alertId).update({
-                    'status': 'RESOLVED',
-                    'resolvedAt': FieldValue.serverTimestamp(),
-                  });
-                } catch (_) {}
-                if (ctx.mounted) Navigator.of(ctx).pop();
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red.shade800,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: ElevatedButton(
+                onPressed: () async {
+                  try {
+                    await FirebaseFirestore.instance.collection('sos_alerts').doc(alertId).update({
+                      'status': 'RESOLVED',
+                      'resolvedAt': FieldValue.serverTimestamp(),
+                    });
+                  } catch (_) {}
+                  if (ctx.mounted) Navigator.of(ctx).pop();
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: isCall ? const Color(0xFF059669) : Colors.red.shade800,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  elevation: 2,
+                ),
+                child: const Text(
+                  'OK',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 0.5,
+                  ),
+                ),
               ),
-              child: const Text('Mark Resolved'),
             ),
           ],
         );
@@ -4420,6 +4487,19 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
 
     final sortedDocs = List<Map<String, dynamic>>.from(items);
     sortedDocs.sort((a, b) {
+      bool isCritical(Map<String, dynamic> doc) {
+        final t = (doc['type'] ?? '').toString().toLowerCase();
+        final title = (doc['title'] ?? '').toString().toLowerCase();
+        final sev = (doc['severity'] ?? '').toString().toLowerCase();
+        return sev == 'critical' || t.contains('sos') || t.contains('emergency') || title.contains('sos') || title.contains('emergency') || title.contains('🚨');
+      }
+
+      final critA = isCritical(a);
+      final critB = isCritical(b);
+      if (critA != critB) {
+        return critA ? -1 : 1; // Critical alerts/notifications on top
+      }
+
       final aTime = _parseDateTime(a['timestamp']);
       final bTime = _parseDateTime(b['timestamp']);
       if (aTime == null && bTime == null) return 0;
@@ -5697,7 +5777,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                   autofocus: true,
                   decoration: InputDecoration(
                     labelText: 'Patient Phone Number',
-                    hintText: '+91 98765 43210',
+                    hintText: 'Enter phone number',
                     prefixIcon: const Icon(Icons.phone_android_rounded, color: Color(0xFF00796B)),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                     focusedBorder: OutlineInputBorder(
@@ -6484,26 +6564,36 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
         }
         final data = snapshot.data!.data() as Map<String, dynamic>?;
         final patients = List<String>.from(data?['linkedPatients'] ?? []);
-        
-        if (patients.isEmpty) {
-          return _buildAlertsScaffold(
-            alerts: const [],
-            isNoPatients: true,
-          );
-        }
+        final caregiverPhone = (data?['phone'] ?? data?['mobile'] ?? '').toString().trim();
 
-        return FutureBuilder<List<SmartAlert>>(
-          future: _fetchAllPatientAlerts(patients),
-          builder: (context, aSnap) {
-            if (aSnap.connectionState == ConnectionState.waiting) {
-              return const Center(
-                child: CircularProgressIndicator(color: Color(0xFF00796B)),
-              );
-            }
-            final alerts = aSnap.data ?? [];
-            return _buildAlertsScaffold(
-              alerts: alerts,
-              isNoPatients: false,
+        return StreamBuilder<QuerySnapshot>(
+          stream: FirebaseFirestore.instance
+              .collection('sos_alerts')
+              .where('status', isEqualTo: 'ACTIVE')
+              .snapshots(),
+          builder: (context, sosSnap) {
+            final rawSosDocs = sosSnap.data?.docs ?? [];
+
+            return FutureBuilder<List<SmartAlert>>(
+              future: _fetchAllPatientAlerts(
+                patients,
+                caregiverPhone: caregiverPhone,
+                rawSosDocs: rawSosDocs,
+              ),
+              builder: (context, aSnap) {
+                if (aSnap.connectionState == ConnectionState.waiting && !aSnap.hasData) {
+                  return const Center(
+                    child: CircularProgressIndicator(color: Color(0xFF00796B)),
+                  );
+                }
+                final alerts = aSnap.data ?? [];
+                final hasAnyLinked = patients.isNotEmpty || alerts.isNotEmpty;
+
+                return _buildAlertsScaffold(
+                  alerts: alerts,
+                  isNoPatients: !hasAnyLinked,
+                );
+              },
             );
           },
         );
@@ -6755,6 +6845,82 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
               ),
             ],
           ),
+          if (alert.id != null) ...[
+            const SizedBox(height: 14),
+            const Divider(height: 1),
+            const SizedBox(height: 10),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                if (alert.patientPhone != null && alert.patientPhone!.isNotEmpty)
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF059669),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    onPressed: () async {
+                      final uri = Uri.parse('tel:${alert.patientPhone}');
+                      if (await canLaunchUrl(uri)) {
+                        await launchUrl(uri);
+                      }
+                    },
+                    icon: const Icon(Icons.phone_rounded, size: 14),
+                    label: const Text('Call Patient', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                  ),
+                if (alert.mapsUrl != null && alert.mapsUrl!.isNotEmpty && alert.mapsUrl!.startsWith('http')) ...[
+                  const SizedBox(width: 8),
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF1565C0),
+                      side: const BorderSide(color: Color(0xFF1565C0)),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    onPressed: () async {
+                      final uri = Uri.parse(alert.mapsUrl!);
+                      if (await canLaunchUrl(uri)) {
+                        await launchUrl(uri, mode: LaunchMode.externalApplication);
+                      }
+                    },
+                    icon: const Icon(Icons.map_rounded, size: 14),
+                    label: const Text('Map', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                  ),
+                ],
+                const SizedBox(width: 8),
+                TextButton.icon(
+                  style: TextButton.styleFrom(
+                    foregroundColor: isDark ? Colors.white60 : Colors.grey.shade700,
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  onPressed: () async {
+                    try {
+                      await FirebaseFirestore.instance.collection('sos_alerts').doc(alert.id).update({
+                        'status': 'RESOLVED',
+                        'resolvedAt': FieldValue.serverTimestamp(),
+                      });
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('${alert.title} marked resolved.'),
+                            backgroundColor: const Color(0xFF00796B),
+                          ),
+                        );
+                      }
+                    } catch (e) {
+                      debugPrint('Error resolving alert: $e');
+                    }
+                  },
+                  icon: const Icon(Icons.check_circle_outline_rounded, size: 15),
+                  label: const Text('Resolve', style: TextStyle(fontSize: 12)),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -6878,26 +7044,55 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
     );
   }
 
-  Future<List<SmartAlert>> _fetchAllPatientAlerts(List<String> patients) async {
+  Future<List<SmartAlert>> _fetchAllPatientAlerts(
+    List<String> patients, {
+    String? caregiverPhone,
+    List<QueryDocumentSnapshot>? rawSosDocs,
+  }) async {
     List<SmartAlert> all = [];
 
     // 1. Fetch Active SOS Alerts for linked patients from Firestore
     try {
       final currentUid = FirebaseAuth.instance.currentUser?.uid;
-      final sosSnap = await FirebaseFirestore.instance
-          .collection('sos_alerts')
-          .where('status', isEqualTo: 'ACTIVE')
-          .get();
+      final List<QueryDocumentSnapshot> docs;
+      if (rawSosDocs != null) {
+        docs = rawSosDocs;
+      } else {
+        final sosSnap = await FirebaseFirestore.instance
+            .collection('sos_alerts')
+            .where('status', isEqualTo: 'ACTIVE')
+            .get();
+        docs = sosSnap.docs;
+      }
 
-      for (final doc in sosSnap.docs) {
-        final data = doc.data();
+      final cleanCgPhone = (caregiverPhone ?? '').replaceAll(RegExp(r'\s+'), '');
+
+      for (final doc in docs) {
+        final data = doc.data() as Map<String, dynamic>;
         final pId = (data['patientUid'] ?? data['patientId'] ?? '').toString();
         final targetCaregivers = List<String>.from(data['targetCaregiverIds'] ?? []);
+        final targetPhone = (data['targetCaregiverPhone'] ?? '').toString().trim();
+        final smsList = List<String>.from(data['smsDeliveredTo'] ?? []);
 
-        final isLinked = patients.contains(pId) || (currentUid != null && targetCaregivers.contains(currentUid));
+        final isLinked = patients.contains(pId) ||
+            (currentUid != null && targetCaregivers.contains(currentUid)) ||
+            (cleanCgPhone.isNotEmpty &&
+                targetPhone.isNotEmpty &&
+                (targetPhone.replaceAll(RegExp(r'\s+'), '').endsWith(cleanCgPhone) ||
+                    cleanCgPhone.endsWith(targetPhone.replaceAll(RegExp(r'\s+'), '')))) ||
+            (cleanCgPhone.isNotEmpty &&
+                smsList.any((c) {
+                  final clean = c.replaceAll(RegExp(r'\s+'), '');
+                  return clean.endsWith(cleanCgPhone) || cleanCgPhone.endsWith(clean);
+                }));
+
         if (isLinked) {
           final pName = data['patientName'] ?? 'Patient';
-          final mapsUrl = data['mapsUrl'] ?? '';
+          final mapsUrl = (data['mapsUrl'] ?? '').toString();
+          final pPhone = (data['patientPhone'] ?? '').toString();
+          final alertType = (data['type'] ?? 'SOS').toString();
+          final isCall = alertType == 'CALL_CAREGIVER';
+
           DateTime alertDate = DateTime.now();
           final ts = data['timestamp'];
           if (ts is Timestamp) {
@@ -6906,12 +7101,30 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
             alertDate = DateTime.tryParse(data['localTimestamp'].toString()) ?? DateTime.now();
           }
 
+          final title = data['title']?.toString() ??
+              (isCall ? '📞 Call from $pName' : '🚨 EMERGENCY SOS ALERT: $pName');
+          final rawMsg = data['message']?.toString();
+          String cleanMsg = rawMsg ??
+              (isCall
+                  ? ' tapped Call Caregiver to reach you.'
+                  : 'Patient triggered Emergency SOS! Check on  immediately!');
+          cleanMsg = cleanMsg
+              .replaceAll(RegExp(r'Live Location:\s*https?://\S+', caseSensitive: false), '')
+              .replaceAll(RegExp(r'https?://\S+', caseSensitive: false), '')
+              .replaceAll(RegExp(r'\s{2,}'), ' ')
+              .trim();
+          final severity = (data['severity'] ?? (isCall ? 'warning' : 'critical')).toString();
+
           all.add(SmartAlert(
-            title: '🚨 EMERGENCY SOS ALERT: $pName',
-            message: 'Patient triggered Emergency SOS! Live Location: ${mapsUrl.isNotEmpty ? mapsUrl : "GPS recorded"}. Check on $pName immediately!',
-            severity: 'critical',
+            id: doc.id,
+            type: alertType,
+            title: title,
+            message: cleanMsg,
+            severity: severity,
             timestamp: alertDate,
             patientId: pId,
+            patientPhone: pPhone,
+            mapsUrl: mapsUrl,
           ));
         }
       }
@@ -6930,7 +7143,22 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
       );
       all.addAll(pAlerts);
     }
-    all.sort((a, b) => b.timestamp.compareTo(a.timestamp));
+    all.sort((a, b) {
+      int getSeverityWeight(String sev) {
+        final s = sev.toLowerCase().trim();
+        if (s == 'critical') return 3;
+        if (s == 'warning') return 2;
+        return 1; // info
+      }
+
+      final weightA = getSeverityWeight(a.severity);
+      final weightB = getSeverityWeight(b.severity);
+
+      if (weightA != weightB) {
+        return weightB.compareTo(weightA); // Critical notifications and alerts on top!
+      }
+      return b.timestamp.compareTo(a.timestamp); // Newer first within same severity
+    });
     return all;
   }
 
@@ -6949,25 +7177,56 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
     } catch (_) {
       user = null;
     }
+
+    if (user != null) {
+      return StreamBuilder<DocumentSnapshot>(
+        stream: FirebaseFirestore.instance.collection('users').doc(user.uid).snapshots(),
+        builder: (context, snapshot) {
+          final firestoreData = snapshot.data?.data() as Map<String, dynamic>?;
+          return _buildProfileTabContent(user, firestoreData);
+        },
+      );
+    }
+    return _buildProfileTabContent(null, null);
+  }
+
+  Widget _buildProfileTabContent(User? user, Map<String, dynamic>? firestoreData) {
     final appProvider = context.watch<AppProvider>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bottomInset = MediaQuery.of(context).viewPadding.bottom;
     final screenWidth = MediaQuery.of(context).size.width;
     final isSmall = screenWidth < 360;
 
-    final name = appProvider.userName?.trim().isNotEmpty == true
-        ? appProvider.userName!.trim()
-        : 'Caregiver';
-    final age = appProvider.userAge?.trim().isNotEmpty == true
-        ? appProvider.userAge!.trim()
-        : 'Not set';
-    final rawGender = appProvider.userGender?.trim() ?? '';
+    final name = (firestoreData?['name']?.toString().trim() ?? '').isNotEmpty
+        ? firestoreData!['name'].toString().trim()
+        : (appProvider.userName?.trim().isNotEmpty == true
+            ? appProvider.userName!.trim()
+            : 'Caregiver');
+    final age = (firestoreData?['age']?.toString().trim() ?? '').isNotEmpty
+        ? firestoreData!['age'].toString().trim()
+        : (appProvider.userAge?.trim().isNotEmpty == true
+            ? appProvider.userAge!.trim()
+            : 'Not set');
+    final rawGender = (firestoreData?['gender']?.toString().trim() ?? '').isNotEmpty
+        ? firestoreData!['gender'].toString().trim()
+        : (appProvider.userGender?.trim() ?? '');
     final gender = rawGender.isNotEmpty
         ? (rawGender[0].toUpperCase() + rawGender.substring(1).toLowerCase())
         : 'Not set';
 
     final hiveProfile = context.read<HiveService>().getUserProfile();
-    final caregiverPhone = hiveProfile?['phone']?.toString().trim() ?? '';
+    final caregiverPhone = (firestoreData?['phone']?.toString().trim() ?? '').isNotEmpty
+        ? firestoreData!['phone'].toString().trim()
+        : (hiveProfile?['phone']?.toString().trim() ?? '');
+
+    // Auto-heal local Hive cache if phone was missing locally
+    if (caregiverPhone.isNotEmpty && (hiveProfile?['phone'] == null || hiveProfile!['phone'].toString().trim().isEmpty)) {
+      try {
+        final existing = Map<String, dynamic>.from(hiveProfile ?? {});
+        existing['phone'] = caregiverPhone;
+        context.read<HiveService>().saveUserProfile(existing);
+      } catch (_) {}
+    }
 
     const primaryColor = Color(0xFF00796B);
     final titleColor = isDark ? Colors.white : const Color(0xFF1B3B36);
@@ -7015,7 +7274,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                   ),
                 ),
                 TextButton.icon(
-                  onPressed: _openCaregiverEditProfileSheet,
+                  onPressed: () => _openCaregiverEditProfileSheet(caregiverPhone),
                   icon: const Icon(
                     Icons.mode_edit_outline_rounded,
                     size: 16,
@@ -7247,7 +7506,7 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
                     value: caregiverPhone.isNotEmpty ? caregiverPhone : 'Not set',
                     trailing: caregiverPhone.isEmpty
                         ? InkWell(
-                            onTap: _openCaregiverEditProfileSheet,
+                            onTap: () => _openCaregiverEditProfileSheet(caregiverPhone),
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
@@ -7579,12 +7838,14 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
     );
   }
 
-  void _openCaregiverEditProfileSheet() {
+  void _openCaregiverEditProfileSheet([String? currentPhone]) {
     final provider = context.read<AppProvider>();
     final nameController = TextEditingController(text: provider.userName ?? '');
     final ageController = TextEditingController(text: provider.userAge ?? '');
     final hiveProfile = context.read<HiveService>().getUserProfile();
-    final initialPhone = hiveProfile?['phone']?.toString().trim() ?? '';
+    final initialPhone = (currentPhone != null && currentPhone.trim().isNotEmpty)
+        ? currentPhone.trim()
+        : (hiveProfile?['phone']?.toString().trim() ?? '');
     final phoneController = TextEditingController(text: initialPhone);
     final rawGender = provider.userGender?.trim() ?? 'Female';
     String selectedGender = 'Female';

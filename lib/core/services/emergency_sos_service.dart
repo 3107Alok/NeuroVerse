@@ -206,11 +206,43 @@ class EmergencySosService {
           if (patientPhone.isEmpty && data['phone'] != null) {
             patientPhone = data['phone'].toString().trim();
           }
-          if (data['linkedCaregiverIds'] is List) {
-            targetCaregivers.addAll(List<String>.from(data['linkedCaregiverIds']));
+          if (data['primaryCaregiverId'] != null) {
+            targetCaregivers.add(data['primaryCaregiverId'].toString());
           }
           if (data['linkedCaregiverId'] != null) {
             targetCaregivers.add(data['linkedCaregiverId'].toString());
+          }
+          if (data['linkedCaregiverIds'] is List) {
+            targetCaregivers.addAll(List<String>.from(data['linkedCaregiverIds']));
+          }
+
+          final cgPhone = (data['caregiverPhone'] ?? data['guardianPhone'] ?? '').toString().trim();
+          if (cgPhone.isNotEmpty && !contacts.contains(cgPhone)) {
+            contacts.add(cgPhone);
+          }
+        }
+
+        // Also discover any caregivers who linked this patient
+        final linkedCgSnap = await FirebaseFirestore.instance
+            .collection('users')
+            .where('linkedPatients', arrayContains: authUser.uid)
+            .get();
+        for (final d in linkedCgSnap.docs) {
+          targetCaregivers.add(d.id);
+        }
+
+        // If targetCaregivers is still empty, match caregivers by phone
+        if (targetCaregivers.isEmpty && contacts.isNotEmpty) {
+          final cleanNumbers = contacts.map((c) => c.replaceAll(RegExp(r'\s+'), '')).toList();
+          final cgMatch = await FirebaseFirestore.instance
+              .collection('users')
+              .where('role', isEqualTo: 'caregiver')
+              .get();
+          for (final d in cgMatch.docs) {
+            final p = (d.data()['phone'] ?? d.data()['mobile'] ?? '').toString().replaceAll(RegExp(r'\s+'), '');
+            if (p.isNotEmpty && cleanNumbers.any((c) => p.endsWith(c) || c.endsWith(p))) {
+              targetCaregivers.add(d.id);
+            }
           }
         }
       }
@@ -307,12 +339,19 @@ class EmergencySosService {
     // 5. In-App Cloud Alert to Caregiver (Firestore - Online)
     bool cloudSynced = false;
     try {
+      final targetList = targetCaregivers.toSet().toList();
+      final primaryPhone = contacts.isNotEmpty ? contacts.first : '';
+
       await FirebaseFirestore.instance.collection('sos_alerts').add({
         'patientId': pId,
         'patientUid': pId,
         'patientName': pName,
         'patientPhone': patientPhone,
-        'targetCaregiverIds': targetCaregivers.toSet().toList(),
+        'targetCaregiverIds': targetList,
+        'targetCaregiverPhone': primaryPhone,
+        'type': 'SOS',
+        'title': '🚨 EMERGENCY SOS ALERT: $pName',
+        'message': 'Patient triggered Emergency SOS! Check immediately!',
         'latitude': lat,
         'longitude': lng,
         'mapsUrl': mapsUrl,
@@ -324,6 +363,26 @@ class EmergencySosService {
         'batteryLevel': 'OK',
       });
       cloudSynced = true;
+
+      // Dispatch direct notifications to target caregivers
+      for (final cgId in targetList) {
+        try {
+          await FirebaseFirestore.instance
+              .collection('users')
+              .doc(cgId)
+              .collection('notifications')
+              .add({
+            'title': '🚨 EMERGENCY SOS: $pName Needs Help!',
+            'message': 'Patient triggered Emergency SOS. Live location: $mapsUrl',
+            'type': 'emergency_sos',
+            'patientId': pId,
+            'patientName': pName,
+            'mapsUrl': mapsUrl,
+            'timestamp': FieldValue.serverTimestamp(),
+            'isRead': false,
+          });
+        } catch (_) {}
+      }
     } catch (e) {
       debugPrint('EmergencySosService: Firestore SOS write notice (offline or not configured): $e');
     }

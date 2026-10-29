@@ -18,6 +18,8 @@ import 'core/services/voice_service.dart';
 import 'core/services/reminder_service.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/firebase_link_service.dart';
+import 'core/services/fcm_service.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,9 +30,10 @@ void main() async {
     DeviceOrientation.portraitDown,
   ]);
 
-  // 2. Initialize Firebase with resilient try-catch
+  // 2. Initialize Firebase with resilient try-catch & register FCM background handler
   try {
     await Firebase.initializeApp();
+    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   } catch (e) {
     debugPrint('Firebase initialization notice: $e');
   }
@@ -54,6 +57,7 @@ void main() async {
   final reminderService = ReminderService();
   final notificationService = NotificationService();
   final firebaseLinkService = FirebaseLinkService(notificationService);
+  final fcmService = FcmService();
 
   // 5. Initialize background native plugins asynchronously so runApp never blocks
   final isAudioSaved = hiveService.getSetting<bool>('audio_effects_enabled', true);
@@ -61,6 +65,7 @@ void main() async {
   voiceService.init().catchError((e) => debugPrint('VoiceService init notice: $e'));
   reminderService.init().catchError((e) => debugPrint('ReminderService init notice: $e'));
   notificationService.init().catchError((e) => debugPrint('NotificationService init notice: $e'));
+  fcmService.init().catchError((e) => debugPrint('FcmService init notice: $e'));
 
   runApp(
     MultiProvider(
@@ -76,6 +81,7 @@ void main() async {
         Provider<ReminderService>.value(value: reminderService),
         Provider<NotificationService>.value(value: notificationService),
         Provider<FirebaseLinkService>.value(value: firebaseLinkService),
+        Provider<FcmService>.value(value: fcmService),
       ],
       child: const NeuroVerseApp(),
     ),

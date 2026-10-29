@@ -70,7 +70,7 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
                 const Icon(Icons.star_rounded, color: Colors.amber, size: 20),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text('$cgName set as Primary for SOS & 1-Tap Call! ✨'),
+                  child: Text('$cgName set as Primary Contact! ✨'),
                 ),
               ],
             ),
@@ -1037,8 +1037,8 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
                                                   Expanded(
                                                     child: Text(
                                                       isPrimary
-                                                          ? 'Primary Contact for SOS & 1-Tap Call'
-                                                          : 'Set as Primary for SOS & Call',
+                                                          ? 'Primary Contact'
+                                                          : 'Set as Primary Contact',
                                                       style: TextStyle(
                                                         fontSize: 12,
                                                         fontWeight: isPrimary ? FontWeight.bold : FontWeight.w500,
@@ -1064,76 +1064,7 @@ class _PatientProfileTabState extends State<PatientProfileTab> {
                         ),
                         const SizedBox(height: 18),
 
-                        // Clear Progress Data Button
-                        OutlinedButton.icon(
-                          onPressed: () async {
-                            final appProvider = context.read<AppProvider>();
-                            final messenger = ScaffoldMessenger.of(context);
-                            final clearedMsg = context.tr('progress_cleared');
-                            final confirm = await showDialog<bool>(
-                              context: context,
-                              builder: (context) => AlertDialog(
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                                title: Row(
-                                  children: [
-                                    const Icon(Icons.warning_amber_rounded, color: Color(0xFFDC2626), size: 24),
-                                    const SizedBox(width: 8),
-                                    Text(context.tr('clear_progress_title')),
-                                  ],
-                                ),
-                                content: Text(
-                                  context.tr('clear_progress_desc'),
-                                  style: const TextStyle(fontSize: 14, height: 1.35),
-                                ),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () => Navigator.pop(context, false),
-                                    child: Text(context.tr('cancel'), style: const TextStyle(fontWeight: FontWeight.w600)),
-                                  ),
-                                  ElevatedButton(
-                                    onPressed: () => Navigator.pop(context, true),
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: const Color(0xFFDC2626),
-                                      foregroundColor: Colors.white,
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                    ),
-                                    child: Text(context.tr('clear'), style: const TextStyle(fontWeight: FontWeight.bold)),
-                                  ),
-                                ],
-                              ),
-                            );
-                            if (confirm == true) {
-                              await appProvider.clearProgress();
-                              messenger.showSnackBar(
-                                SnackBar(
-                                  content: Text(clearedMsg),
-                                  backgroundColor: const Color(0xFF00796B),
-                                  behavior: SnackBarBehavior.floating,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                ),
-                              );
-                            }
-                          },
-                          icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFDC2626), size: 19),
-                          label: Text(
-                            context.tr('clear_local_progress'),
-                            style: const TextStyle(
-                              color: Color(0xFFDC2626),
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                            ),
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(double.infinity, 48),
-                            backgroundColor: isDark ? const Color(0xFF1F1414) : const Color(0xFFFEF2F2),
-                            side: BorderSide(
-                              color: isDark ? const Color(0xFF5A2525) : const Color(0xFFFECACA),
-                              width: 1.2,
-                            ),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                          ),
-                        ),
-                        const SizedBox(height: 14),
+
 
                         // Aesthetic Log Out Button Card
                         Material(

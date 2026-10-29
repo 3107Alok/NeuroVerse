@@ -7,7 +7,7 @@ class LanguageSelectionSheet extends StatelessWidget {
   final bool isVoice;
   const LanguageSelectionSheet({super.key, required this.isVoice});
 
-  static const List<Map<String, String>> _languages = [
+  static const List<Map<String, String>> _voiceLanguages = [
     {
       'code': 'en',
       'name': 'English',
@@ -58,6 +58,84 @@ class LanguageSelectionSheet extends StatelessWidget {
     },
   ];
 
+  static const List<Map<String, String>> _appLanguages = [
+    {
+      'code': 'en',
+      'name': 'English',
+      'native': 'English',
+      'greeting': 'Hello',
+      'region': 'Universal / Global',
+      'icon': '🌐',
+    },
+    {
+      'code': 'hi',
+      'name': 'Hindi',
+      'native': 'हिंदी',
+      'greeting': 'नमस्ते',
+      'region': 'National / North India',
+      'icon': '🇮🇳',
+    },
+    {
+      'code': 'bn',
+      'name': 'Bengali',
+      'native': 'বাংলা',
+      'greeting': 'নমস্কার',
+      'region': 'Tripura / Assam / Bengal',
+      'icon': '🪷',
+    },
+    {
+      'code': 'as',
+      'name': 'Assamese',
+      'native': 'অসমীয়া',
+      'greeting': 'নমস্কাৰ',
+      'region': 'Assam & Brahmaputra Valley',
+      'icon': '🦏',
+    },
+    {
+      'code': 'kn',
+      'name': 'Kannada',
+      'native': 'ಕನ್ನಡ',
+      'greeting': 'ನಮಸ್ಕಾರ',
+      'region': 'Karnataka & South India',
+      'icon': '🏛️',
+      'isNew': 'true',
+    },
+    {
+      'code': 'te',
+      'name': 'Telugu',
+      'native': 'తెలుగు',
+      'greeting': 'నమస్కారం',
+      'region': 'Andhra Pradesh & Telangana',
+      'icon': '🌾',
+      'isNew': 'true',
+    },
+    {
+      'code': 'mr',
+      'name': 'Marathi',
+      'native': 'मराठी',
+      'greeting': 'नमस्कार',
+      'region': 'Maharashtra & West India',
+      'icon': '🚩',
+      'isNew': 'true',
+    },
+    {
+      'code': 'mni',
+      'name': 'Manipuri',
+      'native': 'মৈতৈলোন (মণিপুরী)',
+      'greeting': 'খুরুমজরি',
+      'region': 'Manipur & Imphal Valley',
+      'icon': '🌺',
+    },
+    {
+      'code': 'miz',
+      'name': 'Mizo',
+      'native': 'Mizo ṭawng',
+      'greeting': 'Chibai',
+      'region': 'Mizoram & Lushai Hills',
+      'icon': '🌄',
+    },
+  ];
+
   static void show(BuildContext context, {required bool isVoice}) {
     showModalBottomSheet(
       context: context,
@@ -69,12 +147,15 @@ class LanguageSelectionSheet extends StatelessWidget {
 
   String _normalize(String? lang) {
     if (lang == null) return 'English';
-    final lower = lang.toLowerCase();
-    if (lower.contains('hi') || lower.contains('हिंदी')) return 'Hindi';
-    if (lower.contains('bn') || lower.contains('বাংলা') || lower.contains('bengali')) return 'Bengali';
-    if (lower.contains('as') || lower.contains('অসমীয়া') || lower.contains('assamese')) return 'Assamese';
-    if (lower.contains('mni') || lower.contains('মণিপুরী') || lower.contains('মৈতৈলোন') || lower.contains('manipuri')) return 'Manipuri';
-    if (lower.contains('miz') || lower.contains('mizo')) return 'Mizo';
+    final lower = lang.toLowerCase().trim();
+    if (lower == 'mr' || lower.contains('मराठी') || lower.contains('marathi')) return 'Marathi';
+    if (lower == 'kn' || lower.contains('ಕನ್ನಡ') || lower.contains('kannada')) return 'Kannada';
+    if (lower == 'te' || lower.contains('తెలుగు') || lower.contains('telugu')) return 'Telugu';
+    if (lower == 'hi' || lower.contains('हिंदी') || lower.contains('hindi')) return 'Hindi';
+    if (lower == 'bn' || lower.contains('বাংলা') || lower.contains('bengali')) return 'Bengali';
+    if (lower == 'as' || lower.contains('অসমীয়া') || lower.contains('assamese')) return 'Assamese';
+    if (lower == 'mni' || lower.contains('মণিপুরী') || lower.contains('মৈতৈলোন') || lower.contains('manipuri')) return 'Manipuri';
+    if (lower == 'miz' || lower.contains('mizo')) return 'Mizo';
     return 'English';
   }
 
@@ -93,7 +174,12 @@ class LanguageSelectionSheet extends StatelessWidget {
     final activeBorder = const Color(0xFF00796B);
     final inactiveBorder = isDark ? Colors.white12 : Colors.grey.shade200;
 
+    final languages = isVoice ? _voiceLanguages : _appLanguages;
+
     return Container(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.85,
+      ),
       padding: EdgeInsets.only(
         top: 14,
         left: 20,
@@ -170,13 +256,14 @@ class LanguageSelectionSheet extends StatelessWidget {
           const SizedBox(height: 18),
 
           // Language Cards
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: _languages.length,
-            separatorBuilder: (_, index) => const SizedBox(height: 10),
-            itemBuilder: (context, index) {
-              final item = _languages[index];
+          Flexible(
+            child: ListView.separated(
+              shrinkWrap: true,
+              physics: const BouncingScrollPhysics(),
+              itemCount: languages.length,
+              separatorBuilder: (_, index) => const SizedBox(height: 10),
+              itemBuilder: (context, index) {
+                final item = languages[index];
               final isSelected = current.toLowerCase() == item['name']!.toLowerCase();
 
               return Material(
@@ -293,6 +380,25 @@ class LanguageSelectionSheet extends StatelessWidget {
                                       ),
                                     ),
                                   ),
+                                  if (!isVoice && item['isNew'] == 'true') ...[
+                                    const SizedBox(width: 8),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF059669),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: const Text(
+                                        'NEW',
+                                        style: TextStyle(
+                                          fontSize: 9.5,
+                                          fontWeight: FontWeight.w800,
+                                          color: Colors.white,
+                                          letterSpacing: 0.5,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ],
                               ),
                               const SizedBox(height: 2),
@@ -331,6 +437,7 @@ class LanguageSelectionSheet extends StatelessWidget {
                 ),
               );
             },
+            ),
           ),
         ],
       ),

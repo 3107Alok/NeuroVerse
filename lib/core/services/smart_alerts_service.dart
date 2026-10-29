@@ -9,6 +9,10 @@ class SmartAlert {
   final String severity; // 'info', 'warning', 'critical'
   final DateTime timestamp;
   final String patientId;
+  final String? id;
+  final String? type;
+  final String? patientPhone;
+  final String? mapsUrl;
 
   SmartAlert({
     required this.title,
@@ -16,6 +20,10 @@ class SmartAlert {
     required this.severity,
     required this.timestamp,
     required this.patientId,
+    this.id,
+    this.type,
+    this.patientPhone,
+    this.mapsUrl,
   });
 }
 

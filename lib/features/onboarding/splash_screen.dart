@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/services/emergency_sos_service.dart';
 import 'dart:async';
 import 'package:provider/provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -170,6 +171,10 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
           data['gender']?.toString() ?? '',
           'English',
         );
+        final cgPhone = (data['phone']?.toString().trim() ?? '').isNotEmpty
+            ? data['phone'].toString().trim()
+            : (hive.getUserProfile()?['phone']?.toString().trim() ?? '');
+
         await hive.saveUserProfile({
           'uid': user.uid,
           'role': 'caregiver',
@@ -177,6 +182,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
           'email': user.email ?? '',
           'age': data['age']?.toString() ?? '',
           'gender': data['gender']?.toString() ?? '',
+          'phone': cgPhone,
         });
         if (mounted) {
           Navigator.of(context).pushReplacement(
@@ -233,6 +239,12 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
           caretakerName: caretakerName,
         );
 
+        final ptPhone = (data['phone']?.toString().trim() ?? '').isNotEmpty
+            ? data['phone'].toString().trim()
+            : (hive.getUserProfile()?['phone']?.toString().trim() ?? '');
+
+        final ptCaregiverPhone = (data['caregiverPhone'] ?? data['guardianPhone'] ?? '').toString().trim();
+
         await hive.saveUserProfile({
           'uid': user.uid,
           'role': 'patient',
@@ -245,7 +257,16 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
           'shareCode': shareCode,
           'connectCode': shareCode,
           'caretakerName': caretakerName,
+          'phone': ptPhone,
+          if (ptCaregiverPhone.isNotEmpty) 'caregiverPhone': ptCaregiverPhone,
+          if (ptCaregiverPhone.isNotEmpty) 'guardianPhone': ptCaregiverPhone,
         });
+
+        if (ptCaregiverPhone.isNotEmpty) {
+          try {
+            await EmergencySosService().addEmergencyContact(ptCaregiverPhone);
+          } catch (_) {}
+        }
 
         // Restore game sessions from cloud into local Hive
         try {

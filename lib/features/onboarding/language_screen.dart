@@ -18,6 +18,9 @@ class _LanguageScreenState extends State<LanguageScreen> {
     {'code': 'hi', 'name': 'Hindi', 'native': 'हिंदी'},
     {'code': 'bn', 'name': 'Bengali', 'native': 'বাংলা'},
     {'code': 'as', 'name': 'Assamese', 'native': 'অসমীয়া'},
+    {'code': 'kn', 'name': 'Kannada', 'native': 'ಕನ್ನಡ', 'isNew': 'true'},
+    {'code': 'te', 'name': 'Telugu', 'native': 'తెలుగు', 'isNew': 'true'},
+    {'code': 'mr', 'name': 'Marathi', 'native': 'मराठी', 'isNew': 'true'},
     {'code': 'mni', 'name': 'Manipuri', 'native': 'মৈতৈলোন / মণিপুরী'},
     {'code': 'miz', 'name': 'Mizo', 'native': 'Mizo ṭawng'},
   ];
@@ -72,7 +75,7 @@ class _LanguageScreenState extends State<LanguageScreen> {
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
                           decoration: BoxDecoration(
-                            color: isSelected ? Theme.of(context).primaryColor.withOpacity(0.06) : Colors.transparent,
+                            color: isSelected ? Theme.of(context).primaryColor.withValues(alpha: 0.06) : Colors.transparent,
                             border: Border.all(
                               color: isSelected ? Theme.of(context).primaryColor : Colors.grey.shade300,
                               width: isSelected ? 2.0 : 1.2,
@@ -90,13 +93,36 @@ class _LanguageScreenState extends State<LanguageScreen> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
-                                      item['native']!,
-                                      style: TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                                        color: isSelected ? Theme.of(context).primaryColor : null,
-                                      ),
+                                    Row(
+                                      children: [
+                                        Text(
+                                          item['native']!,
+                                          style: TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                                            color: isSelected ? Theme.of(context).primaryColor : null,
+                                          ),
+                                        ),
+                                        if (item['isNew'] == 'true') ...[
+                                          const SizedBox(width: 8),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFF059669),
+                                              borderRadius: BorderRadius.circular(6),
+                                            ),
+                                            child: const Text(
+                                              'NEW',
+                                              style: TextStyle(
+                                                fontSize: 9.5,
+                                                fontWeight: FontWeight.w800,
+                                                color: Colors.white,
+                                                letterSpacing: 0.5,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ],
                                     ),
                                     if (item['native'] != item['name'])
                                       Text(
@@ -127,7 +153,12 @@ class _LanguageScreenState extends State<LanguageScreen> {
                 onPressed: () {
                   final provider = context.read<AppProvider>();
                   provider.setAppLanguage(_selectedLanguage);
-                  provider.setVoiceLanguage(_selectedLanguage);
+                  const voiceSupported = ['English', 'Hindi', 'Bengali', 'Assamese', 'Manipuri', 'Mizo'];
+                  if (voiceSupported.contains(_selectedLanguage)) {
+                    provider.setVoiceLanguage(_selectedLanguage);
+                  } else {
+                    provider.setVoiceLanguage('English');
+                  }
 
                   Navigator.of(context).push(
                     MaterialPageRoute(

@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/localization/app_translations.dart';
 import '../../../../core/services/emergency_sos_service.dart';
+import '../../../../data/local/hive_service.dart';
 import '../../../../providers/app_provider.dart';
 
 class SosEmergencyButton extends StatefulWidget {
@@ -150,7 +151,25 @@ class _SosEmergencyButtonState extends State<SosEmergencyButton>
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) {
+        final profile = HiveService().getUserProfile();
+        final rawCgName = (profile?['caretakerName'] ?? '').toString().trim();
+        final caregiverName = (rawCgName.isNotEmpty && rawCgName.toLowerCase() != 'not set' && rawCgName.toLowerCase() != 'not linked yet')
+            ? rawCgName
+            : 'Caregiver';
+        final caregiverPhone = (profile?['caregiverPhone'] ?? profile?['guardianPhone'] ?? '').toString().trim();
+
         final contacts = EmergencySosService().getEmergencyContacts();
+        final List<Map<String, String>> displayList = [];
+
+        if (caregiverPhone.isNotEmpty) {
+          displayList.add({'name': caregiverName, 'phone': caregiverPhone});
+        }
+        for (final c in contacts) {
+          if (!displayList.any((e) => e['phone'] == c)) {
+            displayList.add({'name': caregiverName, 'phone': c});
+          }
+        }
+
         final isDark = Theme.of(ctx).brightness == Brightness.dark;
 
         return Container(
@@ -218,7 +237,7 @@ class _SosEmergencyButtonState extends State<SosEmergencyButton>
               ),
               const SizedBox(height: 20),
 
-              // Caregiver Contacts List
+              // Caregiver Details Card
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
@@ -236,38 +255,112 @@ class _SosEmergencyButtonState extends State<SosEmergencyButton>
                         const Icon(Icons.contact_phone_rounded, size: 16, color: Color(0xFFDC2626)),
                         const SizedBox(width: 8),
                         Text(
-                          contacts.isNotEmpty
-                              ? 'Alerting ${contacts.length} Caregiver${contacts.length > 1 ? "s" : ""}:'
+                          displayList.isNotEmpty
+                              ? 'Caregiver Details:'
                               : 'No Emergency Contacts Configured',
                           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
-                    if (contacts.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 4),
-                        child: Text(
-                          context.tr('sos_contacts_empty'),
-                          style: const TextStyle(fontSize: 12, color: Colors.orange),
+                    const SizedBox(height: 12),
+                    if (displayList.isEmpty)
+                      InkWell(
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          _showAddContactDialog(context);
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  context.tr('sos_contacts_empty'),
+                                  style: const TextStyle(fontSize: 12, color: Colors.orange),
+                                ),
+                              ),
+                              const Icon(Icons.add_circle_outline, color: Color(0xFFDC2626), size: 18),
+                            ],
+                          ),
                         ),
                       )
                     else
-                      ...contacts.map(
-                        (contactPhone) => Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 3),
+                      ...displayList.map(
+                        (cg) => Container(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: isDark ? const Color(0xFF1E2824) : Colors.white,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: isDark ? const Color(0xFF047857).withValues(alpha: 0.3) : const Color(0xFFA7F3D0),
+                              width: 1.2,
+                            ),
+                          ),
                           child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
-                                '📞 $contactPhone',
-                                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                              Container(
+                                width: 42,
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  color: isDark ? const Color(0xFF064E3B) : const Color(0xFFD1FAE5),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.person_rounded,
+                                  color: Color(0xFF059669),
+                                  size: 24,
+                                ),
                               ),
-                              IconButton(
-                                icon: const Icon(Icons.phone_forwarded_rounded, color: Colors.green, size: 18),
-                                padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(),
-                                onPressed: () => launchUrl(Uri.parse('tel:$contactPhone')),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      cg['name'] ?? 'Caregiver',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 15,
+                                        color: isDark ? Colors.white : const Color(0xFF1F2937),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      cg['phone'] ?? '',
+                                      style: TextStyle(
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: isDark ? const Color(0xFF6EE7B7) : const Color(0xFF047857),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              InkWell(
+                                onTap: () => launchUrl(Uri.parse('tel:')),
+                                borderRadius: BorderRadius.circular(14),
+                                child: Container(
+                                  width: 48,
+                                  height: 48,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF059669),
+                                    borderRadius: BorderRadius.circular(14),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: const Color(0xFF059669).withValues(alpha: 0.35),
+                                        blurRadius: 8,
+                                        offset: const Offset(0, 3),
+                                      ),
+                                    ],
+                                  ),
+                                  child: const Icon(
+                                    Icons.phone_in_talk_rounded,
+                                    color: Colors.white,
+                                    size: 26,
+                                  ),
+                                ),
                               ),
                             ],
                           ),
@@ -277,40 +370,30 @@ class _SosEmergencyButtonState extends State<SosEmergencyButton>
                 ),
               ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 22),
 
-              // Action Buttons
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        side: const BorderSide(color: Color(0xFFDC2626)),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                      icon: const Icon(Icons.person_add_alt_1_rounded, size: 18, color: Color(0xFFDC2626)),
-                      label: const Text('Add Contact', style: TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.bold)),
-                      onPressed: () {
-                        Navigator.pop(ctx);
-                        _showAddContactDialog(context);
-                      },
+              // Single 'OK' Action Button
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFDC2626),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    elevation: 2,
+                  ),
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text(
+                    'OK',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                      letterSpacing: 0.5,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFDC2626),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                      icon: const Icon(Icons.check_rounded, color: Colors.white, size: 18),
-                      label: const Text('OK / Done', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                      onPressed: () => Navigator.pop(ctx),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ],
           ),
@@ -347,7 +430,7 @@ class _SosEmergencyButtonState extends State<SosEmergencyButton>
               autofocus: true,
               decoration: InputDecoration(
                 prefixIcon: const Icon(Icons.phone_rounded),
-                hintText: '+91 98765 43210',
+                hintText: 'Enter phone number',
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 filled: true,
               ),

@@ -189,20 +189,33 @@ class FirebaseLinkService {
             final targetCaregivers = List<String>.from(data['targetCaregiverIds'] ?? []);
             final patientUid = (data['patientUid'] ?? data['patientId'] ?? '').toString();
             final smsDeliveredTo = List<String>.from(data['smsDeliveredTo'] ?? []);
+            final targetCaregiverPhone = (data['targetCaregiverPhone'] ?? '').toString().trim();
 
+            final cleanUserPhone = _userPhone.replaceAll(RegExp(r'\s+'), '');
             final isForThisCaregiver = targetCaregivers.contains(user.uid) ||
                 _linkedPatientIds.contains(patientUid) ||
-                (_userPhone.isNotEmpty && smsDeliveredTo.any((c) => c.contains(_userPhone)));
+                (cleanUserPhone.isNotEmpty &&
+                    targetCaregiverPhone.isNotEmpty &&
+                    (targetCaregiverPhone.replaceAll(RegExp(r'\s+'), '').endsWith(cleanUserPhone) ||
+                        cleanUserPhone.endsWith(targetCaregiverPhone.replaceAll(RegExp(r'\s+'), '')))) ||
+                (cleanUserPhone.isNotEmpty &&
+                    smsDeliveredTo.any((c) {
+                      final clean = c.replaceAll(RegExp(r'\s+'), '');
+                      return clean.endsWith(cleanUserPhone) || cleanUserPhone.endsWith(clean);
+                    }));
 
             if (isForThisCaregiver) {
               _seenSosAlertIds.add(docId);
               final pName = data['patientName'] ?? 'Patient';
               final mapsUrl = data['mapsUrl'] ?? '';
+              final alertTitle = data['title']?.toString() ?? '🚨 EMERGENCY SOS: $pName Needs Help!';
+              final alertBody = data['message']?.toString() ??
+                  'Emergency alert dispatched! GPS: ${mapsUrl.isNotEmpty ? mapsUrl : "Location recorded"}. Check immediately!';
 
               _notificationService.showNotification(
                 id: (docId.hashCode).abs() % 1000000,
-                title: '🚨 EMERGENCY SOS: $pName Needs Help!',
-                body: 'Emergency alert dispatched! GPS: ${mapsUrl.isNotEmpty ? mapsUrl : "Location recorded"}. Check immediately!',
+                title: alertTitle,
+                body: alertBody,
                 payload: 'sos_alert:$docId',
               );
             }

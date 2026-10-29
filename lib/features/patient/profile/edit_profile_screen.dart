@@ -576,7 +576,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                 fontWeight: FontWeight.w500,
                               ),
                               decoration: _inputDecoration(
-                                hint: '+91 98765 43210',
+                                hint: 'Enter phone number',
                                 icon: Icons.phone_in_talk_rounded,
                                 isDark: isDark,
                                 inputBg: inputBg,
