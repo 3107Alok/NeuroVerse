@@ -7,7 +7,7 @@
 ### Adaptive Cognitive Health & Neuro-Rehabilitation Platform
 **Smart India Hackathon 2026 — Prototype**
 
-*Flutter · Firebase · On-Device Q-Learning · Offline-First · 6 Indian Languages*
+*Flutter · Firebase · On-Device Q-Learning · Offline-First · 9 Indian Languages*
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-00796B.svg)](LICENSE)
 
@@ -27,9 +27,10 @@ It features an on-device adaptive Q-Learning reinforcement engine, real-time car
 
 ### 👴 Patient Dashboard
 - **Game Hub** — Four dedicated cognitive mini-games (**Card Match**, **Pattern Path**, **Object Finder**, **Face Recall**) that scale in difficulty dynamically using an on-device Q-Learning engine (automatically lowering difficulty when patients struggle to eliminate frustration).
-- **100% Multilingual Parity (6 Languages)** — Complete support for English, Hindi, Bengali, Assamese, Manipuri, and Mizo with 224+ translation keys and zero-restart reactive re-rendering.
+- **100% Offline Multilingual Localization (9 Languages)** — Complete support for English, Hindi, Bengali, Assamese, Manipuri, Mizo, Kannada, Telugu, and Marathi with 824+ translation keys per language, zero-restart reactive re-rendering, and independent App UI vs. Spoken Voice language selection.
 - **Dementia-Friendly Game Onboarding** — Culturally-grounded North-East Indian visual cues and structured 3-step guides with studio-grade Indian neural voice narration.
 - **In-Game Assistance (Hint Engine)** — Dementia-friendly hints across all games (distractor dimming, next-tile pathway glow, card peek, and photo cues) with hint usage analytics.
+- **Emergency SOS & Caregiver Alerting** — One-tap prominent emergency alert with haptic feedback, instantaneous SMS dispatch, live GPS coordinates, and real-time FCM cloud notifications to linked caregivers.
 - **Celebration & Rewards** — Screen-wide 3D paper confetti celebration with performance breakdown (Accuracy, Difficulty Level, Hints Used, Time Duration).
 - **Progress Tab & Active Days Dialog** — Live performance analytics: streaks, accuracy trends, 14-day interactive activity calendar, and daily telemetry.
 - **Offline-Resilient Voice Assistant** — Hands-free continuous conversational loop with auto-listen:
@@ -41,7 +42,7 @@ It features an on-device adaptive Q-Learning reinforcement engine, real-time car
 - **Reliable Daily Reminders & Quiet Hours Guard** — Programmatic suppression between 10:00 PM and 7:00 AM, exact Asia/Kolkata (IST +5:30) timezone scheduling:
   - 🌅 **9:00 AM Morning Reminder** — Encourages daily morning cognitive training.
   - 🌙 **7:00 PM Evening Catch-Up Reminder** — Nudges if no games have been played today (auto-cancels as soon as workout is played).
-  - 🌐 **Offline Multilingual Localization (6 Languages)** — Notifications for medication, hydration, and brain exercises automatically adapt to the patient's selected regional language.
+  - 🌐 **Offline Multilingual Localization (9 Languages)** — Notifications for medication, hydration, and brain exercises automatically adapt to the patient's selected regional language with native Indian date formatters.
 
 ---
 
@@ -212,7 +213,7 @@ flowchart TD
 
     F --> ROLE{Select Role}
 
-    ROLE -- Patient --> G[Language Screen\nPick from 6 Languages]
+    ROLE -- Patient --> G[Language Screen\nPick from 9 Languages]
     G --> G2[Setup Profile\nGenerate Connect Code]
     ROLE -- Caregiver --> H[Setup Profile\nEnter Patient's Code]
     ROLE -- PHC / ASHA / Doctor --> PHC[PHC Network Screen\nSelect ASHA or Doctor]
@@ -350,7 +351,7 @@ NeuroVerse/
     │
     ├── core/
     │   ├── localization/
-    │   │   ├── app_translations.dart     # 224+ key translations across 6 Indian languages
+    │   │   ├── app_translations.dart     # 824+ key translations across 9 Indian languages
     │   │   └── indic_transliteration.dart# Offline phonetic transliteration for names
     │   ├── models/
     │   │   ├── game_session.dart         # GameSession model (Hive @HiveType)
