@@ -51,6 +51,7 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
   late AnimationController _feedbackAnimController;
   late Animation<double> _scaleAnim;
   VoiceService? _voiceService;
+  bool _navigatedToResults = false;
 
   @override
   void initState() {
@@ -80,7 +81,9 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
 
   @override
   void dispose() {
-    _voiceService?.stopSpeaking();
+    if (!_navigatedToResults) {
+      _voiceService?.stopSpeaking();
+    }
     _stopwatch.stop();
     _feedbackAnimController.dispose();
     super.dispose();
@@ -349,7 +352,7 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
 
     if (isTarget) {
       // Correct Tap
-      HapticFeedback.mediumImpact();
+      HapticFeedback.heavyImpact();
       _feedbackAnimController.forward(from: 0.0);
 
       setState(() {
@@ -359,8 +362,23 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
         _score += 100 + (_currentDifficulty * 20);
       });
 
-      // Show correct tap visual celebration briefly, then advance to results screen
-      Timer(const Duration(milliseconds: 900), () {
+      // Joyful celebratory voice praise in patient's selected voice language
+      final tappedRel = _getTranslatedRelation(member, lang);
+      final tappedName = _getLocalizedName(member, lang);
+      String praiseTemplate = AppTranslations.get(lang, 'voice_praise_correct');
+      if (praiseTemplate.isEmpty || praiseTemplate == 'voice_praise_correct') {
+        praiseTemplate = 'Well done! This is {name}.';
+      }
+      final nameWithRelation = tappedRel.isNotEmpty ? '$tappedRel $tappedName' : tappedName;
+      final praiseText = praiseTemplate
+          .replaceAll('{name}', nameWithRelation)
+          .replaceAll('{relation}', tappedRel);
+
+      final voiceService = _voiceService ?? context.read<VoiceService>();
+      voiceService.speak(praiseText, lang: lang);
+
+      // Show correct tap visual celebration & let praise voice complete, then advance to results screen
+      Timer(const Duration(milliseconds: 2400), () {
         if (!mounted) return;
         _handleGameComplete();
       });
@@ -493,6 +511,7 @@ class _FaceRecallScreenState extends State<FaceRecallScreen>
     });
 
     if (mounted) {
+      _navigatedToResults = true;
       context.read<AppProvider>().loadProgress();
       final double accuracyScore = accuracyInt / 100.0;
 

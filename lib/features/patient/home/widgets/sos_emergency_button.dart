@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/localization/app_translations.dart';
@@ -123,10 +124,11 @@ class _SosEmergencyButtonState extends State<SosEmergencyButton>
     _showSosConfirmationModal(context, patientName);
 
     // Call service to get GPS, send SMS and Firestore alert
+    final currentUid = FirebaseAuth.instance.currentUser?.uid;
     await EmergencySosService().triggerSos(
       context: context,
       patientName: patientName,
-      patientId: 'patient_${patientName.toLowerCase().replaceAll(" ", "_")}',
+      patientId: currentUid ?? 'patient_${patientName.toLowerCase().replaceAll(" ", "_")}',
     );
 
     widget.onSosTriggered?.call();

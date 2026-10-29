@@ -73,6 +73,17 @@ class NotificationService {
         enableVibration: true,
       );
       await androidImplementation?.createNotificationChannel(remindersChannel);
+
+      const AndroidNotificationChannel sosChannel = AndroidNotificationChannel(
+        'emergency_sos_channel',
+        'Emergency SOS Alerts',
+        description: 'Urgent emergency alerts from connected patients',
+        importance: Importance.max,
+        playSound: true,
+        enableVibration: true,
+        enableLights: true,
+      );
+      await androidImplementation?.createNotificationChannel(sosChannel);
     } catch (e) {
       debugPrint('Notification/alarm permission request note: $e');
     }
@@ -99,24 +110,42 @@ class NotificationService {
   }) async {
     if (!_isInitialized) await init();
 
+    final isEmergency = title.toUpperCase().contains('EMERGENCY') ||
+        title.toUpperCase().contains('SOS') ||
+        title.contains('🚨') ||
+        (payload?.startsWith('sos_') ?? false);
+
     // Quiet hours guard: Never disturb users between 10:00 PM and 7:00 AM for non-critical notifications
     final currentHour = DateTime.now().hour;
-    if (currentHour >= 22 || currentHour < 7) {
+    if (!isEmergency && (currentHour >= 22 || currentHour < 7)) {
       debugPrint('Suppressing non-critical notification during quiet hours ($currentHour:00).');
       return;
     }
 
-    const AndroidNotificationDetails androidPlatformChannelSpecifics = AndroidNotificationDetails(
-      'neuroverse_channel_id',
-      'NeuroVerse Alerts',
-      channelDescription: 'Notifications for caregiver requests and smart alerts',
-      importance: Importance.max,
-      priority: Priority.high,
-      showWhen: true,
-      icon: '@mipmap/launcher_icon',
-    );
+    final AndroidNotificationDetails androidPlatformChannelSpecifics = isEmergency
+        ? const AndroidNotificationDetails(
+            'emergency_sos_channel',
+            'Emergency SOS Alerts',
+            channelDescription: 'Urgent emergency alerts from connected patients',
+            importance: Importance.max,
+            priority: Priority.max,
+            showWhen: true,
+            fullScreenIntent: true,
+            enableVibration: true,
+            playSound: true,
+            icon: '@mipmap/launcher_icon',
+          )
+        : const AndroidNotificationDetails(
+            'neuroverse_channel_id',
+            'NeuroVerse Alerts',
+            channelDescription: 'Notifications for caregiver requests and smart alerts',
+            importance: Importance.max,
+            priority: Priority.high,
+            showWhen: true,
+            icon: '@mipmap/launcher_icon',
+          );
     
-    const NotificationDetails platformChannelSpecifics = NotificationDetails(
+    final NotificationDetails platformChannelSpecifics = NotificationDetails(
       android: androidPlatformChannelSpecifics,
     );
     

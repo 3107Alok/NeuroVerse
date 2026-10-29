@@ -67,7 +67,9 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
   late AnimationController _syncController;
   StreamSubscription<QuerySnapshot>? _adminAnnouncementsSub;
   StreamSubscription<DocumentSnapshot>? _caregiverStatusSub;
+  StreamSubscription<QuerySnapshot>? _sosAlertsSub;
   final Set<String> _seenAnnouncementIds = {};
+  final Set<String> _dialogShownSosAlertIds = {};
   bool _isFirstAnnouncementBatch = true;
 
   @override
@@ -80,12 +82,14 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
     );
     _initAdminAnnouncementsListener();
     _listenToCaregiverSuspension();
+    _initSosAlertsListener();
   }
 
   @override
   void dispose() {
     _caregiverStatusSub?.cancel();
     _adminAnnouncementsSub?.cancel();
+    _sosAlertsSub?.cancel();
     _syncController.dispose();
     super.dispose();
   }
@@ -158,6 +162,240 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
         }
       }, onError: (_) {});
     } catch (_) {}
+  }
+
+  void _initSosAlertsListener() {
+    try {
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid == null) return;
+
+      _sosAlertsSub = FirebaseFirestore.instance
+          .collection('sos_alerts')
+          .where('status', isEqualTo: 'ACTIVE')
+          .snapshots()
+          .listen((snapshot) async {
+        // Fetch latest linked patients
+        Set<String> linkedPatientUids = {};
+        try {
+          final userDoc = await FirebaseFirestore.instance.collection('users').doc(uid).get();
+          if (userDoc.exists && userDoc.data() != null) {
+            linkedPatientUids = Set<String>.from(userDoc.data()!['linkedPatients'] ?? []);
+          }
+        } catch (_) {}
+
+        for (final change in snapshot.docChanges) {
+          if (change.type == DocumentChangeType.added || change.type == DocumentChangeType.modified) {
+            final doc = change.doc;
+            final docId = doc.id;
+            if (_dialogShownSosAlertIds.contains(docId)) continue;
+
+            final data = doc.data();
+            if (data == null || data['status'] != 'ACTIVE') continue;
+
+            // Only show for alerts triggered within the last 45 minutes
+            final ts = data['timestamp'];
+            DateTime? alertTime;
+            if (ts is Timestamp) {
+              alertTime = ts.toDate();
+            } else if (data['localTimestamp'] != null) {
+              alertTime = DateTime.tryParse(data['localTimestamp'].toString());
+            }
+            final isRecent = alertTime == null ||
+                DateTime.now().difference(alertTime).inMinutes.abs() < 45;
+            if (!isRecent) continue;
+
+            final targetCaregivers = List<String>.from(data['targetCaregiverIds'] ?? []);
+            final pUid = (data['patientUid'] ?? data['patientId'] ?? '').toString();
+
+            final isLinked = targetCaregivers.contains(uid) || linkedPatientUids.contains(pUid);
+            if (isLinked) {
+              _dialogShownSosAlertIds.add(docId);
+              final pName = data['patientName'] ?? 'Patient';
+              final pPhone = (data['patientPhone'] ?? '').toString();
+              final mapsUrl = (data['mapsUrl'] ?? '').toString();
+              final lat = (data['latitude'] as num?)?.toDouble();
+              final lng = (data['longitude'] as num?)?.toDouble();
+              final timeStr = alertTime != null
+                  ? DateFormat('hh:mm a, dd MMM').format(alertTime)
+                  : 'Just now';
+
+              if (mounted) {
+                _showIncomingSosDialog(
+                  alertId: docId,
+                  patientName: pName,
+                  patientPhone: pPhone,
+                  mapsUrl: mapsUrl,
+                  lat: lat,
+                  lng: lng,
+                  timeStr: timeStr,
+                );
+              }
+            }
+          }
+        }
+      }, onError: (_) {});
+    } catch (_) {}
+  }
+
+  void _showIncomingSosDialog({
+    required String alertId,
+    required String patientName,
+    required String patientPhone,
+    required String mapsUrl,
+    required double? lat,
+    required double? lng,
+    required String timeStr,
+  }) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          backgroundColor: const Color(0xFF2B0A0A),
+          title: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.red.shade700,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.emergency_rounded, color: Colors.white, size: 28),
+              ),
+              const SizedBox(width: 14),
+              const Expanded(
+                child: Text(
+                  '🚨 EMERGENCY SOS',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 18,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.red.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.person, color: Colors.redAccent, size: 22),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          '$patientName needs immediate help!',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Triggered at: $timeStr',
+                  style: const TextStyle(color: Colors.white70, fontSize: 13),
+                ),
+                if (lat != null && lng != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    'GPS Lock: ${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)}',
+                    style: const TextStyle(color: Colors.white70, fontSize: 13),
+                  ),
+                ],
+                const SizedBox(height: 16),
+                if (patientPhone.isNotEmpty)
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: () async {
+                        final uri = Uri(scheme: 'tel', path: patientPhone);
+                        if (await canLaunchUrl(uri)) {
+                          await launchUrl(uri);
+                        }
+                      },
+                      icon: const Icon(Icons.phone, color: Colors.white),
+                      label: Text(
+                        'Call $patientName ($patientPhone)',
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF1B5E20),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                    ),
+                  ),
+                if (mapsUrl.isNotEmpty && mapsUrl.startsWith('http')) ...[
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: () async {
+                        final uri = Uri.parse(mapsUrl);
+                        if (await canLaunchUrl(uri)) {
+                          await launchUrl(uri, mode: LaunchMode.externalApplication);
+                        }
+                      },
+                      icon: const Icon(Icons.map_rounded, color: Colors.white),
+                      label: const Text(
+                        'Open Location in Google Maps',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF1565C0),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Dismiss', style: TextStyle(color: Colors.white60)),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                try {
+                  await FirebaseFirestore.instance.collection('sos_alerts').doc(alertId).update({
+                    'status': 'RESOLVED',
+                    'resolvedAt': FieldValue.serverTimestamp(),
+                  });
+                } catch (_) {}
+                if (ctx.mounted) Navigator.of(ctx).pop();
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red.shade800,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              child: const Text('Mark Resolved'),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   String _getTimeGreeting() {
@@ -6642,6 +6880,46 @@ class _CaregiverMainScreenState extends State<CaregiverMainScreen> with SingleTi
 
   Future<List<SmartAlert>> _fetchAllPatientAlerts(List<String> patients) async {
     List<SmartAlert> all = [];
+
+    // 1. Fetch Active SOS Alerts for linked patients from Firestore
+    try {
+      final currentUid = FirebaseAuth.instance.currentUser?.uid;
+      final sosSnap = await FirebaseFirestore.instance
+          .collection('sos_alerts')
+          .where('status', isEqualTo: 'ACTIVE')
+          .get();
+
+      for (final doc in sosSnap.docs) {
+        final data = doc.data();
+        final pId = (data['patientUid'] ?? data['patientId'] ?? '').toString();
+        final targetCaregivers = List<String>.from(data['targetCaregiverIds'] ?? []);
+
+        final isLinked = patients.contains(pId) || (currentUid != null && targetCaregivers.contains(currentUid));
+        if (isLinked) {
+          final pName = data['patientName'] ?? 'Patient';
+          final mapsUrl = data['mapsUrl'] ?? '';
+          DateTime alertDate = DateTime.now();
+          final ts = data['timestamp'];
+          if (ts is Timestamp) {
+            alertDate = ts.toDate();
+          } else if (data['localTimestamp'] != null) {
+            alertDate = DateTime.tryParse(data['localTimestamp'].toString()) ?? DateTime.now();
+          }
+
+          all.add(SmartAlert(
+            title: '🚨 EMERGENCY SOS ALERT: $pName',
+            message: 'Patient triggered Emergency SOS! Live Location: ${mapsUrl.isNotEmpty ? mapsUrl : "GPS recorded"}. Check on $pName immediately!',
+            severity: 'critical',
+            timestamp: alertDate,
+            patientId: pId,
+          ));
+        }
+      }
+    } catch (e) {
+      debugPrint('CaregiverMainScreen: SOS alerts fetch note: $e');
+    }
+
+    // 2. Fetch cognitive metrics & game alerts
     for (final p in patients) {
       final mockName = widget.mockPatientDetails?[p]?['name'] as String?;
       final mockPatientSessions = widget.mockSessions?[p];

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'notification_service.dart';
@@ -6,6 +7,14 @@ class FirebaseLinkService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final NotificationService _notificationService;
+
+  StreamSubscription? _incomingReqSub;
+  StreamSubscription? _acceptedReqSub;
+  StreamSubscription? _caregiverDocSub;
+  StreamSubscription? _sosAlertsSub;
+  final Set<String> _seenSosAlertIds = {};
+  Set<String> _linkedPatientIds = {};
+  String _userPhone = '';
 
   FirebaseLinkService(this._notificationService) {
     _listenToLinkRequests();
@@ -92,10 +101,19 @@ class FirebaseLinkService {
   // Background Stream Listener for Notifications
   void _listenToLinkRequests() {
     _auth.authStateChanges().listen((user) {
-      if (user == null) return;
+      _incomingReqSub?.cancel();
+      _acceptedReqSub?.cancel();
+      _caregiverDocSub?.cancel();
+      _sosAlertsSub?.cancel();
+
+      if (user == null) {
+        _linkedPatientIds.clear();
+        _seenSosAlertIds.clear();
+        return;
+      }
       
-      // Listen for incoming requests (For Patient)
-      _firestore
+      // 1. Listen for incoming requests (For Patient)
+      _incomingReqSub = _firestore
           .collection('link_requests')
           .where('patientId', isEqualTo: user.uid)
           .where('status', isEqualTo: 'pending')
@@ -115,8 +133,8 @@ class FirebaseLinkService {
         }
       });
 
-      // Listen for accepted requests (For Caregiver)
-      _firestore
+      // 2. Listen for accepted requests (For Caregiver)
+      _acceptedReqSub = _firestore
           .collection('link_requests')
           .where('caregiverId', isEqualTo: user.uid)
           .where('status', isEqualTo: 'accepted')
@@ -124,12 +142,70 @@ class FirebaseLinkService {
           .listen((snapshot) {
         for (var change in snapshot.docChanges) {
           if (change.type == DocumentChangeType.modified) {
-            // Usually it goes from pending -> accepted
             _notificationService.showNotification(
               id: change.doc.id.hashCode,
               title: 'Request Accepted',
               body: 'A patient has accepted your connection request.',
             );
+          }
+        }
+      });
+
+      // 3. Keep Caregiver Linked Patients & Phone updated
+      _caregiverDocSub = _firestore.collection('users').doc(user.uid).snapshots().listen((doc) {
+        if (doc.exists && doc.data() != null) {
+          final data = doc.data()!;
+          _linkedPatientIds = Set<String>.from(data['linkedPatients'] ?? []);
+          _userPhone = (data['phone'] ?? data['mobile'] ?? '').toString().trim();
+        }
+      });
+
+      // 4. Global Emergency SOS Listener for Caregivers
+      _sosAlertsSub = _firestore
+          .collection('sos_alerts')
+          .where('status', isEqualTo: 'ACTIVE')
+          .snapshots()
+          .listen((snapshot) {
+        for (var change in snapshot.docChanges) {
+          if (change.type == DocumentChangeType.added || change.type == DocumentChangeType.modified) {
+            final docId = change.doc.id;
+            if (_seenSosAlertIds.contains(docId)) continue;
+
+            final data = change.doc.data();
+            if (data == null || data['status'] != 'ACTIVE') continue;
+
+            // Check if alert happened in the last 45 minutes
+            final ts = data['timestamp'];
+            DateTime? alertTime;
+            if (ts is Timestamp) {
+              alertTime = ts.toDate();
+            } else if (data['localTimestamp'] != null) {
+              alertTime = DateTime.tryParse(data['localTimestamp'].toString());
+            }
+            final isRecent = alertTime == null ||
+                DateTime.now().difference(alertTime).inMinutes.abs() < 45;
+            if (!isRecent) continue;
+
+            final targetCaregivers = List<String>.from(data['targetCaregiverIds'] ?? []);
+            final patientUid = (data['patientUid'] ?? data['patientId'] ?? '').toString();
+            final smsDeliveredTo = List<String>.from(data['smsDeliveredTo'] ?? []);
+
+            final isForThisCaregiver = targetCaregivers.contains(user.uid) ||
+                _linkedPatientIds.contains(patientUid) ||
+                (_userPhone.isNotEmpty && smsDeliveredTo.any((c) => c.contains(_userPhone)));
+
+            if (isForThisCaregiver) {
+              _seenSosAlertIds.add(docId);
+              final pName = data['patientName'] ?? 'Patient';
+              final mapsUrl = data['mapsUrl'] ?? '';
+
+              _notificationService.showNotification(
+                id: (docId.hashCode).abs() % 1000000,
+                title: '🚨 EMERGENCY SOS: $pName Needs Help!',
+                body: 'Emergency alert dispatched! GPS: ${mapsUrl.isNotEmpty ? mapsUrl : "Location recorded"}. Check immediately!',
+                payload: 'sos_alert:$docId',
+              );
+            }
           }
         }
       });

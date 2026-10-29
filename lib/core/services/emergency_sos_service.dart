@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter/services.dart';
 import '../../data/local/hive_service.dart';
@@ -186,9 +187,36 @@ class EmergencySosService {
     speakSosVoiceFeedback(context);
 
     // Get patient info
-    final pName = patientName ?? 'Dadaji';
-    final pId = patientId ?? 'patient_local_01';
+    final authUser = FirebaseAuth.instance.currentUser;
+    final pId = patientId ?? authUser?.uid ?? 'patient_local_01';
+    final pName = patientName ?? authUser?.displayName ?? 'Patient';
     final contacts = getEmergencyContacts();
+
+    // Query profile & Firestore for patient phone and linked caregivers
+    String patientPhone = '';
+    final List<String> targetCaregivers = [];
+    try {
+      final profile = HiveService().getUserProfile();
+      patientPhone = (profile?['phone'] ?? profile?['mobile'] ?? '').toString().trim();
+
+      if (authUser?.uid != null) {
+        final doc = await FirebaseFirestore.instance.collection('users').doc(authUser!.uid).get();
+        if (doc.exists && doc.data() != null) {
+          final data = doc.data()!;
+          if (patientPhone.isEmpty && data['phone'] != null) {
+            patientPhone = data['phone'].toString().trim();
+          }
+          if (data['linkedCaregiverIds'] is List) {
+            targetCaregivers.addAll(List<String>.from(data['linkedCaregiverIds']));
+          }
+          if (data['linkedCaregiverId'] != null) {
+            targetCaregivers.add(data['linkedCaregiverId'].toString());
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('EmergencySosService: metadata fetch note: $e');
+    }
 
     // 2. Fetch Location
     Position? position;
@@ -281,7 +309,10 @@ class EmergencySosService {
     try {
       await FirebaseFirestore.instance.collection('sos_alerts').add({
         'patientId': pId,
+        'patientUid': pId,
         'patientName': pName,
+        'patientPhone': patientPhone,
+        'targetCaregiverIds': targetCaregivers.toSet().toList(),
         'latitude': lat,
         'longitude': lng,
         'mapsUrl': mapsUrl,
