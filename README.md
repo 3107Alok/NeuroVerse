@@ -198,7 +198,7 @@ flowchart TD
 
 ---
 
-### 🚶 User Journey — From Install to Playing
+### 🚶 User Journey — From Install to Playing.
 
 ```mermaid
 flowchart TD
